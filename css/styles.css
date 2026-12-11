@@ -1,0 +1,144 @@
+@font-face{font-family:Ithaca;src:url('../assets/fonts/Ithaca.ttf');font-display:swap}@font-face{font-family:Epilepsy;src:url('../assets/fonts/EpilepsySans.ttf');font-display:swap}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111729;color:white;font-family:Epilepsy,sans-serif}button,input{font:inherit;color:inherit}button{cursor:pointer;border:0}button:disabled{cursor:default;opacity:.3}button:focus-visible,input:focus-visible{outline:3px solid #b5ffff;outline-offset:4px}img{user-select:none;-webkit-user-drag:none}.app{position:relative;width:100%;height:100dvh;min-height:360px;isolation:isolate;background-size:cover;background-position:center;overflow:hidden}.home{background-image:linear-gradient(90deg,#020912ed 0%,#071c3299 32%,#0a4c781c 63%),linear-gradient(#3170a33d,#0c426a30),url('../assets/asset-006.png')}.room{background-image:linear-gradient(#10233c24,#0c19382b),url('../assets/room-hd.png')}.workbench{background-image:url('../assets/workbench-hd.png')}.home-title{position:absolute;top:15%;left:5.5%;margin:0;font-family:Ithaca,sans-serif;font-size:clamp(40px,6.8vw,132px);font-weight:500;line-height:1;text-shadow:0 0 9px #d9f6ff99,0 4px 12px #000;letter-spacing:.01em}.top-right{position:absolute;right:3%;top:3%;z-index:5}.tools{position:absolute;left:2.4%;top:3%;display:flex;flex-direction:column;gap:2vh;z-index:5}.icon{display:inline-grid;place-items:center;padding:0;background:none;width:clamp(40px,5.4vw,104px);aspect-ratio:1}.icon img{display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}.home-actions{position:absolute;left:5.5%;top:62%;display:flex;flex-direction:column;gap:2vh;width:25%}.metal{background:url('../assets/asset-003.png') center/100% 100% no-repeat;min-height:44px;padding:1.4vh 2vw;color:#fff;font-size:clamp(18px,2.6vw,52px);text-shadow:2px 3px 1px #31303f;white-space:nowrap;line-height:1.3}.home-actions .metal{height:10vh}.metal:hover{filter:brightness(1.12)}h1,h2{font-family:Ithaca,sans-serif;font-weight:500}
+.catalog-panel{position:absolute;inset:6% 9% 4%;padding:2vh 5vw;background:#0c1421ae;border-radius:12px}.catalog-panel h1{margin:0;text-align:center;font-size:clamp(32px,4.8vw,88px);line-height:1.15}.slots{height:78%;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:3vh 5vw;margin-top:1vh}.slot{position:relative;min-width:0;display:flex;flex-direction:column}.slot-name{height:21%;display:flex;gap:.6vw;align-items:center;white-space:nowrap;overflow:hidden;font-size:clamp(16px,2.1vw,42px)}.slot-name .icon{width:2.5vw;min-width:28px}.slot-name span{overflow:hidden;text-overflow:ellipsis}.slot-frame{height:79%;position:relative;background:url('../assets/asset-035.png') center/100% 100% no-repeat}.slot-actions{position:absolute;left:-3.7vw;top:38%;display:flex;flex-direction:column;gap:1vh}.slot:nth-child(even) .slot-actions{left:auto;right:-3.7vw}.slot-actions .icon{width:3.5vw;min-width:30px}.pagination{height:8%;display:flex;gap:1vw;align-items:center;justify-content:center;margin-top:1vh;font-size:clamp(20px,2.8vw,50px)}.pagination .icon{width:3vw;min-width:28px}
+.editor-name{position:absolute;top:3%;left:24%;right:24%;display:flex;align-items:center;justify-content:center;gap:1vw;z-index:2}.name-button{background:none;border-bottom:3px solid white;text-shadow:2px 3px 4px #000;font-size:clamp(22px,3.1vw,64px);max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 0 .4vh}.editor-name .icon{width:2.6vw;min-width:28px}.work-area{position:absolute;top:21%;left:10%;width:80%;height:43%;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse,#fff4e8e0 0%,#f1f1eb94 35%,transparent 69%)}.sword{display:flex;align-items:center;justify-content:center;position:relative;width:90%;height:80%;--hue:190;--blade:#6affff}.sword img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}.sword-handle{width:55%;height:86%;z-index:2;display:flex;align-items:center}.sword-emitter{width:36%;height:80%;z-index:2;display:flex;align-items:center;margin-left:-1%}.sword-crystal{display:none;width:15%;height:47%;margin:0 2%;z-index:3;filter:hue-rotate(calc((var(--hue) - 190)*1deg))}.sword.exploded .sword-crystal{display:flex;align-items:center}.sword.exploded .sword-handle{width:48%}.sword.exploded .sword-emitter{width:32%}.sword.exploded{width:100%}.blade{display:none;height:9%;width:65%;border-radius:0 80px 80px 0;background:#f6ffff;box-shadow:0 0 9px 5px var(--blade),0 0 34px 12px var(--blade);position:absolute;left:47%;top:45%;z-index:1}.sword.lit{width:100%;justify-content:flex-start}.sword.lit .sword-handle{width:28%}.sword.lit .sword-emitter{width:20%}.sword.lit .blade{display:block;width:52%}.sword.mini{width:78%;height:60%;position:absolute;inset:19% 11%;filter:drop-shadow(0 3px 5px #080e24)}.sword.mini:after{content:'';position:absolute;bottom:0;left:30%;right:30%;height:4px;background:var(--blade);box-shadow:0 0 8px var(--blade)}
+.editor-bottom{position:absolute;bottom:0;left:0;width:100%;height:35%}.module-row{display:flex;align-items:center;justify-content:space-between;gap:2vw;padding:0 2.4vw;height:35%}.modules{width:24%;height:83%;display:flex;justify-content:space-evenly;align-items:center;background:url('../assets/asset-003.png') center/100% 100% no-repeat;padding:0 1.7vw}.modules button{background:none;font-size:clamp(25px,4vw,76px);color:white;padding:0 .5vw;line-height:1}.modules [aria-current]{color:#11162b;text-shadow:-2px -2px #fff,2px 2px #fff,2px -2px #fff,-2px 2px #fff}.module-row h2{font-family:Epilepsy,sans-serif;font-size:clamp(18px,2.2vw,44px);text-shadow:2px 2px 5px #000;margin:0}.module-row>.metal{width:25%;height:82%;font-size:clamp(18px,2.6vw,48px)}.parts-tray{height:65%;background:#0b143695;border-top:2px solid #7e9eb166;display:flex;align-items:center;justify-content:space-evenly;gap:1vw;padding:1vh 3vw}.parts-tray>.icon{width:4.5vw;min-width:34px}.part-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:2vw;width:82%;height:92%}.part-card{position:relative;background:url('../assets/asset-076.png') center/100% 100% no-repeat;padding:9% 12% 12%;min-width:0;outline:2px solid transparent}.part-card.selected{outline:3px solid #9df8ff;box-shadow:0 0 15px #51cbe84a}.part-card img{width:100%;height:85%;object-fit:contain;image-rendering:pixelated}.part-card span{position:absolute;bottom:12%;left:10%;right:10%;text-align:center;text-shadow:1px 2px #000;font-size:clamp(12px,1.3vw,25px);background:#121d3699}.tinted{filter:hue-rotate(calc((var(--hue) - 190)*1deg))}
+.color-control{width:60%;display:flex;align-items:center;justify-content:center;gap:2vw;position:relative;padding-top:2vh}.color-control>label{position:absolute;top:-1.7vh;font-size:clamp(16px,1.6vw,32px)}.range-frame{position:relative;background:url('../assets/asset-088.png') center/100% 100% no-repeat;height:clamp(44px,7vw,116px);display:flex;align-items:center;padding:0 5%;width:100%}.range-frame:before{content:'';position:absolute;left:6%;right:6%;top:37%;bottom:37%;pointer-events:none;background:linear-gradient(90deg,#ff331c,#ffff31,#66ff26,#37ffff,#1235ff,#b300ff,#ff3320)}.range-frame input[type=range]{appearance:none;-webkit-appearance:none;background:transparent;position:relative;z-index:1;width:100%;height:100%;margin:0;cursor:pointer}.range-frame input::-webkit-slider-runnable-track{background:transparent;height:100%}.range-frame input::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:clamp(20px,2.8vw,46px);height:70%;margin-top:2%;background:url('../assets/asset-085.png') center/100% 100% no-repeat;border:0}.range-frame input::-moz-range-thumb{width:32px;height:52px;border:0;background:url('../assets/asset-085.png') center/100% 100% no-repeat}.range-frame input::-moz-range-track{background:transparent}.color-control output{font-size:clamp(18px,2vw,40px);display:flex;align-items:center;gap:.7vw;min-width:15%}.color-control output i{display:block;width:1.7vw;height:1.7vw;background:var(--swatch);box-shadow:0 0 10px var(--swatch)}
+.preview-model{position:absolute;inset:18% 10% 24%;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse,#fff3e4d9 0%,#f8f4ed77 40%,transparent 70%)}.preview-controls{position:absolute;bottom:0;left:0;width:100%;height:23%;background:#0d1736b0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1.5vh}.preview-name{display:flex;align-items:center;gap:1vw;font-size:clamp(24px,3.3vw,64px);height:30%;max-width:90%}.preview-name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.preview-name .icon{width:2.9vw;min-width:30px}.preview-buttons{display:flex;justify-content:center;gap:1.5vw;width:78%;height:44%}.preview-buttons .metal{width:33%}
+.settings-panel{position:absolute;inset:16% 10% 12%;background:url('../assets/asset-084.png') center/100% 100% no-repeat;padding:9vh 16%;display:flex;flex-direction:column;justify-content:center;gap:4vh}.settings-panel h1{text-align:center;font-size:clamp(30px,4.5vw,84px);line-height:1;margin:0 0 1vh}.sound-row{display:flex;flex-direction:column;align-items:center;gap:1vh}.sound-row>label{font-size:clamp(20px,2.6vw,50px)}.sound-controls{display:flex;align-items:center;gap:1.4vw;width:100%}.sound-controls>.icon{width:4vw;flex-shrink:0}.sound-range{width:auto;flex:1;min-width:0;padding:0 4%;height:6vw}.sound-range:before{background:linear-gradient(#e95921,#ffe345,#f68b22);right:auto;width:calc(var(--level)*.88);box-shadow:0 0 5px #f9953544}.percent{width:7vw;min-width:64px;display:flex;align-items:center;justify-content:center;background:url('../assets/asset-086.png') center/100% 100% no-repeat;height:4vw;min-height:36px;font-size:clamp(17px,2vw,38px);padding:0 .5vw}.percent input{width:75%;border:0;background:none;padding:0;text-align:right;appearance:textfield;-moz-appearance:textfield}.percent input::-webkit-inner-spin-button,.percent input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}.percent span{padding-right:6%}
+dialog{padding:0;border:0;color:#fff;background:transparent;width:min(82vw,1400px);max-width:none;font-family:Epilepsy,sans-serif}dialog::backdrop{background:#050d25a8;backdrop-filter:blur(3px)}.dialog-content{background:url('../assets/asset-020.png') center/100% 100% no-repeat;min-height:47vh;padding:6vh 6vw;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh}.dialog-content h2{font-size:clamp(30px,4.5vw,80px);margin:0;line-height:1}.dialog-content p{text-align:center;font-size:clamp(20px,2.7vw,48px);max-width:85%;margin:1vh 0}.dialog-actions{display:flex;justify-content:center;gap:1vw;width:100%;margin-top:1vh}.dialog-actions .metal{font-size:clamp(17px,2.1vw,40px);flex:1;padding:1.3vh .7vw}.rename-label{font-size:clamp(20px,2.2vw,40px)}.rename-input{width:80%;background:#171e32;border:2px solid #a1b6c6;padding:10px;font-size:clamp(24px,3vw,48px);text-align:center}.dialog-content .field-hint,.dialog-content #name-error{font-size:clamp(15px,1.4vw,24px);margin:0}.dialog-content #name-error{color:#ffb9a2}
+@media(max-aspect-ratio:1/1){.app{min-height:100dvh}.home{background-position:60% center}.home-title{top:17%;left:7%;font-size:11vw;max-width:85%}.home-actions{left:7%;width:65%;top:65%}.home-actions .metal{font-size:7vw}.icon{width:13vw}.tools{gap:1vh}.top-right{right:4%}.editor-name{left:20%;right:18%;top:5%}.name-button{font-size:5vw}.editor-name .icon{width:7vw}.work-area{top:28%;left:3%;width:94%;height:28%}.editor-bottom{height:36%}.module-row{flex-wrap:wrap;height:38%;gap:1vh}.modules{width:45%;height:43%}.modules button{font-size:8vw}.module-row h2{font-size:4vw;order:3;width:100%;text-align:center}.module-row>.metal{width:47%;height:43%;font-size:4vw}.parts-tray{height:62%;padding:1vh 1vw}.part-cards{grid-template-columns:repeat(2,1fr);gap:1vh 3vw;height:95%;width:80%}.part-card span{font-size:3vw}.parts-tray>.icon{width:7vw;min-width:26px}.color-control{width:90%;padding-top:2vh}.color-control>label{top:-4vh;font-size:4vw}.color-control output{font-size:4vw}.range-frame{height:65px}.range-frame input::-webkit-slider-thumb{width:24px;margin-top:5px}.catalog-panel{inset:13% 9% 4%;padding:2vh 3vw}.catalog-panel h1{font-size:10vw}.slots{height:78%;gap:2vh 4vw;grid-template-columns:1fr;grid-template-rows:repeat(4,1fr)}.slot-name{font-size:4vw;height:25%}.slot-frame{height:75%;width:90%;align-self:center}.slot-actions,.slot:nth-child(even) .slot-actions{left:auto;right:-5vw;top:30%}.slot-actions .icon{width:7vw;min-width:24px}.slot-name .icon{width:5vw;min-width:20px}.pagination{font-size:6vw}.pagination .icon{width:8vw}.preview-model{inset:23% 3% 35%}.preview-controls{height:29%}.preview-name{font-size:6vw}.preview-name .icon{width:8vw}.preview-buttons{width:94%;height:auto;flex-wrap:wrap;gap:1vh}.preview-buttons .metal{font-size:4.5vw;min-width:43%;height:7vh}.settings-panel{inset:22% 3% 22%;padding:5vh 7%;gap:3vh}.settings-panel h1{font-size:9vw}.sound-row>label{font-size:5vw}.sound-controls>.icon{width:9vw}.sound-range{height:12vw}.percent{width:15vw;font-size:4vw}.dialog-content{padding:5vh 7vw;min-height:40vh}.dialog-content p{font-size:5vw;max-width:100%}.dialog-content h2{font-size:9vw}.dialog-actions{flex-wrap:wrap}.dialog-actions .metal{font-size:4vw;min-width:40%}.rename-input{width:100%;font-size:5vw}}
+
+/* Keep the two-row touch carousel within the viewport. */
+.part-card{min-height:0;overflow:hidden}.part-card img{display:block}
+@media(max-aspect-ratio:1/1){.part-cards{grid-template-rows:repeat(2,minmax(0,1fr))}.part-card{padding:5% 12% 13%}}
+
+/* Physical assembly: shared axis, calibrated proportions and a universal mounting collar. */
+.sword.assembly,.sword.assembly.exploded,.sword.assembly.lit{display:block;width:92%;height:auto;max-height:100%;flex:none}
+.assembly .sword-handle,.assembly .sword-emitter,.assembly .sword-crystal{position:absolute;margin:0;display:block}
+.assembly .sword-crystal{display:none}.assembly.exploded .sword-crystal{display:block}
+.assembly img{width:100%;height:100%;object-fit:fill;display:block}
+.assembly .flipped img{transform:scaleX(-1)}
+.assembly .blade{display:none;border-radius:0 60px 60px 0}.assembly.lit .blade{display:block}
+.coupler{position:absolute;z-index:4;clip-path:polygon(0 18%,15% 18%,15% 0,85% 0,85% 18%,100% 18%,100% 82%,85% 82%,85% 100%,15% 100%,15% 82%,0 82%);background:linear-gradient(90deg,#111a2c 0 10%,#9aa7b4 10% 17%,#344355 17% 28%,#68798a 28% 34%,#293548 34% 67%,#c2cbd2 67% 75%,#293548 75% 90%,#0e1726 90%),linear-gradient(#dbe6ef,#2a3544);box-shadow:inset 0 5px 2px #c8d6e466,inset 0 -5px 2px #0008}
+.sword.assembly.mini{position:absolute;inset:auto;left:11%;top:50%;width:78%;height:auto;transform:translateY(-50%)}
+.assembly.mini:after{bottom:8%}
+.workbench:before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(#72829438,#a2acb454 45%,#63778940);backdrop-filter:blur(1.5px) saturate(.7)}
+.dialog-content{padding:clamp(84px,10vw,150px) 6vw clamp(60px,7vw,104px);min-height:0;gap:clamp(10px,1.5vh,20px)}
+.dialog-content h2{font-size:clamp(28px,3.7vw,64px);line-height:1.15;flex-shrink:0}
+.dialog-content .rename-label{display:none}
+@media(max-aspect-ratio:1/1){.dialog-content{padding:70px 7vw 60px}.dialog-content h2{font-size:8vw}.sword.assembly{width:96%}}
+
+/* Preserve crystal silhouettes and make the emitted blade follow the selected crystal. */
+.assembly .sword-crystal img{object-fit:contain}
+.assembly .blade{background:none;box-shadow:none;border-radius:0;overflow:visible;filter:drop-shadow(0 0 5px var(--blade)) drop-shadow(0 0 10px var(--blade));z-index:1}
+.beam{display:block;position:absolute;left:0;top:25%;width:100%;height:50%;background:linear-gradient(0deg,var(--blade),#efffff 30%,#fff 50%,#efffff 70%,var(--blade));clip-path:polygon(0 38%,3% 18%,87% 8%,100% 50%,87% 92%,3% 82%,0 62%)}
+.blade-root{position:absolute;left:-2%;top:25%;width:8%;height:50%;border-radius:50%;background:radial-gradient(ellipse,#fff 0%,var(--blade) 30%,transparent 73%);filter:blur(2px)}
+.blade-shape-1 .beam{clip-path:polygon(0 35%,3% 12%,95% 12%,100% 32%,100% 68%,95% 88%,3% 88%,0 65%)}
+.blade-shape-2 .beam{clip-path:polygon(0 35%,4% 14%,65% 27%,100% 50%,65% 73%,4% 86%,0 65%)}
+.blade-shape-3 .beam{height:38%;top:31%;clip-path:polygon(0 35%,4% 15%,88% 15%,100% 50%,88% 85%,4% 85%,0 65%)}
+.blade-shape-4 .beam{height:66%;top:17%;clip-path:polygon(0 40%,6% 27%,70% 8%,100% 50%,70% 92%,6% 73%,0 60%)}
+.blade-shape-5 .beam{height:27%;top:9%;clip-path:polygon(0 65%,5% 20%,89% 10%,100% 50%,89% 90%,6% 80%,0 85%)}
+.blade-shape-5 .beam-two{top:64%;transform:scaleY(-1)}
+.blade-shape-5 .blade-root{top:9%;height:82%;width:6%}
+.blade-shape-6 .beam{clip-path:polygon(0 35%,4% 12%,91% 12%,98% 28%,100% 50%,98% 72%,91% 88%,4% 88%,0 65%)}
+.coupler{background:linear-gradient(0deg,#111725 0%,#354352 16%,#82909b 22%,#c8d1d9 28%,#526271 36%,#273544 65%,#121b2a 78%,#687583 84%,#202a38 100%);border-left:2px solid #7b8792;border-right:2px solid #10192a;clip-path:polygon(0 20%,20% 17%,36% 25%,64% 25%,80% 17%,100% 20%,100% 80%,80% 83%,64% 75%,36% 75%,20% 83%,0 80%);box-shadow:inset 0 0 3px #101724}
+.coupler{clip-path:none;border:0;border-radius:2px;background:linear-gradient(0deg,#111522 0%,#334153 13%,#a0adb8 21%,#d9e1e7 28%,#657584 36%,#324151 62%,#101b29 80%,#74818d 88%,#25303e 100%);box-shadow:inset 2px 0 #101722,inset -2px 0 #74818b;z-index:3}
+.preview-model .assembly .blade{display:block;transform:scaleX(.001);opacity:0;transform-origin:0 50%;transition:transform .55s cubic-bezier(.16,.85,.2,1),opacity .16s ease;filter:drop-shadow(0 0 4px var(--blade)) drop-shadow(0 0 12px var(--blade));will-change:transform}
+.preview-model .assembly.lit .blade{transform:scaleX(1);opacity:1}
+.preview-model .sword-emitter{transition:filter .5s ease}
+.preview-model.energized .sword-emitter{filter:drop-shadow(2px 0 5px var(--blade))}
+.preview-model{transition:background-color .6s ease}
+.preview-model.energized{background-color:transparent}
+.beam{overflow:hidden;background:linear-gradient(0deg,var(--blade) 0%,#d9ffff 17%,#fff 45%,#fff 55%,#ddffff 80%,var(--blade) 100%)}
+.beam:before{content:'';position:absolute;inset:-20% -80%;background:repeating-linear-gradient(105deg,transparent 0 8%,#fff0 9%,#fff9 10%,#fff 10.4%,#fff0 11%,transparent 18%),linear-gradient(90deg,transparent,#c9ffff80,transparent);background-size:50% 100%,70% 100%;mix-blend-mode:screen;animation:plasma-flow 2.8s linear infinite;opacity:.75}
+.beam:after{content:'';position:absolute;left:0;right:0;top:39%;height:22%;background:linear-gradient(90deg,#fff0,#fff 4% 85%,#fff0);box-shadow:0 0 4px 2px #fff8;animation:core-shimmer 3.6s ease-in-out infinite}
+.beam-two:before{animation-delay:-1.4s;animation-duration:3.2s}
+.blade-aura{position:absolute;inset:-95% -3%;border-radius:50%;background:radial-gradient(ellipse,var(--blade) 0%,transparent 68%);opacity:.16;filter:blur(13px);animation:halo-breathe 4s ease-in-out infinite;pointer-events:none}
+.blade-root{left:-2.6%;width:10%;top:13%;height:74%;background:radial-gradient(ellipse,#fff 0%,#ecffffd9 12%,var(--blade) 30%,transparent 67%);filter:blur(3px);animation:emitter-shimmer 3.2s ease-in-out infinite}
+.blade-shape-5 .blade-root{top:1%;height:98%;width:8%}
+.assembly:not(.lit) .blade *{animation-play-state:paused}
+@keyframes plasma-flow{from{background-position:0 0,100% 0}to{background-position:100% 0,-100% 0}}
+@keyframes core-shimmer{0%,100%{opacity:.72}50%{opacity:1}}
+@keyframes halo-breathe{0%,100%{opacity:.12;transform:scaleY(.9)}50%{opacity:.21;transform:scaleY(1.15)}}
+@keyframes emitter-shimmer{0%,100%{opacity:.8;transform:scale(.95)}50%{opacity:1;transform:scale(1.08)}}
+@media(prefers-reduced-motion:reduce){.preview-model .assembly .blade,.preview-model .sword-emitter,.preview-model{transition:none}.beam:before,.beam:after,.blade-aura,.blade-root{animation:none}}
+
+.preview-model .assembly.lit .blade{z-index:3}
+.beam:before{background:repeating-linear-gradient(105deg,transparent 0 8%,transparent 9%,var(--blade) 10%,#fff 10.5%,transparent 12%,transparent 18%),linear-gradient(90deg,transparent,var(--blade),transparent);background-size:50% 100%,70% 100%;mix-blend-mode:normal;opacity:.32}
+
+/* Light belongs to the blade, not to the metal housing. */
+.preview-model .sword-emitter,.preview-model.energized .sword-emitter{filter:none;transition:none}
+.blade-root,.blade-aura{display:none}
+.preview-model .assembly .blade{filter:drop-shadow(0 0 3px var(--blade)) drop-shadow(0 0 7px var(--blade));clip-path:inset(-80% -10% -80% 0)}
+.beam{clip-path:polygon(0 16%,87% 8%,100% 50%,87% 92%,0 84%)}
+.blade-shape-1 .beam{clip-path:polygon(0 12%,95% 12%,100% 32%,100% 68%,95% 88%,0 88%)}
+.blade-shape-2 .beam{clip-path:polygon(0 14%,65% 27%,100% 50%,65% 73%,0 86%)}
+.blade-shape-3 .beam{clip-path:polygon(0 15%,88% 15%,100% 50%,88% 85%,0 85%)}
+.blade-shape-4 .beam{clip-path:polygon(0 27%,70% 8%,100% 50%,70% 92%,0 73%)}
+.blade-shape-5 .beam{clip-path:polygon(0 20%,89% 10%,100% 50%,89% 90%,0 80%)}
+.blade-shape-6 .beam{clip-path:polygon(0 12%,91% 12%,98% 28%,100% 50%,98% 72%,91% 88%,0 88%)}
+.energy-packet{position:absolute;left:-25%;top:10%;width:24%;height:80%;background:linear-gradient(100deg,transparent,var(--blade) 30%,#fff 48%,#fff 53%,transparent 75%);opacity:.65;animation:energy-travel 2.1s cubic-bezier(.3,.1,.4,1) infinite;mix-blend-mode:normal}
+.energy-thread{position:absolute;left:-40%;top:25%;width:38%;height:48%;border-top:1px solid #fff;border-bottom:1px solid var(--blade);border-radius:50%;opacity:.6;animation:energy-travel 3.4s linear infinite;animation-delay:-1.2s}
+.beam-two .energy-packet{animation-delay:-1.05s}.beam-two .energy-thread{animation-delay:-2.6s;animation-direction:reverse}
+.beam:before{animation-duration:5s;opacity:.23}
+.assembly.lit .beam:after{animation:ignition-highlight .6s ease-out,core-shimmer 3.6s .6s ease-in-out infinite}
+@keyframes energy-travel{0%{transform:translateX(0) skewX(-18deg);opacity:0}12%{opacity:.65}82%{opacity:.5}100%{transform:translateX(600%) skewX(12deg);opacity:0}}
+@keyframes ignition-highlight{0%{opacity:0}30%{opacity:1;box-shadow:0 0 6px 3px #fff9}100%{opacity:.72;box-shadow:0 0 4px 2px #fff8}}
+@media(prefers-reduced-motion:reduce){.energy-packet,.energy-thread{display:none}.assembly.lit .beam:after,.beam:before{animation:none}}
+
+/* Sparse electrical filaments outside the blade, away from the emitter housing. */
+.electric-arc{position:absolute;width:21%;height:26%;fill:none;stroke:var(--blade);stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round;opacity:0;pointer-events:none;overflow:visible;filter:drop-shadow(0 0 2px var(--blade));animation:external-charge 5.4s ease-in-out infinite}
+.electric-arc path{vector-effect:non-scaling-stroke;stroke-dasharray:42 9;animation:charge-drift 2.8s linear infinite}
+.arc-top{left:23%;top:0%}.arc-bottom{left:61%;bottom:0%;animation-delay:-2.7s}
+.blade-shape-5 .arc-top{top:-13%}.blade-shape-5 .arc-bottom{bottom:-13%}
+@keyframes external-charge{0%,18%,52%,100%{opacity:0;transform:translateX(-5px)}28%,39%{opacity:.45;transform:translateX(4px)}46%{opacity:.12;transform:translateX(9px)}}
+@keyframes charge-drift{from{stroke-dashoffset:60}to{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){.electric-arc{display:none}.electric-arc path{animation:none}}
+.preview-model .assembly .copper-emitter{z-index:3}
+@media(prefers-reduced-motion:reduce){}
+
+/* Reference-style light blade: straight colored sheath, bright continuous core,
+   short rounded pixel tip. The housing remains unlit. */
+.preview-model .assembly .blade{filter:drop-shadow(0 0 3px var(--blade)) drop-shadow(0 0 10px hsl(var(--hue) 100% 55%));clip-path:inset(-90% -8% -90% 0)}
+.beam{background:linear-gradient(0deg,hsl(var(--hue) 100% 48%) 0%,var(--blade) 15%,hsl(var(--hue) 100% 87%) 29%,#f3ffff 40% 60%,hsl(var(--hue) 100% 87%) 71%,var(--blade) 85%,hsl(var(--hue) 100% 48%) 100%)}
+.beam:before{background:linear-gradient(90deg,transparent 15%,#ffffff60 48%,transparent 80%);background-size:60% 100%;opacity:.16;animation:plasma-flow 5s linear infinite}
+.beam:after{top:30%;height:40%;left:0;right:.3%;border-radius:0 50% 50% 0;background:#f4ffff;box-shadow:0 0 4px #fff9}
+.energy-packet{opacity:.12;background:linear-gradient(90deg,transparent,#fff6,transparent)}
+.energy-thread{display:none}
+.preview-model .assembly .emitter-2{z-index:4}
+.arc-top{top:10%}.arc-bottom{bottom:10%}
+@media(prefers-reduced-motion:reduce){.beam:before{animation:none}}
+
+/* Crystal-specific silhouettes share one broad outlet. */
+.preview-model .assembly .sword-emitter{z-index:2}
+.preview-model .assembly.lit .blade{z-index:3}
+.beam:after{top:37%;height:26%;right:0;background:linear-gradient(90deg,#f4ffff,#fff 65%,#eaffff);border-radius:0}
+.blade-shape-5 .beam:after{top:30%;height:10%}
+.blade-shape-5 .beam-two:after{top:60%;height:10%}
+.blade-shape-4 .beam:before{opacity:.25}
+
+.beam{background:linear-gradient(0deg,hsl(var(--hue) 100% 45%),var(--blade) 25%,hsl(var(--hue) 100% 88%) 36%,#f3ffff 44% 56%,hsl(var(--hue) 100% 88%) 64%,var(--blade) 75%,hsl(var(--hue) 100% 45%))}
+.blade-shape-5 .beam{background:linear-gradient(180deg,var(--blade) 25%,#f4ffff 32% 40%,var(--blade) 47%)}
+.blade-shape-5 .beam-two{background:linear-gradient(180deg,var(--blade) 53%,#f4ffff 60% 68%,var(--blade) 75%)}
+
+/* Shared pixel mounting collar: compact, flat steps, identical on all 25 joins. */
+.coupler{border:0;border-radius:0;box-shadow:none;background:linear-gradient(0deg,#111425 0 12%,#4c526b 12% 26%,#b6bccb 26% 38%,#626a80 38% 61%,#30374f 61% 84%,#13192b 84%);image-rendering:pixelated}
+
+/* Keep dialog controls proportional instead of stretching a single button. */
+.dialog-actions{flex-wrap:wrap;gap:12px;align-items:center}
+.dialog-actions .metal{flex:0 1 280px;width:280px;min-width:180px;min-height:60px;aspect-ratio:4.4;padding:12px 20px;font-size:clamp(17px,2vw,30px)}
+.settings-panel{padding-top:12vh;padding-bottom:8vh;gap:2.5vh}
+.settings-panel h1{font-size:clamp(28px,3.5vw,60px);flex-shrink:0;margin:0 0 1vh}
+@media(max-aspect-ratio:1/1){.settings-panel{inset:17% 3% 16%;padding:9vh 7% 6vh;gap:2vh}.settings-panel h1{font-size:8vw}.dialog-actions .metal{flex:0 1 240px;width:240px;min-width:160px;min-height:50px;font-size:18px}}
+
+/* Full catalog: three actions in the existing metal frame. */
+dialog.catalog-full .dialog-content>p{max-width:32ch;line-height:1.2;margin:0 auto 12px}
+dialog.catalog-full .dialog-actions{flex-wrap:nowrap;gap:12px}
+dialog.catalog-full .dialog-actions .metal{flex:1 1 0;min-width:0;width:auto;font-size:clamp(16px,1.8vw,28px);white-space:nowrap}
+dialog.catalog-full .dialog-actions .metal:first-child{flex-grow:1.5}
+@media(max-width:700px){dialog.catalog-full{width:94vw}dialog.catalog-full .dialog-content{padding:70px 8vw 60px}dialog.catalog-full .dialog-content>p{font-size:20px}dialog.catalog-full .dialog-actions{flex-direction:column;gap:8px}dialog.catalog-full .dialog-actions .metal{flex:none;width:min(100%,280px);min-height:54px;font-size:19px}}
+dialog.catalog-full .dialog-actions .metal{aspect-ratio:auto;height:clamp(60px,6.5vw,94px)}
+@media(max-width:700px){dialog.catalog-full .dialog-content{padding-top:100px;padding-bottom:85px}dialog.catalog-full .dialog-actions .metal{height:60px}}
+/* Keep save and catalog return accessible when editing a saved sword. */
+.top-right{display:flex;flex-direction:column;gap:1vh}
