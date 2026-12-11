@@ -345,6 +345,52 @@ body[data-shell="on"] .app {
   color: var(--sw-accent);
 }
 
+.gpanel-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* Компактная метка «ключ: значение» из UI.chip. */
+.gchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--sw-line);
+  background: rgba(12, 18, 34, 0.55);
+  color: var(--sw-muted);
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.gchip b {
+  color: var(--sw-text);
+  font-weight: 600;
+}
+
+/* Строка-подсказка о заблокированном действии. */
+.lock-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px dashed var(--sw-line);
+  border-radius: 10px;
+  color: var(--sw-muted);
+  font-size: 12px;
+}
+
+.lock-note .px-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--sw-warn);
+}
+
 .empty-panel,
 .locked-panel {
   display: flex;

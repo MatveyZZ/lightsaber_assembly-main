@@ -47,6 +47,7 @@
   }, 40);
 
   screens.watchGame = function () {
+    screens.unwatchGame();
     const off = SW.game.subscribe(function () { screens.refresh(); });
     SW.router.watchOff = off;
   };

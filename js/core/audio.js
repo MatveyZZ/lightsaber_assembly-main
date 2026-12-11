@@ -9,7 +9,10 @@
     ctx: null,
     musicGain: null,
     soundGain: null,
-    hum: null,
+    /* hum() is the control function; humOsc/humGain hold the running nodes. */
+    humOsc: null,
+    humGain: null,
+    humWanted: false,
     melodyTimer: null,
     nextBeat: 0,
     melodyBeat: 0
@@ -22,6 +25,7 @@
   audio.init = function () {
     if (audio.ctx) {
       if (audio.ctx.state === 'suspended') audio.ctx.resume();
+      if (audio.humWanted) startHum();
       return;
     }
     try {
@@ -34,6 +38,7 @@
       audio.soundGain.connect(audio.ctx.destination);
       startMelody();
       audio.apply();
+      if (audio.humWanted) startHum();
     } catch (e) { /* audio is optional */ }
   };
 
@@ -98,24 +103,65 @@
     osc.stop(ctx.currentTime + 0.09);
   };
 
-  audio.hum = function (on) {
-    if (audio.hum) {
-      try { audio.hum.stop(); } catch (e) { /* ignore */ }
-      audio.hum = null;
+  /* ---------- Lightsaber hum ---------- */
+
+  /* Stops the running hum. Safe to call at any time, including before init. */
+  function stopHum() {
+    const osc = audio.humOsc;
+    const gain = audio.humGain;
+    audio.humOsc = null;
+    audio.humGain = null;
+    if (!osc) return;
+    try { osc.onended = null; } catch (e) { /* ignore */ }
+    try { osc.stop(); } catch (e) { /* already stopped */ }
+    try { osc.disconnect(); } catch (e) { /* ignore */ }
+    try { if (gain) gain.disconnect(); } catch (e) { /* ignore */ }
+  }
+
+  /* Starts the hum. Repeated calls keep the single existing oscillator. */
+  function startHum() {
+    if (audio.humOsc) return;
+    if (!audio.ctx || !audio.soundGain) return;
+    try {
+      const osc = audio.ctx.createOscillator();
+      const gain = audio.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.value = 95;
+      gain.gain.value = 0.14;
+      osc.connect(gain);
+      gain.connect(audio.soundGain);
+      osc.onended = function () {
+        if (audio.humOsc === osc) {
+          audio.humOsc = null;
+          audio.humGain = null;
+        }
+      };
+      osc.start();
+      audio.humOsc = osc;
+      audio.humGain = gain;
+    } catch (e) {
+      audio.humOsc = null;
+      audio.humGain = null;
     }
-    if (!on || !audio.ctx) return;
-    const osc = audio.ctx.createOscillator();
-    const gain = audio.ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.value = 95;
-    gain.gain.value = 0.14;
-    osc.connect(gain);
-    gain.connect(audio.soundGain);
-    osc.start();
-    audio.hum = osc;
+  }
+
+  /* Public control: audio.hum(true) / audio.hum(false). Never reassigned. */
+  audio.hum = function (on) {
+    const want = !!on;
+    audio.humWanted = want;
+    if (!want) {
+      stopHum();
+      return;
+    }
+    startHum();
+  };
+
+  audio.humActive = function () {
+    return !!audio.humOsc;
   };
 
   audio.setVolume = function (key, value) {
+    if (key !== 'music' && key !== 'sound') return audio.settings[key];
     const v = Math.round(Math.max(0, Math.min(100, Number(value) || 0)));
     audio.settings[key] = v;
     if (v > 0) audio.settings[key === 'music' ? 'lastMusic' : 'lastSound'] = v;

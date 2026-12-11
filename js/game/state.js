@@ -83,19 +83,31 @@
 
   game.load = function () {
     const result = SW.storage.readGame();
-    if (result.ok && result.value && result.value.player && result.value.meta) {
-      const data = Object.assign(baseGame(), result.value);
-      data.player = Object.assign(baseGame().player, result.value.player);
-      data.progression = Object.assign(baseGame().progression, result.value.progression);
-      data.progression.stats = Object.assign({}, BASE_STATS, (result.value.progression || {}).stats || {});
-      data.inventory = Object.assign(baseGame().inventory, result.value.inventory);
-      data.galaxy = Object.assign(baseGame().galaxy, result.value.galaxy);
-      data.combat = Object.assign(baseGame().combat, result.value.combat);
-      game.set(data);
-      return { ok: true, data: data };
+    if (!result.ok || !result.value || !result.value.player || !result.value.meta) {
+      game.set(null);
+      return result.ok ? { ok: false, missing: true } : result;
     }
-    game.set(null);
-    return result.ok ? { ok: false, missing: true } : result;
+    const base = baseGame();
+    const saved = result.value;
+
+    /* One level deep: unknown or missing keys fall back to defaults instead of undefined. */
+    Object.keys(base).forEach(function (key) {
+      const value = saved[key];
+      if (value === undefined || value === null) return;
+      if (Array.isArray(value) || typeof value !== 'object') {
+        base[key] = value;
+        return;
+      }
+      base[key] = Object.assign(base[key], value);
+    });
+
+    base.progression.stats = Object.assign({}, BASE_STATS, (saved.progression || {}).stats || {});
+    base.inventory.equipped = Object.assign({ swordId: null, armorUid: null, toolUid: null }, (saved.inventory || {}).equipped || {});
+    base.combat.loadout = Object.assign({ swordId: null, abilityIds: [] }, (saved.combat || {}).loadout || {});
+    base.combat.record = Object.assign({ wins: 0, losses: 0, bossesDefeated: [] }, (saved.combat || {}).record || {});
+
+    game.set(base);
+    return { ok: true, data: base };
   };
 
   game.create = function (options) {
@@ -155,6 +167,9 @@
   };
 
   game.reset = function () {
+    /* A live battle references the old state; drop it before clearing data. */
+    if (SW.combat && SW.combat.state) SW.combat.state = null;
+    if (SW.audio && SW.audio.humActive && SW.audio.humActive()) SW.audio.hum(false);
     game.set(null);
     SW.storage.remove(SW.config.gameKey);
     game.changed('reset');

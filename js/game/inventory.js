@@ -38,6 +38,11 @@
     return inv.count(itemId) >= (qty || 1);
   };
 
+  function markCollected(itemId) {
+    const d = data();
+    if (d && d.collections && !d.collections.items[itemId]) d.collections.items[itemId] = { at: U.now() };
+  }
+
   inv.add = function (itemId, qty, options) {
     options = options || {};
     if (!data()) return false;
@@ -50,6 +55,7 @@
       const existing = inv.items().filter(function (i) { return i.id === itemId; })[0];
       if (existing) {
         existing.qty += amount;
+        markCollected(itemId);
         if (!options.silent) SW.game.changed('inventory');
         return true;
       }
@@ -67,9 +73,7 @@
       acquiredAt: U.now()
     });
 
-    if (data().collections && !data().collections.items[itemId]) {
-      data().collections.items[itemId] = { at: U.now() };
-    }
+    markCollected(itemId);
     if (!options.silent) {
       SW.game.changed('inventory');
       if (options.toast) SW.ui.toast('Получено: ' + item.name + (amount > 1 ? ' ×' + amount : ''), 'reward', 2200);
@@ -99,10 +103,29 @@
     return true;
   };
 
+  /* Removes from one exact stack. Other entries with the same itemId stay untouched. */
   inv.removeUid = function (uid, qty, options) {
-    const entry = inv.entry(uid);
-    if (!entry) return false;
-    return inv.remove(entry.id, qty || entry.qty, options);
+    options = options || {};
+    if (!data()) return false;
+    const list = data().inventory.items;
+    const index = list.findIndex(function (entry) { return entry.uid === uid; });
+    if (index < 0) return false;
+
+    const entry = list[index];
+    const requested = qty == null ? entry.qty : qty;
+    const amount = Math.max(1, Math.round(Number(requested) || 0));
+    const take = Math.min(entry.qty, amount);
+    if (take <= 0) return false;
+
+    entry.qty -= take;
+    if (entry.qty <= 0) {
+      const equipped = data().inventory.equipped;
+      if (equipped.armorUid === uid) equipped.armorUid = null;
+      if (equipped.toolUid === uid) equipped.toolUid = null;
+      list.splice(index, 1);
+    }
+    if (!options.silent) SW.game.changed('inventory');
+    return true;
   };
 
   inv.category = function (cat) {

@@ -6,9 +6,33 @@
   const UI = SW.ui;
   const S = SW.screens;
 
+  /* Keeps one sound row in sync without re-rendering the screen (a rerender would
+     replace the slider being dragged and cut the gesture short). */
+  function syncSoundRow(key, value) {
+    const row = document.querySelector('.sound-row[data-key="' + key + '"]');
+    if (!row) return;
+    const frame = row.querySelector('.range-frame');
+    if (frame) frame.style.setProperty('--level', value + '%');
+    const range = row.querySelector('input[type="range"]');
+    if (range && String(range.value) !== String(value)) range.value = value;
+    const number = row.querySelector('input[type="number"]');
+    if (number && String(number.value) !== String(value)) number.value = value;
+    const mute = row.querySelector('[data-act="mute"]');
+    if (mute) {
+      mute.setAttribute('aria-pressed', String(value === 0));
+      mute.innerHTML = UI.icon(value ? 'energy' : 'close');
+    }
+  }
+
+  function persistAudio() {
+    if (!SW.workshop.save.data) return;
+    SW.workshop.save.data.audio = Object.assign(SW.workshop.save.data.audio || {}, SW.audio.settings);
+    SW.workshop.save.persist();
+  }
+
   function soundRow(key, label) {
     const value = SW.audio.settings[key];
-    return '<div class="sound-row"><label for="' + key + '-range">' + label + '</label>' +
+    return '<div class="sound-row" data-key="' + key + '"><label for="' + key + '-range">' + label + '</label>' +
       '<div class="sound-controls">' +
       '<button class="icon" type="button" data-act="mute" data-key="' + key + '" aria-pressed="' + (value === 0) + '" aria-label="Выключить/включить звук">' + UI.icon(value ? 'energy' : 'close') + '</button>' +
       '<div class="range-frame sound-range" style="--level:' + value + '%"><input id="' + key + '-range" type="range" min="0" max="100" value="' + value + '" data-act="volume" data-key="' + key + '" aria-label="' + label + '"></div>' +
@@ -70,17 +94,17 @@
     onInput: function (event) {
       const el = event.target.closest('[data-act="volume"]');
       if (!el) return;
-      SW.audio.setVolume(el.dataset.key, el.value);
-      SW.workshop.save.data.audio = Object.assign(SW.workshop.save.data.audio || {}, SW.audio.settings);
-      SW.workshop.save.persist();
-      SW.router.rerender();
+      const key = el.dataset.key;
+      const value = SW.audio.setVolume(key, el.value);
+      persistAudio();
+      syncSoundRow(key, value);
     },
     actions: {
       mute: function (el) {
-        SW.audio.toggleMute(el.dataset.key);
-        SW.workshop.save.data.audio = Object.assign(SW.workshop.save.data.audio || {}, SW.audio.settings);
-        SW.workshop.save.persist();
-        SW.router.rerender();
+        const key = el.dataset.key;
+        const value = SW.audio.toggleMute(key);
+        persistAudio();
+        syncSoundRow(key, value);
       },
       'save-now': function () {
         SW.game.save.flush();

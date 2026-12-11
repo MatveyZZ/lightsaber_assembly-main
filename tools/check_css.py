@@ -13,8 +13,20 @@ for name in ("styles.css", "game.css"):
 
 defined = set(re.findall(r"\.([A-Za-z][\w-]*)", css_text))
 
+# Классы-маркеры экранов и модификаторы без собственных правил:
+# оформляются через базовые классы (.screen, .fighter, .sprite, .beam).
+STRUCTURAL = {
+    "achievements-screen", "collections-screen", "craft-screen", "create-screen",
+    "galaxy-screen", "hub-screen", "inventory-screen", "planet-screen", "profile-screen",
+    "quests-screen", "settings-screen", "shop-screen", "skills-screen",
+    "beam-one", "enemy-fighter", "player-fighter", "enemy-sprite",
+}
+
 used = set()
 pattern = re.compile(r'class="([^"]*)"')
+# Отбрасываем фрагменты шаблонных строк: настоящий класс — только слово из букв, цифр, "-" и "_".
+class_token = re.compile(r"^[A-Za-z][A-Za-z0-9_-]*$")
+dynamic_markers = ("'", "+", "$", "(", ")", "{", "}")
 for dirpath, _, files in os.walk(os.path.join(ROOT, "js")):
     for name in files:
         if not name.endswith(".js"):
@@ -22,13 +34,15 @@ for dirpath, _, files in os.walk(os.path.join(ROOT, "js")):
         with open(os.path.join(dirpath, name), encoding="utf-8") as handle:
             text = handle.read()
         for match in pattern.findall(text):
+            if any(marker in match for marker in dynamic_markers):
+                continue
             for token in re.split(r"[\s]+", match):
                 token = token.strip()
-                if not token or "'" in token or "+" in token or "(" in token:
+                if not class_token.match(token):
                     continue
                 used.add(token)
 
-unknown = sorted(used - defined)
+unknown = sorted(used - defined - STRUCTURAL)
 print("Классов в JS:", len(used), "| описано в CSS:", len(defined & used))
 if unknown:
     print("Не описаны:")

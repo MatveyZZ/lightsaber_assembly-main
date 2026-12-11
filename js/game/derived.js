@@ -31,7 +31,12 @@
   derived.player = function () {
     const data = SW.game.data;
     if (!data) {
-      return { level: 1, hp: 0, hpMax: 0, energy: 0, energyMax: 0, xp: 0, xpNext: 100, stats: {}, credits: 0, attack: 0, defense: 0, crit: 0, dodge: 0, block: 0 };
+      return {
+        level: 1, xp: 0, xpNext: SW.game.xpToNext(1), statPoints: 0, skillPoints: 0, stats: {},
+        hp: 0, hpMax: 0, energy: 0, energyMax: 0, credits: 0,
+        attack: 0, defense: 0, crit: 0, dodge: 0, block: 0,
+        damageBonus: 0, speedBonus: 0, pierceBonus: 0, energyRegen: 0, damageTaken: 0
+      };
     }
     const p = data.progression;
     const s = p.stats;
@@ -175,6 +180,13 @@
   };
 
   derived.combatStats = function () {
+    if (!SW.game.data) {
+      return {
+        hp: 0, hpMax: 0, energy: 0, energyMax: 0, attack: 0, damage: 0, speed: 0,
+        crit: 0, pierce: 0, defense: 0, dodge: 0, block: 0, energyRegen: 0,
+        damageTaken: 0, energyCost: 0, stability: 0, sword: null
+      };
+    }
     const p = derived.player();
     const sword = derived.equippedStats();
     const eq = derived.equipmentBonus();
