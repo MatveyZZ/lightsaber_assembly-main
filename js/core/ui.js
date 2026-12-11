@@ -129,6 +129,7 @@
     dlg.classList.toggle('catalog-full', !!options.full);
     dlg.classList.toggle('game-dialog', true);
     dlg.innerHTML = '<div class="dialog-content game-dialog ' + (options.cls || '') + '">' +
+      (options.art ? '<img class="gd-art" src="' + U.esc(options.art) + '" alt="">' : '') +
       (options.title ? '<h2>' + options.title + '</h2>' : '') +
       '<div class="gd-body">' + body + '</div>' +
       (actions ? '<div class="dialog-actions">' + actions + '</div>' : '') +

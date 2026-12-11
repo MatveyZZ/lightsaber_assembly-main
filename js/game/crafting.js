@@ -50,7 +50,8 @@
     });
     if (recipe.credits) SW.game.addCredits(-recipe.credits, 'Крафт: ' + recipe.name);
 
-    const bonusChance = SW.game.derived.skillEffect('craft');
+    const eq = SW.game.derived.equipmentBonus();
+    const bonusChance = SW.game.derived.skillEffect('craft') + eq.craft * 0.01;
     const bonus = U.chance(bonusChance) ? 1 : 0;
     SW.game.inventory.add(recipe.output.id, recipe.output.qty + bonus, { silent: true });
 
@@ -73,7 +74,7 @@
     if (item.cat === 'key' || item.cat === 'artifact') return { ok: false, reason: 'Этот предмет нельзя разобрать.' };
 
     const base = Math.max(3, Math.round((item.price || 10) * 0.35));
-    const bonus = 1 + SW.game.derived.skillEffect('salvage');
+    const bonus = 1 + SW.game.derived.skillEffect('salvage') + SW.game.derived.equipmentBonus().salvage * 0.01;
     const credits = Math.round(base * bonus);
     SW.game.inventory.removeUid(uid, 1, { silent: true });
     SW.game.addCredits(credits, 'Переработка: ' + item.name);

@@ -47,7 +47,7 @@
       ];
 
       return '<div class="screen hub-screen">' +
-        '<section class="hub-banner" style="--hub-art:url(' + U.esc(planet ? planet.art : 'assets/asset-097.png') + ')">' +
+        '<section class="hub-banner" style="--hub-art:url(' + U.esc(U.url(planet ? planet.art : 'assets/asset-097.png')) + ')">' +
         '<div class="hub-banner-info"><span class="eyebrow">' + U.esc(planet ? planet.system : 'Галактика') + '</span>' +
         '<h1>' + U.esc(d.player.name) + '</h1>' +
         '<p>' + (current ? 'Задание: «' + U.esc(current.quest.name) + '»' : 'Все задания выполнены. Исследуйте галактику.') + '</p>' +

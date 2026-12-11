@@ -70,7 +70,8 @@
     }
 
     const outcomes = [];
-    const exploreBonus = 1 + SW.game.derived.skillEffect('explore');
+    const eq = SW.game.derived.equipmentBonus();
+    const exploreBonus = 1 + SW.game.derived.skillEffect('explore') + SW.game.derived.raceBonus('explore') + eq.explore * 0.01;
 
     /* Resources: 1-2 finds. */
     const finds = U.rand(1, 2);

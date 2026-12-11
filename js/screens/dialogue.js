@@ -26,7 +26,11 @@
     } else if (parts[0] === 'quest' && parts[1] === 'start') {
       const result = SW.game.quests.start(parts[2]);
       if (!result.ok) SW.ui.toast(result.reason, 'danger', 3200);
-      else SW.ui.toast('Новое задание: ' + (SW.data.progress.quest(parts[2]) || {}).name, 'reward', 3200);
+      else {
+        SW.ui.toast('Новое задание: ' + (SW.data.progress.quest(parts[2]) || {}).name, 'reward', 3200);
+        /* Разговор с выдавшим задание уже случился — сразу закрываем цель «talk». */
+        SW.game.quests.progress('talk', npc.id, 1);
+      }
     }
     return true;
   }
@@ -66,7 +70,13 @@
     enter: function (ctx) {
       node = 'root';
       const d = SW.game.data;
-      if (d && d.npcs.met.indexOf(ctx.params.npcId) < 0) d.npcs.met.push(ctx.params.npcId);
+      /* npcs.met — словарь «id: true», а не массив (см. baseGame в state.js). */
+      if (d && d.npcs && d.npcs.met && !d.npcs.met[ctx.params.npcId]) {
+        d.npcs.met[ctx.params.npcId] = true;
+        SW.game.changed('npc-met');
+      }
+      /* Цели «поговорить с NPC» закрываются фактом разговора. */
+      if (d) SW.game.quests.progress('talk', ctx.params.npcId, 1);
       S.watchGame();
     },
     leave: function () {

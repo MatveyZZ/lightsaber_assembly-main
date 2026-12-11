@@ -56,6 +56,7 @@
       if (existing) {
         existing.qty += amount;
         markCollected(itemId);
+        SW.game.quests.progress('collect', itemId, amount);
         if (!options.silent) SW.game.changed('inventory');
         return true;
       }
@@ -74,6 +75,7 @@
     });
 
     markCollected(itemId);
+    SW.game.quests.progress('collect', itemId, amount);
     if (!options.silent) {
       SW.game.changed('inventory');
       if (options.toast) SW.ui.toast('Получено: ' + item.name + (amount > 1 ? ' ×' + amount : ''), 'reward', 2200);

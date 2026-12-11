@@ -28,6 +28,31 @@
   derived.skillRank = skillRank;
   derived.skillEffect = skillEffect;
 
+  /* Раса и специализация дают пассивные бонусы, которые должны работать. */
+  function raceBonus(key) {
+    const data = SW.game.data;
+    if (!data) return 0;
+    const race = SW.data.world.races.filter(function (r) { return r.id === data.player.race; })[0];
+    return race && race.bonus && typeof race.bonus[key] === 'number' ? race.bonus[key] : 0;
+  }
+
+  function specValue(key) {
+    const data = SW.game.data;
+    if (!data) return 0;
+    const spec = SW.data.world.specs.filter(function (s) { return s.id === data.player.spec; })[0];
+    return spec && typeof spec[key] === 'number' ? spec[key] : 0;
+  }
+
+  function raceHp() {
+    const data = SW.game.data;
+    if (!data) return 0;
+    const race = SW.data.world.races.filter(function (r) { return r.id === data.player.race; })[0];
+    return race && typeof race.hp === 'number' ? race.hp : 0;
+  }
+
+  derived.raceBonus = raceBonus;
+  derived.specValue = specValue;
+
   derived.player = function () {
     const data = SW.game.data;
     if (!data) {
@@ -41,8 +66,9 @@
     const p = data.progression;
     const s = p.stats;
     const level = p.level;
-    const hpMax = Math.round(70 + s.endurance * 9 + level * 6 + skillEffect('hp'));
-    const energyMax = Math.round(35 + s.focus * 6 + level * 3 + skillEffect('energy'));
+    const eq = derived.equipmentBonus();
+    const hpMax = Math.round(70 + s.endurance * 9 + level * 6 + skillEffect('hp') + raceHp() + specValue('hp'));
+    const energyMax = Math.round(35 + s.focus * 6 + level * 3 + skillEffect('energy') + raceBonus('energy') + specValue('energy') + eq.energy);
     const attack = Math.round(6 + s.strength * 1.6 + s.saber * 1.2 + level * 1.2);
     const defense = Math.round(2 + s.endurance * 0.9 + level * 0.5);
     const crit = U.clamp(0.05 + s.agility * 0.006 + s.focus * 0.004 + skillEffect('crit'), 0, 0.75);
@@ -198,8 +224,8 @@
       energyMax: p.energyMax,
       attack: Math.round(p.attack + power * 0.5),
       damage: sword ? sword.damage : 8,
-      speed: sword ? sword.speed : 10,
-      crit: U.clamp(p.crit + (sword ? sword.crit : 0), 0, 0.85),
+      speed: (sword ? sword.speed : 10) + eq.speed,
+      crit: U.clamp(p.crit + (sword ? sword.crit : 0) + eq.crit * 0.01, 0, 0.85),
       pierce: U.clamp(p.pierceBonus + (sword ? sword.pierce : 0), 0, 0.95),
       defense: Math.round(p.defense + eq.def),
       dodge: U.clamp(p.dodge + eq.dodge * 0.01, 0, 0.6),

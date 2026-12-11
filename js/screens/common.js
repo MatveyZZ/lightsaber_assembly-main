@@ -19,7 +19,7 @@
   };
 
   screens.planetHeader = function (planet) {
-    return '<header class="screen-head planet-head" style="--planet-art:url(' + U.esc(planet.art) + ')">' +
+    return '<header class="screen-head planet-head" style="--planet-art:url(' + U.esc(U.url(planet.art)) + ')">' +
       '<div class="planet-head-art"><img src="' + U.esc(planet.art) + '" alt=""></div>' +
       '<div class="planet-head-info"><span class="eyebrow">' + U.esc(planet.system) + '</span><h1>' + U.esc(planet.name) + '</h1>' +
       '<p>' + U.esc(planet.desc) + '</p>' +
@@ -30,6 +30,13 @@
 
   screens.itemMedia = function (item) {
     return '<img class="pixel" src="' + UI.itemIcon(item) + '" alt="">';
+  };
+
+  /* Крупный пиксельный фон местности для модальных окон исследования. */
+  screens.locationBg = function (location) {
+    const art = (location && location.art) || '';
+    const bg = art.replace('/locations/loc-', '/bg/loc-');
+    return bg.indexOf('/bg/') > -1 ? bg : 'assets/game/bg/loc-forest.png';
   };
 
   screens.lockedPanel = function (title, text, action) {

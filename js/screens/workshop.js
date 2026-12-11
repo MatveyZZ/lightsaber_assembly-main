@@ -65,7 +65,7 @@
   /* ---------- Catalog ---------- */
 
   SW.router.add('catalog', {
-    name: 'catalog', title: 'Каталог', className: 'app game-app workbench', shell: true,
+    name: 'catalog', title: 'Каталог', className: 'app game-app workbench', shell: false,
     view: function () {
       const swords = SW.workshop.save.list();
       const totalPages = pages();
@@ -156,7 +156,7 @@
   }
 
   SW.router.add('constructor/:step', {
-    name: 'constructor', title: 'Конструктор', className: 'app game-app workbench', shell: true,
+    name: 'constructor', title: 'Конструктор', className: 'app game-app workbench', shell: false,
     view: function (ctx) {
       const step = Math.min(4, Math.max(1, Number(ctx.params.step) || 1));
       const data = SW.workshop.save.data;
@@ -281,7 +281,7 @@
   }
 
   const previewDef = {
-    name: 'preview', title: 'Предпросмотр', className: 'app game-app workbench', shell: true,
+    name: 'preview', title: 'Предпросмотр', className: 'app game-app workbench', shell: false,
     view: function (ctx) { return previewView(ctx.params.id); },
     enter: function () {
       S.watchGame();

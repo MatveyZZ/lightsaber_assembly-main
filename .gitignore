@@ -1,0 +1,18 @@
+# --- Dev tooling: local tests, QA harness, reports and screenshots ---
+# tools/ не публикуется. Шаблон tools/* (а не tools/) нужен, чтобы
+# исключения ниже работали: git не заходит внутрь полностью
+# исключённого каталога и не может вернуть отдельные файлы.
+tools/*
+!tools/check_assets.py
+!tools/check_css.py
+!tools/make_assets.py
+!tools/smoke_test.js
+
+# --- Dependencies ---
+node_modules/
+package-lock.json
+
+# --- Local artifacts ---
+*.log
+.DS_Store
+Thumbs.db

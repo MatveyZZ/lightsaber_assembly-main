@@ -222,7 +222,8 @@
   game.addXp = function (amount) {
     if (!game.data) return;
     const p = game.data.progression;
-    p.xp += Math.max(0, Math.round(amount || 0));
+    const raceXp = SW.game.derived.raceBonus('xp');
+    p.xp += Math.max(0, Math.round((amount || 0) * (1 + raceXp)));
     let leveled = 0;
     while (p.xp >= xpToNext(p.level)) {
       p.xp -= xpToNext(p.level);

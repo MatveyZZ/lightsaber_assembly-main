@@ -100,7 +100,9 @@
         const result = SW.combat.start(enemyId);
         if (!result.ok) {
           SW.ui.toast(result.reason, 'danger', 3600);
-          SW.router.navigate('planet/' + (SW.game.data.galaxy.current || 'tython'), { force: true });
+          const data = SW.game.data;
+          const planet = data && data.galaxy && data.galaxy.current ? data.galaxy.current : 'tython';
+          SW.router.navigate('planet/' + planet, { force: true });
           return;
         }
       }

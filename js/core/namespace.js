@@ -103,6 +103,12 @@
     return s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
   };
 
+  /* Абсолютный адрес ассета: относительные url() внутри CSS-переменных
+     браузер разрешает от таблицы стилей, а не от документа. */
+  U.url = function (assetPath) {
+    try { return new URL(String(assetPath), document.baseURI).href; } catch (e) { return String(assetPath); }
+  };
+
   U.sum = function (list, key) {
     return (list || []).reduce(function (total, item) {
       return total + (key ? Number(item[key]) || 0 : Number(item) || 0);

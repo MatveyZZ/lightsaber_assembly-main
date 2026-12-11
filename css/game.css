@@ -31,14 +31,37 @@ body[data-shell="on"] .app {
   height: calc(100dvh - var(--sw-hud-h) - var(--sw-dock-h));
 }
 
+/* Фон больше не задаётся на .game-app: иначе он перебивал оригинальные
+   .home/.room/.workbench из styles.css. Каждый экран получает собственный
+   атмосферный слой через ::before (см. «Фоны экранов» ниже). */
 .game-app {
-  background:
-    radial-gradient(ellipse at 20% 0%, rgba(95, 232, 255, 0.12), transparent 55%),
-    radial-gradient(ellipse at 90% 100%, rgba(179, 0, 255, 0.12), transparent 55%),
-    linear-gradient(#0b1020, #0a1426);
   overflow-y: auto;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
+}
+
+.game-app:not(.workbench)::before,
+.game-app:not(.workbench)::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.game-app:not(.workbench)::before {
+  background-image: var(--sw-art, none);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+
+/* Затемнение поверх арта: панели остаются читаемыми на любом фоне. */
+.game-app:not(.workbench)::after {
+  background:
+    linear-gradient(rgba(6, 10, 20, 0.38), rgba(6, 10, 20, 0.66)),
+    radial-gradient(ellipse at 50% 0%, rgba(95, 232, 255, 0.06), transparent 62%);
 }
 
 .game-app::-webkit-scrollbar {
@@ -59,9 +82,10 @@ body[data-shell="on"] .app {
 }
 
 .screen {
-  width: min(1280px, 100%);
+  width: 100%;
+  max-width: 1760px;
   margin: 0 auto;
-  padding: 18px 16px 28px;
+  padding: 20px clamp(14px, 2.2vw, 38px) 32px;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -76,7 +100,7 @@ body[data-shell="on"] .app {
 .screen-head h1 {
   font-size: clamp(26px, 4vw, 44px);
   line-height: 1.05;
-  text-shadow: 0 0 14px rgba(95, 232, 255, 0.35);
+  text-shadow: 0 2px 10px rgba(2, 6, 14, 0.9), 0 0 18px rgba(95, 232, 255, 0.28);
 }
 
 .screen-head p {
@@ -101,6 +125,55 @@ body[data-shell="on"] .app {
 
 .wide {
   grid-column: 1 / -1;
+}
+
+/* ---------- Фоны экранов ----------
+   Один арт на экран: у хаба, галактики, планет, боя и крафта разные сцены.
+   Мастерская (.workbench) сохраняет свои оригинальные изображения. */
+
+#app[data-route="home"] { --sw-art: url('../assets/game/bg/hub.png'); }
+#app[data-route="create"] { --sw-art: url('../assets/game/bg/create.png'); }
+#app[data-route="profile"] { --sw-art: url('../assets/game/bg/hub.png'); }
+#app[data-route="galaxy"] { --sw-art: url('../assets/game/bg/galaxy.png'); }
+#app[data-route="planet"] { --sw-art: url('../assets/game/bg/galaxy.png'); }
+#app[data-route="planet/tython"] { --sw-art: url('../assets/game/bg/planet-tython.png'); }
+#app[data-route="planet/dantooine"] { --sw-art: url('../assets/game/bg/planet-dantooine.png'); }
+#app[data-route="planet/nar-shaddaa"] { --sw-art: url('../assets/game/bg/planet-nar-shaddaa.png'); }
+#app[data-route="planet/ilum"] { --sw-art: url('../assets/game/bg/planet-ilum.png'); }
+#app[data-route="planet/korriban"] { --sw-art: url('../assets/game/bg/planet-korriban.png'); }
+#app[data-route="planet/citadel"] { --sw-art: url('../assets/game/bg/planet-citadel.png'); }
+#app[data-route="inventory"] { --sw-art: url('../assets/game/bg/inventory.png'); }
+#app[data-route="craft"] { --sw-art: url('../assets/game/bg/craft.png'); }
+#app[data-route="skills"] { --sw-art: url('../assets/game/bg/skills.png'); }
+#app[data-route="quests"] { --sw-art: url('../assets/game/bg/quests.png'); }
+#app[data-route="achievements"] { --sw-art: url('../assets/game/bg/achievements.png'); }
+#app[data-route="collections"] { --sw-art: url('../assets/game/bg/collections.png'); }
+#app[data-route="settings"] { --sw-art: url('../assets/game/bg/settings.png'); }
+#app[data-route^="dialogue/"] { --sw-art: url('../assets/game/bg/dialogue.png'); }
+#app[data-route^="shop/"] { --sw-art: url('../assets/game/bg/shop.png'); }
+#app[data-route^="battle/"] { --sw-art: url('../assets/game/bg/arena.png'); }
+
+/* Модальные окна тоже получают сцену (например, исследование локации). */
+dialog.game-dialog .dialog-content {
+  position: relative;
+  overflow: hidden;
+}
+
+dialog.game-dialog .gd-art {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
+  opacity: 0.34;
+  pointer-events: none;
+}
+
+dialog.game-dialog .dialog-content > *:not(.gd-art) {
+  position: relative;
+  z-index: 1;
 }
 
 /* ---------- HUD ---------- */
@@ -2706,12 +2779,10 @@ body[data-shell="on"] .app {
    предпросмотр остаются абсолютными слоями внутри .app. Здесь только
    подгонка под уменьшенную область и читаемость поверх нового каркаса. */
 
+/* Мастерская возвращает себе оригинальные фоны из styles.css
+   (.workbench / .room), здесь только подгонка под новую навигацию. */
 .game-app.workbench {
   overflow: hidden;
-  background:
-    radial-gradient(ellipse at 20% 0%, rgba(95, 232, 255, 0.1), transparent 55%),
-    radial-gradient(ellipse at 90% 100%, rgba(179, 0, 255, 0.1), transparent 55%),
-    linear-gradient(#0b1020, #0a1426);
 }
 
 .game-app.workbench .catalog-panel {
@@ -2748,7 +2819,7 @@ body[data-shell="on"] .app {
 
 .ws-bar {
   position: fixed;
-  top: var(--sw-hud-h);
+  top: 0;
   left: 50%;
   transform: translateX(-50%);
   z-index: 35;
@@ -2758,8 +2829,8 @@ body[data-shell="on"] .app {
   flex-wrap: wrap;
   justify-content: center;
   max-width: calc(100vw - 24px);
-  padding: 6px 12px;
-  background: rgba(8, 12, 24, 0.94);
+  padding: 6px 14px;
+  background: linear-gradient(rgba(9, 14, 28, 0.94), rgba(9, 14, 28, 0.72));
   border: 1px solid var(--sw-line);
   border-top: 0;
   border-radius: 0 0 12px 12px;
@@ -2834,30 +2905,28 @@ body[data-shell="on"] .app {
   text-align: center;
 }
 
-/* Панорама мастерской опускается ниже плавающей панели навигации. */
+/* Панорама мастерской чуть опускается ниже компактной панели навигации,
+   остальная геометрия оригинала сохраняется. */
 .game-app.workbench .catalog-panel {
-  inset: 13% 9% 4%;
+  inset: 9% 9% 4%;
 }
 
 .game-app.workbench .editor-name {
-  top: 11%;
-}
-
-.game-app.workbench .work-area {
-  top: 24%;
-  height: 34%;
+  top: 6%;
 }
 
 .game-app.workbench .preview-model {
-  inset: 12% 12% 52%;
+  inset: 15% 34% 26% 6%;
 }
 
 .game-app.workbench .preview-stats {
   position: absolute;
-  left: 10%;
-  right: 10%;
-  top: 50%;
-  bottom: 25%;
+  right: 6%;
+  top: 15%;
+  bottom: 26%;
+  width: 26%;
+  min-width: 240px;
+  max-width: 380px;
   z-index: 5;
   overflow-y: auto;
   padding: 12px;
@@ -2884,7 +2953,7 @@ body[data-shell="on"] .app {
 }
 
 .game-app.workbench .settings-panel {
-  inset: 20% 10% 12%;
+  inset: 16% 10% 12%;
 }
 
 /* ---------- Диалоги (модальные) ---------- */
@@ -3145,6 +3214,22 @@ dialog.game-dialog .dialog-actions .metal {
 
   .versus {
     order: 2;
+  }
+
+  /* Предпросмотр меча: характеристики уходят под модель, а не поверх неё. */
+  .game-app.workbench .preview-model {
+    inset: 12% 4% 56%;
+  }
+
+  .game-app.workbench .preview-stats {
+    left: 4%;
+    right: 4%;
+    top: auto;
+    bottom: 24%;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    max-height: 31%;
   }
 }
 

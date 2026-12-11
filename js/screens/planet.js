@@ -86,6 +86,7 @@
         }).join('');
         SW.ui.dialog({
           title: 'Исследование: ' + U.esc(loc.name),
+          art: S.locationBg(loc),
           body: '<ul class="outcome-list">' + outcomes + '</ul>' +
             (result.encounter ? '<p class="warning-line">' + UI.icon('skull') + 'Из тени выходит противник!</p>' : '<p class="muted">Пока тихо. Можно продолжить путь.</p>'),
           actions: result.encounter
