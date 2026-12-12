@@ -14,7 +14,7 @@
       const d = SW.game.data;
       if (!d) {
         return '<section class="hero">' +
-          '<div class="hero-art"></div>' +
+          '<div class="hero-art" role="presentation"></div>' +
           '<div class="hero-copy"><span class="eyebrow">Pixel Art RPG · Галактика ждёт</span>' +
           '<h1>SABER<br>WORKSHOP</h1>' +
           '<p>Создайте мастера световых мечей, исследуйте планеты, сражайтесь и соберите коллекцию уникальных клинков.</p>' +
@@ -105,17 +105,17 @@
         '</section>' +
         '<section class="create-options">' +
         '<h3>Раса</h3><div class="race-grid">' + races.map(function (r) {
-          return '<button class="race-card ' + (r.id === createDraft.race ? 'selected' : '') + '" data-create="race" data-id="' + r.id + '">' +
+          return '<button class="race-card ' + (r.id === createDraft.race ? 'selected' : '') + '" data-create="race" data-act="race" data-id="' + r.id + '" aria-pressed="' + (r.id === createDraft.race) + '">' +
             '<img src="' + r.portraits[0] + '" alt=""><span><b>' + U.esc(r.name) + '</b><small>' + U.esc(r.desc) + '</small>' +
             '<em>' + Object.keys(r.stats).map(function (k) { return '+' + r.stats[k] + ' ' + S.statLabel(k); }).join(' · ') + '</em></span></button>';
         }).join('') + '</div>' +
         '<h3>Специализация</h3><div class="spec-grid">' + specs.map(function (sp) {
-          return '<button class="spec-card ' + (sp.id === createDraft.spec ? 'selected' : '') + '" data-create="spec" data-id="' + sp.id + '">' +
+          return '<button class="spec-card ' + (sp.id === createDraft.spec ? 'selected' : '') + '" data-create="spec" data-act="spec" data-id="' + sp.id + '" aria-pressed="' + (sp.id === createDraft.spec) + '">' +
             '<b>' + U.esc(sp.name) + '</b><small>' + U.esc(sp.desc) + '</small><em>' +
             Object.keys(sp.stats).map(function (k) { return '+' + sp.stats[k] + ' ' + S.statLabel(k); }).join(' · ') + '</em></button>';
         }).join('') + '</div>' +
         '<h3>Портрет</h3><div class="portrait-options">' + race.portraits.map(function (src) {
-          return '<button class="portrait-opt ' + (src === createDraft.portrait ? 'selected' : '') + '" data-create="portrait" data-id="' + src + '"><img src="' + src + '" alt=""></button>';
+          return '<button class="portrait-opt ' + (src === createDraft.portrait ? 'selected' : '') + '" data-create="portrait" data-act="portrait" data-id="' + src + '" aria-pressed="' + (src === createDraft.portrait) + '"><img src="' + src + '" alt=""></button>';
         }).join('') + '</div>' +
         '<div class="create-start"><button class="metal primary" data-act="start">Начать приключение</button>' +
         '<button class="metal" data-nav="home">Назад</button></div>' +

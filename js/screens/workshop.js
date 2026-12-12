@@ -13,10 +13,11 @@
     return Math.max(1, Math.ceil(SW.config.maxSwords / SW.config.slotsPerPage));
   }
 
-  function workshopBar(extra) {
+  /* minimal: у каталога есть HUD и нижняя навигация, дублирующие «Каталог/Хаб». */
+  function workshopBar(extra, minimal) {
     return '<nav class="ws-bar" aria-label="Мастерская">' +
-      '<button class="ws-btn" data-nav="catalog">' + UI.icon('left') + 'Каталог</button>' +
-      '<button class="ws-btn" data-nav="home">' + UI.icon('home') + 'Хаб</button>' +
+      (minimal ? '' : '<button class="ws-btn" data-nav="catalog">' + UI.icon('left') + 'Каталог</button>' +
+        '<button class="ws-btn" data-nav="home">' + UI.icon('home') + 'Хаб</button>') +
       '<span class="ws-spacer"></span>' + (extra || '') + '</nav>';
   }
 
@@ -65,7 +66,7 @@
   /* ---------- Catalog ---------- */
 
   SW.router.add('catalog', {
-    name: 'catalog', title: 'Каталог', className: 'app game-app workbench', shell: false,
+    name: 'catalog', title: 'Каталог', className: 'app game-app workbench', shell: true,
     view: function () {
       const swords = SW.workshop.save.list();
       const totalPages = pages();
@@ -86,7 +87,7 @@
       }
       const stats = swords.length ? SW.game.derived.sword(swords[swords.length - 1]) : null;
       return workshopBar('<span class="ws-count">' + swords.length + ' / ' + SW.config.maxSwords + '</span>' +
-        '<button class="ws-btn accent" data-act="new">' + UI.icon('plus') + 'Новый меч</button>') +
+        '<button class="ws-btn accent" data-act="new">' + UI.icon('plus') + 'Новый меч</button>', true) +
         '<section class="catalog-panel"><h1>КАТАЛОГ</h1><div class="slots">' + slots + '</div>' +
         '<nav class="pagination" aria-label="Страницы каталога">' +
         UI.assetIcon(33, 'Предыдущая страница', 'page-prev', catalogPage === 0 ? 'disabled' : '') +

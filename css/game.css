@@ -22,13 +22,28 @@ body {
   color: var(--sw-text);
 }
 
+/* Каркас: HUD и нижняя навигация лежат поверх игровой области.
+   #app сохраняет полную высоту окна (фон идёт под панели), а внутренний
+   отступ один раз освобождает место под них — без двойного резерва. */
 body[data-shell="on"] {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+body[data-shell="on"] .app {
+  height: 100dvh;
+}
+
+body[data-shell="on"] .game-app {
   padding-top: var(--sw-hud-h);
   padding-bottom: var(--sw-dock-h);
 }
 
-body[data-shell="on"] .app {
-  height: calc(100dvh - var(--sw-hud-h) - var(--sw-dock-h));
+/* Мастерская позиционирует блоки абсолютно (проценты от #app),
+   поэтому панели учитываются отдельными inset-правилами ниже. */
+body[data-shell="on"] .game-app.workbench {
+  padding-top: 0;
+  padding-bottom: 0;
 }
 
 /* Фон больше не задаётся на .game-app: иначе он перебивал оригинальные
@@ -38,6 +53,9 @@ body[data-shell="on"] .app {
   overflow-y: auto;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
+  /* Прокрутка к элементу не прячет его под фиксированными панелями. */
+  scroll-padding-top: var(--sw-hud-h);
+  scroll-padding-bottom: var(--sw-dock-h);
 }
 
 .game-app:not(.workbench)::before,
@@ -568,12 +586,11 @@ dialog.game-dialog .dialog-content > *:not(.gd-art) {
 
 /* ---------- Стартовый экран ---------- */
 
+/* Текст слева, большая иллюстрация — фоном справа (без карточки). */
 .hero {
   min-height: calc(100dvh - var(--sw-hud-h) - var(--sw-dock-h));
-  display: grid;
-  grid-template-columns: 1.1fr 1fr;
+  display: flex;
   align-items: center;
-  gap: 20px;
   padding: 24px clamp(16px, 5vw, 72px);
   position: relative;
   overflow: hidden;
@@ -589,14 +606,28 @@ dialog.game-dialog .dialog-content > *:not(.gd-art) {
   z-index: 0;
 }
 
+/* Иллюстрация занимает правую часть и масштабируется по contain:
+   исходное соотношение сторон 1773×887 не искажается. */
 .hero-art {
-  position: relative;
-  z-index: 1;
-  height: min(46vh, 320px);
-  background: url('../assets/asset-006.png') center/cover no-repeat;
-  border-radius: 16px;
-  border: 1px solid var(--sw-line);
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(62%, 1180px);
+  z-index: 0;
+  background: url('../assets/asset-006.png') right center / contain no-repeat;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+/* Плавный переход к текстовой колонке. */
+.hero-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(11, 16, 32, 0.96) 0%, rgba(11, 16, 32, 0.55) 26%, rgba(11, 16, 32, 0) 58%);
 }
 
 .hero-copy {
@@ -605,6 +636,8 @@ dialog.game-dialog .dialog-content > *:not(.gd-art) {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  max-width: min(560px, 46%);
+  margin-right: auto;
 }
 
 .hero-copy h1 {
@@ -729,12 +762,28 @@ dialog.game-dialog .dialog-content > *:not(.gd-art) {
   font-weight: 700;
 }
 
+/* Мини-меч вписывается по высоте; ширину задаёт aspect-ratio модели,
+   поэтому пропорции клинка не искажаются. */
 .hub-sword {
   width: 100%;
-  height: 62px;
+  height: 64px;
   position: relative;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.hub-sword .sword.assembly.mini {
+  position: relative;
+  left: auto;
+  top: auto;
+  transform: none;
+  width: auto;
+  height: 100%;
+  max-height: 100%;
+  max-width: 100%;
+  flex: none;
 }
 
 .hub-side-stats {
@@ -2956,6 +3005,41 @@ dialog.game-dialog .dialog-content > *:not(.gd-art) {
   inset: 16% 10% 12%;
 }
 
+/* ---------- Каталог с HUD и нижней навигацией ----------
+   Панель и подпись уходят под фиксированные панели, полоса мастерской —
+   под HUD. Так важные элементы не перекрываются. */
+body[data-shell="on"] .ws-bar {
+  top: var(--sw-hud-h);
+}
+
+body[data-shell="on"] .game-app.workbench .catalog-panel {
+  inset: calc(var(--sw-hud-h) + 56px) 9% calc(var(--sw-dock-h) + 14px);
+}
+
+body[data-shell="on"] .catalog-hint {
+  bottom: calc(var(--sw-dock-h) + 6px);
+}
+
+/* Мини-меч в слоте каталога вписывается по высоте: ширину задаёт
+   aspect-ratio модели, поэтому клинок не растягивается. */
+.slot-frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.slot-frame .sword.assembly.mini {
+  position: relative;
+  left: auto;
+  top: auto;
+  transform: none;
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  flex: none;
+}
+
 /* ---------- Диалоги (модальные) ---------- */
 
 dialog.game-dialog .dialog-content {
@@ -3082,6 +3166,39 @@ dialog.game-dialog .dialog-actions .metal {
   margin: 0;
 }
 
+/* ---------- Ползунки: пропорции исходной графики ----------
+   Бегунок (asset-085, 44×71) раньше получал ширину из clamp() при высоте 70%
+   и background-size:100% 100%, из-за чего картинка сжималась. Теперь ширина
+   выводится из соотношения сторон арта через aspect-ratio. */
+
+.range-frame input[type="range"]::-webkit-slider-thumb {
+  width: auto;
+  height: 70%;
+  aspect-ratio: 44 / 71;
+  background: url('../assets/asset-085.png') center / contain no-repeat;
+}
+
+.range-frame input[type="range"]::-moz-range-thumb {
+  width: 44px;
+  height: 71px;
+  max-height: 70%;
+  background: url('../assets/asset-085.png') center / contain no-repeat;
+}
+
+/* Настройки: рама дорожки (asset-088, 637×117) держит соотношение сторон
+   арта — без вертикального растяжения. Геометрия мастерской не меняется. */
+.sound-controls .sound-range {
+  height: auto;
+  aspect-ratio: 637 / 117;
+}
+
+/* Табличка с процентами (asset-086, 157×71) — та же пропорция арта. */
+.sound-controls .percent {
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 157 / 71;
+}
+
 /* ---------- Тосты ---------- */
 
 .toasts {
@@ -3129,8 +3246,10 @@ dialog.game-dialog .dialog-actions .metal {
 .dock {
   position: fixed;
   inset: auto 0 0 0;
+  height: var(--sw-dock-h);
   z-index: 40;
   display: flex;
+  align-items: center;
   gap: 4px;
   padding: 6px 8px;
   background: linear-gradient(rgba(8, 12, 24, 0.8), rgba(8, 12, 24, 0.97));
@@ -3219,6 +3338,25 @@ dialog.game-dialog .dialog-actions .metal {
   /* Предпросмотр меча: характеристики уходят под модель, а не поверх неё. */
   .game-app.workbench .preview-model {
     inset: 12% 4% 56%;
+  }
+
+  /* Стартовый экран на узком экране: иллюстрация уходит фоном под текст. */
+  .hero {
+    align-items: flex-start;
+    padding-top: 40px;
+  }
+
+  .hero-art {
+    width: 100%;
+    opacity: 0.55;
+  }
+
+  .hero-art::after {
+    background: linear-gradient(90deg, rgba(11, 16, 32, 0.92), rgba(11, 16, 32, 0.62));
+  }
+
+  .hero-copy {
+    max-width: 100%;
   }
 
   .game-app.workbench .preview-stats {
