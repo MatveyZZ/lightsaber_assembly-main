@@ -55,7 +55,11 @@
         '<section class="gpanel"><h2 class="gpanel-title">Интерфейс</h2>' +
         '<label class="switch-row"><span>Уменьшить анимации</span><input type="checkbox" ' + (prefs.reducedMotion ? 'checked' : '') + ' data-act="reduced"></label>' +
         '<label class="switch-row"><span>Крупный интерфейс</span><input type="checkbox" ' + (prefs.bigUi ? 'checked' : '') + ' data-act="bigui"></label>' +
-        '<p class="muted">Режим анимаций учитывает системную настройку prefers-reduced-motion.</p></section>' +
+        '<p class="muted">Режим анимаций учитывает системную настройку prefers-reduced-motion.</p>' +
+        '<div class="save-actions">' +
+        '<button class="metal" data-act="tutorial-reset" ' + (d ? '' : 'disabled') + '>Пройти обучение бою заново</button>' +
+        '</div>' +
+        '<p class="muted">Обучение запускается при первом бою с не-боссом противником.</p></section>' +
 
         '<section class="gpanel"><h2 class="gpanel-title">Сохранения</h2>' +
         '<div class="save-info"><span>Игра: <b>' + (d ? 'есть' : 'нет') + '</b></span><span>Мечей: <b>' + SW.workshop.save.list().length + '</b></span>' +
@@ -110,6 +114,12 @@
         SW.game.save.flush();
         SW.workshop.save.persist();
         SW.ui.toast('Сохранение записано.', 'success');
+        SW.router.rerender();
+      },
+      'tutorial-reset': function () {
+        if (!SW.combatTutorial) { SW.ui.toast('Обучение недоступно.', 'danger'); return; }
+        SW.combatTutorial.reset();
+        SW.ui.toast('Обучение будет показано в следующем бою.', 'success');
         SW.router.rerender();
       },
       export: function () {

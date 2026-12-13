@@ -169,6 +169,7 @@
   game.reset = function () {
     /* A live battle references the old state; drop it before clearing data. */
     if (SW.combat && SW.combat.state) SW.combat.state = null;
+    if (SW.combat && SW.combat.realtime && SW.combat.realtime.isRunning()) SW.combat.realtime.stop('reset');
     if (SW.audio && SW.audio.humActive && SW.audio.humActive()) SW.audio.hum(false);
     game.set(null);
     SW.storage.remove(SW.config.gameKey);

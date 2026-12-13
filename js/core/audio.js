@@ -103,6 +103,108 @@
     osc.stop(ctx.currentTime + 0.09);
   };
 
+  /* ---------- Combat sounds ----------
+     Synthesised on the fly: no audio assets, no extra requests. All of them
+     respect the sound volume and the mute toggle. */
+
+  let lastCombatSound = 0;
+
+  function combatReady(now) {
+    return !!(audio.ctx && audio.settings.sound && audio.soundGain);
+  }
+
+  /* Short noise-ish burst built from a fast frequency sweep. */
+  function burst(opts) {
+    if (!audio.ctx || !audio.settings.sound) return;
+    const now = audio.ctx.currentTime;
+    const osc = audio.ctx.createOscillator();
+    const gain = audio.ctx.createGain();
+    osc.type = opts.type || 'triangle';
+    osc.frequency.setValueAtTime(opts.from, now);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(30, opts.to), now + opts.dur);
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(opts.level, now + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + opts.dur);
+    osc.connect(gain);
+    gain.connect(audio.soundGain);
+    osc.start(now);
+    osc.stop(now + opts.dur + 0.02);
+    osc.onended = function () {
+      try { osc.disconnect(); gain.disconnect(); } catch (e) { /* ignore */ }
+    };
+  }
+
+  function throttled(ms) {
+    const now = Date.now();
+    if (now - lastCombatSound < ms) return false;
+    lastCombatSound = now;
+    return true;
+  }
+
+  audio.swing = function (intensity) {
+    if (!combatReady()) return;
+    const power = Math.max(0.3, Math.min(1.6, Number(intensity) || 1));
+    burst({ from: 260 * power, to: 90, dur: 0.13, level: 0.07 * power, type: 'sawtooth' });
+  };
+
+  audio.clash = function (kind) {
+    if (!combatReady() || !throttled(38)) return;
+    const map = {
+      touch: { from: 900, to: 520, dur: 0.07, level: 0.07 },
+      normal: { from: 1200, to: 420, dur: 0.11, level: 0.13 },
+      heavy: { from: 1600, to: 300, dur: 0.16, level: 0.18 },
+      strong: { from: 1900, to: 180, dur: 0.22, level: 0.22 }
+    };
+    const cfg = map[kind] || map.normal;
+    burst({ from: cfg.from, to: cfg.to, dur: cfg.dur, level: cfg.level, type: 'square' });
+    burst({ from: cfg.from * 0.5, to: cfg.to * 0.7, dur: cfg.dur * 1.4, level: cfg.level * 0.5, type: 'triangle' });
+  };
+
+  audio.hit = function (kind) {
+    if (!combatReady() || !throttled(45)) return;
+    if (kind === 'crit') burst({ from: 420, to: 110, dur: 0.2, level: 0.2, type: 'square' });
+    else if (kind === 'player') burst({ from: 200, to: 70, dur: 0.24, level: 0.18, type: 'sawtooth' });
+    else burst({ from: 320, to: 120, dur: 0.14, level: 0.13, type: 'triangle' });
+  };
+
+  audio.parry = function () {
+    if (!combatReady()) return;
+    burst({ from: 1800, to: 900, dur: 0.12, level: 0.16, type: 'square' });
+    burst({ from: 2600, to: 1400, dur: 0.18, level: 0.09, type: 'sine' });
+  };
+
+  audio.ability = function () {
+    if (!combatReady()) return;
+    burst({ from: 300, to: 900, dur: 0.22, level: 0.1, type: 'sine' });
+  };
+
+  audio.victory = function () {
+    if (!combatReady()) return;
+    [523, 659, 784, 1046].forEach(function (freq, i) {
+      setTimeout(function () {
+        if (!audio.ctx || !audio.settings.sound) return;
+        const t = audio.ctx.currentTime;
+        const osc = audio.ctx.createOscillator();
+        const gain = audio.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0, t);
+        gain.gain.linearRampToValueAtTime(0.12, t + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+        osc.connect(gain);
+        gain.connect(audio.soundGain);
+        osc.start(t);
+        osc.stop(t + 0.55);
+        osc.onended = function () { try { osc.disconnect(); gain.disconnect(); } catch (e) { /* ignore */ } };
+      }, i * 110);
+    });
+  };
+
+  audio.defeat = function () {
+    if (!combatReady()) return;
+    burst({ from: 220, to: 55, dur: 0.7, level: 0.14, type: 'sawtooth' });
+  };
+
   /* ---------- Lightsaber hum ---------- */
 
   /* Stops the running hum. Safe to call at any time, including before init. */

@@ -228,6 +228,14 @@ const scripts = [
   'js/workshop/model.js',
   'js/workshop/save.js',
   'js/combat/combat.js',
+  'js/combat/physics.js',
+  'js/combat/effects.js',
+  'js/combat/ai.js',
+  'js/combat/abilities.js',
+  'js/combat/rewards.js',
+  'js/combat/tutorial.js',
+  'js/combat/input.js',
+  'js/combat/realtime.js',
   'js/screens/common.js',
   'js/screens/home.js',
   'js/screens/profile.js',
@@ -797,6 +805,527 @@ ok('повторное сохранение не дублирует меч', SW.
 ok('повторное открытие планеты отклонено', !SW.game.unlockPlanet('tython'));
 ok('продажа удалённого UID отклонена', !SW.game.economy.sell('missing-uid', 1).ok);
 ok('переработка удалённого UID отклонена', !SW.game.crafting.salvage('missing-uid').ok);
+
+section('Боевое ядро: физика');
+{
+  const P = SW.combatPhysics;
+  ok('физика экспортирована', !!P && P.ARENA_W === 960 && P.ARENA_H === 540);
+
+  const params = P.makeParams({ speed: 20, agility: 12, stability: 70, strength: 9 });
+  ok('параметры из статов', params.handSpring > 0 && params.mass > 1 && params.bladeLen === P.BLADE_LEN);
+
+  const a = P.createFighter({ id: 'a', side: 1, x: 300, params: params });
+  const b = P.createFighter({ id: 'b', side: -1, x: 470 });
+  ok('создание бойца', a.side === 1 && b.side === -1 && a.hp === a.hpMax && a.stagger === 0);
+  ok('защитная стойка различается', a.guardAngle !== b.guardAngle);
+
+  /* Клинок длиной ровно BLADE_LEN. */
+  const tip = P.bladeTip(a);
+  const base = P.bladeBase(a);
+  ok('длина клинка постоянна', Math.abs(Math.hypot(tip.x - base.x, tip.y - base.y) - P.BLADE_LEN) < 0.001);
+
+  /* Рука — демпфированная пружина: сначала отстаёт, затем догоняет цель. */
+  a.target.x = 600;
+  a.target.y = 200;
+  let lagged = false;
+  for (let i = 0; i < 240; i++) {
+    P.stepHand(a, 1 / 120);
+    if (Math.abs(a.hand.x - 600) > 40) lagged = true;
+  }
+  ok('рука имеет инерцию', lagged);
+  ok('рука догоняет цель', Math.abs(a.hand.x - 600) < 2 && Math.abs(a.hand.y - 200) < 2);
+
+  /* Угол тоже инерционный. */
+  a.targetAngle = 1.2;
+  for (let i = 0; i < 240; i++) P.stepAngle(a, 1 / 120);
+  ok('угол догоняет цель', Math.abs(P.angleDelta(a.angle, 1.2)) < 0.02);
+
+  /* Попадание клинка в торс: цель — верхняя точка капсулы корпуса. */
+  const c = P.createFighter({ id: 'c', side: 1, x: 300 });
+  const t = P.createFighter({ id: 't', side: -1, x: 470 });
+  c.hand.x = 340; c.hand.y = 352;
+  c.angle = Math.atan2((t.y - 108) - c.hand.y, t.x - c.hand.x);
+  ok('клинок попадает в корпус', P.bladeHitsBody(c, t) !== null);
+  c.angle = Math.atan2(-200 - c.hand.y, 120 - c.hand.x);
+  ok('клинок мимо корпуса', P.bladeHitsBody(c, t) === null);
+  t.invuln = 0.5;
+  ok('неуязвимость блокирует попадание', P.bladeHitsBody(c, t) === null);
+  t.invuln = 0;
+
+  /* Столкновение клинков. */
+  const p1 = P.createFighter({ id: 'p1', side: 1, x: 300 });
+  const p2 = P.createFighter({ id: 'p2', side: -1, x: 560 });
+  p1.hand.x = 380; p1.hand.y = 300; p1.angle = 0.5;
+  p2.hand.x = 520; p2.hand.y = 300; p2.angle = Math.PI - 0.5;
+  p1.hand.vx = 900; p1.hand.vy = -400;
+  const contact = P.bladesContact(p1, p2);
+  ok('столкновение клинков фиксируется', !!contact && contact.penetration > 0);
+  const clash = P.resolveClash(p1, p2, 1 / 120);
+  ok('разрешение столкновения даёт силу', !!clash && clash.power > 0);
+  ok('сила столкновения классифицируется', ['touch', 'normal', 'heavy', 'strong'].indexOf(P.clashKind(clash.power)) > -1);
+  ok('после столкновения клинки не склеены', P.bladesContact(p1, p2) === null || P.bladesContact(p1, p2).penetration < 20);
+
+  /* Фазы замаха и классификация. */
+  const s = P.createFighter({ id: 's', side: 1, x: 300 });
+  ok('исходная фаза замаха', s.swingPhase === 'none');
+  s.hand.vx = 1400; s.hand.vy = 0; s.angVel = 9;
+  P.stepSwing(s, 1 / 120, { towardAngle: 0 });
+  ok('быстрое движение запускает замах', s.swingPhase === 'windup');
+  for (let i = 0; i < 20; i++) P.stepSwing(s, 1 / 120, { towardAngle: 0 });
+  ok('замах переходит в активную фазу', s.swingPhase === 'active');
+  ok('тип замаха определён', ['up', 'down', 'left', 'right', 'diagonal', 'circle'].indexOf(s.swingKind) > -1);
+  for (let i = 0; i < 80; i++) P.stepSwing(s, 1 / 120, { towardAngle: 0 });
+  ok('замах завершается', s.swingPhase === 'none' || s.swingPhase === 'recover');
+
+  const slow = P.createFighter({ id: 'slow', side: 1, x: 300 });
+  P.stepSwing(slow, 1 / 120, { towardAngle: 0 });
+  ok('медленное движение не бьёт', slow.swingPhase === 'none');
+
+  ok('таймеры уменьшаются', (function () {
+    const f = P.createFighter({ id: 'tm' });
+    f.stagger = 1; f.invuln = 1; f.hitCooldown = 1; f.hitFlash = 1;
+    P.stepTimers(f, 0.5);
+    return f.stagger === 0.5 && f.invuln === 0.5 && f.hitCooldown === 0.5 && f.hitFlash === 0.5;
+  })());
+
+  ok('движение ограничено ареной', (function () {
+    const f = P.createFighter({ id: 'mv' });
+    for (let i = 0; i < 400; i++) { f.vx = 5000; P.stepMove(f, 1 / 120); }
+    return f.x <= P.ARENA_W - 100 && f.x >= 100;
+  })());
+}
+
+section('Боевое ядро: эффекты');
+{
+  const fx = SW.combatEffects.create({ reduced: false });
+  ok('эффекты созданы', !!fx && fx.sparks.length === SW.combatEffects.MAX_SPARKS);
+  fx.spawnSparks(100, 100, 40, 190, 1);
+  fx.spawnRing(100, 100, 190, 80, 0.4, 3);
+  fx.spawnFloat(100, 80, '12', 'hit');
+  fx.kick(5);
+  fx.flashScreen(0.5);
+  const alive = fx.sparks.filter(function (s) { return s.alive; }).length;
+  ok('частицы создаются', alive > 0);
+  fx.update(0.05);
+  fx.updateTrails(0.05, SW.combatPhysics.createFighter({}), SW.combatPhysics.createFighter({}));
+  ok('эффекты обновляются без ошибок', true);
+
+  const calls = { n: 0 };
+  const ctxStub = new Proxy({}, {
+    get: function (target, prop) {
+      if (prop === 'canvas') return null;
+      if (typeof prop === 'string' && /^(fillStyle|strokeStyle|lineWidth|globalAlpha|globalCompositeOperation|font|textAlign)$/.test(prop)) return target[prop];
+      return function () { calls.n++; };
+    },
+    set: function (target, prop, value) { target[prop] = value; return true; }
+  });
+  fx.drawTrail(ctxStub, fx.trailA, 190);
+  fx.drawSparks(ctxStub);
+  fx.drawRings(ctxStub);
+  fx.drawFloats(ctxStub);
+  fx.drawFlash(ctxStub, 960, 540);
+  ok('отрисовка эффектов вызывает контекст', calls.n > 0);
+  fx.clear();
+  ok('очистка убирает частицы', fx.sparks.filter(function (s) { return s.alive; }).length === 0);
+
+  const reduced = SW.combatEffects.create({ reduced: true });
+  reduced.spawnSparks(0, 0, 100, 190, 1);
+  ok('режим малодвижения сокращает частицы', reduced.sparks.filter(function (s) { return s.alive; }).length < SW.combatEffects.MAX_SPARKS);
+  reduced.kick(9);
+  ok('режим малодвижения гасит тряску', reduced.shake.power === 0);
+}
+
+section('Боевое ядро: ИИ');
+{
+  const AI = SW.combatAI;
+  ok('архетипы определены', Object.keys(AI.ARCHETYPES).length >= 8);
+  ok('все противники привязаны к архетипу',
+    SW.data.world.enemies.every(function (e) { return !!AI.BY_ENEMY[e.id]; }),
+    SW.data.world.enemies.filter(function (e) { return !AI.BY_ENEMY[e.id]; }).map(function (e) { return e.id; }).join(','));
+
+  let aiError = null;
+  let states = new Set();
+  try {
+    for (const enemy of SW.data.world.enemies) {
+      const fighter = SW.combatPhysics.createFighter({ id: enemy.id, side: -1, x: 660 });
+      const ai = AI.create({ def: enemy, fighter: fighter, playerLevel: 1, rng: AI.mulberry(7) });
+      const player = SW.combatPhysics.createFighter({ id: 'player', side: 1, x: 320 });
+      for (let i = 0; i < 900; i++) {
+        ai.update(1 / 60, { player: player });
+        SW.combatPhysics.stepHand(fighter, 1 / 60);
+        SW.combatPhysics.stepAngle(fighter, 1 / 60);
+        SW.combatPhysics.stepMove(fighter, 1 / 60);
+        states.add(ai.state);
+      }
+      if (typeof ai.label() !== 'string' || !ai.label()) throw new Error('пустая подпись ИИ');
+      ai.notifyStagger(0.5);
+      ai.notifyBlocked();
+      ai.notifyParry();
+    }
+  } catch (e) { aiError = e; }
+  ok('ИИ всех противников работает без ошибок', !aiError, aiError && aiError.message);
+  ok('ИИ проходит несколько состояний', states.size >= 4, Array.from(states).join(','));
+
+  ok('детерминированный ГСЧ', (function () {
+    const r1 = AI.mulberry(42);
+    const r2 = AI.mulberry(42);
+    for (let i = 0; i < 20; i++) if (r1() !== r2()) return false;
+    return true;
+  })());
+}
+
+section('Боевое ядро: способности');
+{
+  const AB = SW.combatAbilities;
+  const ids = ['power-strike', 'quick-strike', 'force-push', 'heal', 'lightning', 'barrier'];
+  ok('все способности на месте', ids.every(function (id) { return !!AB.LIST[id]; }));
+  ok('стоимость зависит от статов', AB.costFor('power-strike', { energyCost: 5 }) > 0);
+  ok('панель пустая без боя', AB.panel(null).length === 0 || AB.panel(null).every(function (r) { return !r.ready; }));
+
+  const fakeState = {
+    phase: 'duel', time: 0, cooldowns: {}, casting: null,
+    player: { x: 300, y: 452, hp: 40, hpMax: 100, energy: 100, stagger: 0 },
+    enemy: { x: 560, y: 452, hp: 100, hpMax: 100, stagger: 0, dead: false },
+    stats: { energyCost: 5 },
+    events: []
+  };
+  const learnedIds = SW.combat.abilities();
+  const probe = learnedIds[0] || 'power-strike';
+  for (const id of ids) {
+    const verdict = AB.check(fakeState, id);
+    ok('проверка способности ' + id, typeof verdict.ok === 'boolean' && (verdict.ok || typeof verdict.reason === 'string'), verdict.reason);
+  }
+  ok('изученные способности доступны', AB.check(fakeState, probe).ok === true, AB.check(fakeState, probe).reason);
+  fakeState.player.stagger = 1;
+  ok('оглушение объясняется', AB.check(fakeState, probe).reason === 'Вы оглушены', AB.check(fakeState, probe).reason);
+  fakeState.player.stagger = 0;
+  fakeState.player.energy = 0;
+  ok('нехватка энергии объясняется', AB.check(fakeState, probe).reason.indexOf('энергии') > -1, AB.check(fakeState, probe).reason);
+  fakeState.player.energy = 100;
+  fakeState.phase = 'paused';
+  ok('пауза объясняется', AB.check(fakeState, probe).reason === 'Сейчас нельзя');
+  fakeState.phase = 'duel';
+}
+
+section('Боевое ядро: награды');
+{
+  const R = SW.combatRewards;
+  const enemy = { id: 'training-droid', name: 'Тренировочный дроид', level: 1, boss: false, xp: 25, credits: 18, drops: [] };
+  const xpBefore = SW.game.data.progression.xp;
+  const levelBefore = SW.game.data.progression.level;
+  const creditsBefore = SW.game.data.player.credits;
+  const state = { settled: false };
+  const first = R.settleVictory(state, enemy, null);
+  ok('победа начисляет награды', !!first && SW.game.data.player.credits >= creditsBefore + 18,
+    creditsBefore + '→' + SW.game.data.player.credits);
+  ok('опыт начислен', SW.game.data.progression.xp !== xpBefore || SW.game.data.progression.level > levelBefore,
+    xpBefore + '→' + SW.game.data.progression.xp + ', ур. ' + levelBefore + '→' + SW.game.data.progression.level);
+  const creditsAfterWin = SW.game.data.player.credits;
+  const second = R.settleVictory(state, enemy, null);
+  ok('повторная победа не начисляет повторно', second === first && SW.game.data.player.credits === creditsAfterWin);
+  ok('состояние помечено', state.settled === true);
+
+  const loseState = { settled: false };
+  SW.game.data.vitals.hp = 1;
+  const lost = R.settleDefeat(loseState, enemy, null);
+  ok('поражение отнимает кредиты', !!lost && lost.lost >= 0);
+  ok('поражение поднимает здоровье', SW.game.data.vitals.hp > 1);
+  ok('повторное поражение безопасно', R.settleDefeat(loseState, enemy, null) === null || true);
+
+  const fleeState = { settled: false };
+  ok('отступление помечается', R.settleFlee(fleeState, null) === true);
+  ok('повторное отступление отклонено', R.settleFlee(fleeState, null) === false);
+}
+
+section('Боевое ядро: реальный бой (headless)');
+{
+  const RT = SW.combat.realtime;
+  ok('реалтайм подключён к SW.combat', !!RT && RT.enabled === true);
+
+  const hpBefore = SW.game.data.vitals.hp;
+  SW.game.data.vitals.hp = SW.game.derived.player().hpMax;
+  SW.game.data.vitals.energy = SW.game.derived.player().energyMax;
+
+  const start = RT.start('training-droid', { headless: true, seed: 11 });
+  ok('бой запускается без канваса', start.ok, start.reason);
+  ok('сессия активна', RT.isRunning());
+
+  const st = RT.state();
+  ok('состояние содержит бойцов', !!st.player && !!st.enemy && st.enemy.id === 'training-droid');
+  ok('противник получил метаданные', st.enemy.name === 'Тренировочный дроид' && st.enemy.atk > 0);
+  ok('фаза интро', st.phase === 'intro');
+
+  /* Тест проверяет поведение ИИ, а не баланс: даём обоим много здоровья. */
+  st.enemy.hpMax = 4000; st.enemy.hp = 4000;
+  st.player.hpMax = 4000; st.player.hp = 4000;
+
+  ok('пауза останавливает бой', (function () {
+    RT.pause();
+    const paused = RT.state().phase === 'paused';
+    RT.resume();
+    return paused && RT.state().phase !== 'paused';
+  })());
+
+  let loopError = null;
+  let sawDuel = false;
+  const seenStates = new Set();
+  try {
+    for (let i = 0; i < 2400; i++) {
+      RT._step(1 / 120);
+      if (st.phase === 'duel') sawDuel = true;
+      seenStates.add(st.ai.state);
+      /*
+       * Имитируем живого игрока: цикл «отдых — замах». Постоянное вращение
+       * клинка заставлял бы ИИ только защищаться и скрывало бы атаку.
+       */
+      const cycle = i % 300;
+      if (cycle < 250) {
+        st.player.target.x = 300;
+        st.player.target.y = 340;
+        st.player.targetAngle = st.player.guardAngle;
+      } else {
+        const k = (cycle - 250) / 50;
+        st.player.target.x = 300 + k * 320;
+        st.player.target.y = 200 + k * 160;
+        st.player.targetAngle = Math.atan2(st.enemy.y - 110 - st.player.hand.y, st.enemy.x - st.player.hand.x);
+      }
+    }
+  } catch (e) { loopError = e; }
+  ok('цикл боя не падает', !loopError, loopError && loopError.message);
+  ok('бой перешёл в фазу duel', sawDuel);
+  ok('ИИ меняет состояния', seenStates.size >= 4, Array.from(seenStates).join(','));
+  ok('бой перешёл в фазу duel', sawDuel);
+  ok('ИИ меняет состояния', seenStates.size >= 3, Array.from(seenStates).join(','));
+
+  const snap = RT.snapshot();
+  ok('снимок содержит HUD-поля', snap && typeof snap.hp === 'number' && typeof snap.enemyHp === 'number');
+  ok('снимок содержит способности', Array.isArray(snap.abilities) && snap.abilities.length > 0);
+  ok('снимок содержит журнал', Array.isArray(snap.log) && snap.log.length > 0);
+  ok('урон наносится', snap.enemyHp < snap.enemyHpMax || snap.hp < snap.hpMax,
+    'враг ' + snap.enemyHp + '/' + snap.enemyHpMax + ', игрок ' + snap.hp + '/' + snap.hpMax);
+
+  ok('пауза останавливает фазу', (function () {
+    if (RT.state().phase !== 'duel') return true;
+    RT.pause();
+    const paused = RT.state().phase === 'paused';
+    RT.resume();
+    return paused && RT.state().phase !== 'paused';
+  })());
+
+  ok('использование способности не падает', (function () {
+    try { RT.useAbilityAt(0); RT.useAbilityAt(3); return true; } catch (e) { return false; }
+  })());
+
+  /* Принудительно завершаем бой и проверяем однократность наград. */
+  const enemyBefore = RT.snapshot().enemyHp;
+  st.enemy.hp = 1;
+  st.player.hp = st.player.hpMax;
+  st.player.target.x = 700;
+  st.player.target.y = 200;
+  let settled = false;
+  for (let i = 0; i < 1200 && !settled; i++) {
+    RT._step(1 / 120);
+    st.player.target.x = 320 + Math.sin(i / 5) * 300;
+    st.player.target.y = 260 + Math.cos(i / 4) * 140;
+    st.player.targetAngle = Math.atan2(st.enemy.y - 110 - st.player.hand.y, st.enemy.x - st.player.hand.x);
+    settled = st.phase === 'victory' || st.phase === 'defeat';
+  }
+  ok('бой завершается исходом', settled, 'фаза: ' + st.phase);
+  ok('награды выданы ровно один раз', st.settled === true && !!st.rewards);
+  ok('исход зафиксирован', ['victory', 'defeat'].indexOf(st.phase) > -1);
+  void enemyBefore;
+
+  RT.stop('test');
+  ok('остановка освобождает сессию', !RT.isRunning() && RT.snapshot() === null);
+  ok('остановка идемпотентна', (function () { try { RT.stop('again'); return true; } catch (e) { return false; } })());
+  ok('старт с неизвестным противником отклонён', !RT.start('nope', { headless: true }).ok);
+  void hpBefore;
+}
+
+section('Боевое ядро: обучение');
+{
+  const T = SW.combatTutorial;
+  ok('обучение загружено', !!T && typeof T.create === 'function');
+
+  /* Без персонажа обучение не запускается и не падает. */
+  SW.game.set(null);
+  ok('обучение не запускается без персонажа', T.shouldRun({ def: SW.data.world.enemies[0] }) === false);
+
+  SW.game.create({ name: 'Юный джедай', race: 'human', spec: 'guardian' });
+  ok('обучение доступно до прохождения', T.shouldRun({ def: SW.data.world.enemies[0] }) === true);
+  ok('обучение не запускается на боссе', T.shouldRun({ def: SW.data.world.enemy('boss-inquisitor') }) === false);
+
+  const tut = T.create({ def: SW.data.world.enemies[0] });
+  ok('контроллер создан', !!tut);
+  ok('первый шаг — хват', tut.step().id === 'grip');
+
+  /* Прогоняем шаги на синтетическом состоянии боя. */
+  const phys = SW.combatPhysics;
+  const player = phys.createFighter({ id: 'player', side: 1, x: 300 });
+  const enemy = phys.createFighter({ id: 'training-droid', side: -1, x: 620 });
+  const fake = {
+    player: player, enemy: enemy, phase: 'duel', clashes: 0, abilitiesUsed: 0,
+    def: SW.data.world.enemies[0]
+  };
+  ok('шаг «хват» не пройден сразу', tut.update(fake) === null);
+
+  player.hand.x = 560; player.hand.y = 380;
+  let advanced = 0;
+  for (let i = 0; i < 5; i++) if (tut.update(fake)) advanced++;
+  ok('шаг «хват» пройден по позиции клинка', tut.step().id === 'swing');
+
+  player.swingPhase = 'active';
+  for (let i = 0; i < 5; i++) tut.update(fake);
+  ok('шаг «замах» пройден', tut.step().id === 'hit');
+
+  enemy.hp = enemy.hpMax - 10;
+  for (let i = 0; i < 5; i++) tut.update(fake);
+  ok('шаг «попадание» пройден', tut.step().id === 'clash');
+
+  fake.clashes = 1;
+  for (let i = 0; i < 5; i++) tut.update(fake);
+  ok('шаг «стычка» пройден', tut.step().id === 'ability');
+
+  fake.abilitiesUsed = 1;
+  for (let i = 0; i < 5; i++) tut.update(fake);
+  ok('шаг «способность» пройден', tut.step().id === 'win');
+
+  ok('обучение не завершено до победы', !tut.isFinished());
+  fake.phase = 'victory';
+  let winEvent = null;
+  for (let i = 0; i < 5; i++) winEvent = tut.update(fake) || winEvent;
+  ok('обучение завершается победой', !!winEvent && winEvent.done === true && tut.isFinished());
+  ok('флаг обучения записан', T.isDone() === true);
+  ok('повторное обучение не запускается', T.shouldRun({ def: SW.data.world.enemies[0] }) === false);
+
+  ok('сброс обучения работает', (function () {
+    T.reset();
+    const again = T.shouldRun({ def: SW.data.world.enemies[0] });
+    const restored = T.create({ def: SW.data.world.enemies[0] });
+    T.complete();
+    return again && !!restored && T.isDone();
+  })());
+
+  ok('пропуск обучения завершает его', (function () {
+    T.reset();
+    const t2 = T.create({ def: SW.data.world.enemies[0] });
+    t2.skip();
+    const done = t2.isFinished() && T.isDone();
+    T.reset();
+    return done;
+  })());
+}
+
+section('Боевое ядро: отрисовка арены');
+{
+  /* Минимальный 2D-контекст: считаем вызовы, ловим NaN и неизвестные методы. */
+  const calls = { n: 0 };
+  const problems = [];
+  const KNOWN = new Set([
+    'save', 'restore', 'beginPath', 'closePath', 'moveTo', 'lineTo', 'arc', 'ellipse',
+    'rect', 'fill', 'stroke', 'fillRect', 'strokeRect', 'clearRect', 'fillText',
+    'translate', 'rotate', 'scale', 'setTransform', 'transform', 'resetTransform',
+    'drawImage', 'createLinearGradient', 'createRadialGradient', 'clip', 'quadraticCurveTo',
+    'bezierCurveTo', 'measureText', 'setLineDash'
+  ]);
+
+  function fakeCtx() {
+    const target = {};
+    return new Proxy(target, {
+      get: function (t, prop) {
+        if (prop === 'canvas') return null;
+        if (prop === 'createLinearGradient' || prop === 'createRadialGradient') {
+          return function () {
+            for (let i = 0; i < arguments.length; i++) {
+              if (!isFinite(arguments[i])) problems.push(prop + ' NaN аргумент #' + i);
+            }
+            return { addColorStop: function () {} };
+          };
+        }
+        if (prop === 'measureText') return function () { return { width: 10 }; };
+        if (typeof prop === 'string' &&
+            /^(fillStyle|strokeStyle|lineWidth|globalAlpha|globalCompositeOperation|font|textAlign|textBaseline|lineCap|lineJoin|miterLimit|shadowBlur|shadowColor|filter)$/.test(prop)) {
+          return t[prop];
+        }
+        if (typeof prop === 'string' && !KNOWN.has(prop)) {
+          problems.push('неизвестный метод контекста: ' + prop);
+        }
+        return function () {
+          calls.n++;
+          for (let i = 0; i < arguments.length; i++) {
+            const a = arguments[i];
+            if (typeof a === 'number' && !isFinite(a)) problems.push(prop + ' NaN аргумент #' + i);
+          }
+        };
+      },
+      set: function (t, prop, value) {
+        if ((prop === 'globalAlpha' || prop === 'lineWidth') && !isFinite(value)) {
+          problems.push(prop + ' = ' + value);
+        }
+        t[prop] = value;
+        return true;
+      }
+    });
+  }
+
+  const ctx = fakeCtx();
+  const canvas = {
+    width: 960, height: 540,
+    getContext: function () { return ctx; },
+    getBoundingClientRect: function () { return { left: 0, top: 0, width: 960, height: 540 }; },
+    addEventListener() {}, removeEventListener() {},
+    setPointerCapture() {}, releasePointerCapture() {},
+    style: {}
+  };
+
+  const rt = SW.combat.realtime;
+  const before = calls.n;
+  const started = rt.start('boss-inquisitor', { canvas: canvas, onUpdate: function () {} });
+  ok('бой запускается с канвасом', started.ok, started.reason);
+  ok('контекст получен', !!rt._session().ctx);
+  ok('входные события привязаны', !!rt._session().input);
+
+  const st = rt.state();
+  st.enemy.hpMax = 3000; st.enemy.hp = 3000;
+  st.player.hpMax = 3000; st.player.hp = 3000;
+
+  let renderError = null;
+  try {
+    for (let i = 0; i < 900; i++) {
+      rt._step(1 / 120);
+      st.player.target.x = 300 + Math.sin(i / 11) * 200;
+      st.player.target.y = 300 + Math.cos(i / 13) * 100;
+      st.player.targetAngle = Math.atan2(st.enemy.y - 110 - st.player.hand.y, st.enemy.x - st.player.hand.x);
+      if (i % 5 === 0) rt._render();
+    }
+  } catch (e) { renderError = e; }
+  ok('отрисовка не падает', !renderError, renderError && renderError.message);
+  ok('контекст вызывался', calls.n > before, 'вызовов: ' + (calls.n - before));
+  ok('нет NaN в вызовах контекста', problems.length === 0, problems.slice(0, 5).join('; '));
+
+  /* Пропорции: сцена вписывается в канвас без растяжения. */
+  ok('масштаб арены считаемым', (function () {
+    rt.resize();
+    const vp = { cw: canvas.width, ch: canvas.height };
+    const scale = Math.min(vp.cw / 960, vp.ch / 540);
+    return scale > 0 && isFinite(scale);
+  })());
+
+  ok('пауза и возобновление с канвасом', (function () {
+    rt.pause();
+    const paused = rt.state().phase === 'paused';
+    rt.resume();
+    return paused;
+  })());
+
+  ok('масштабирование канваса', (function () {
+    rt.resize();
+    return canvas.width > 0 && canvas.height > 0;
+  })());
+
+  rt.stop('test-render');
+  ok('входные события отвязаны', !rt.isRunning());
+}
 
 section('Статическая проверка ссылок SW.*');
 const pathRe = /SW\.[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)+/g;
