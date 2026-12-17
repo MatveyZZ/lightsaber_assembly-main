@@ -39,6 +39,11 @@
     return bg.indexOf('/bg/') > -1 ? bg : 'assets/game/bg/loc-forest.png';
   };
 
+  /* Обёртка фиксированной сцены: прокручивается только .screen-body. */
+  screens.frame = function (cls, body) {
+    return '<div class="screen ' + (cls || '') + '"><div class="screen-body">' + body + '</div></div>';
+  };
+
   screens.lockedPanel = function (title, text, action) {
     return '<div class="locked-panel">' + UI.icon('lock') + '<h2>' + U.esc(title) + '</h2><p>' + U.esc(text) + '</p>' +
       (action ? '<button class="metal" data-nav="' + U.esc(action) + '">Перейти</button>' : '') + '</div>';

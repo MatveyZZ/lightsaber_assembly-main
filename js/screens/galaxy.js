@@ -7,13 +7,13 @@
   const S = SW.screens;
 
   SW.router.add('galaxy', {
-    name: 'galaxy', title: 'Галактика', className: 'app game-app', shell: true,
+    name: 'galaxy', title: 'Галактика', className: 'app game-app fixed-scene', shell: true,
     view: function () {
       const d = SW.game.data;
-      if (!d) return S.lockedPanel('Нет персонажа', 'Создайте персонажа, чтобы открыть карту галактики.', 'create');
+      if (!d) return S.frame('galaxy-screen', S.lockedPanel('Нет персонажа', 'Создайте персонажа, чтобы открыть карту галактики.', 'create'));
       const planets = SW.data.world.planets;
 
-      return '<div class="screen galaxy-screen">' +
+      return '<div class="screen galaxy-screen"><div class="screen-body">' +
         '<header class="screen-head"><span class="eyebrow">Карта галактики</span><h1>Маршруты и миры</h1>' +
         '<p>Перелёт стоит кредитов. Опасные миры открываются по мере роста уровня и выполнения заданий.</p></header>' +
         '<div class="galaxy-map">' + planets.map(function (planet, index) {
@@ -35,7 +35,7 @@
               : '<span class="lock-reason">' + UI.icon('lock') + U.esc(state.reason) + '</span>') +
             '<button class="mini-btn" data-act="details" data-id="' + planet.id + '">Подробнее</button>' +
             '</div></div></article>';
-        }).join('') + '</div></div>';
+        }).join('') + '</div></div></div>';
     },
     enter: function () { S.watchGame(); },
     leave: function () { S.unwatchGame(); },

@@ -7,15 +7,15 @@
   const S = SW.screens;
 
   SW.router.add('achievements', {
-    name: 'achievements', title: 'Достижения', className: 'app game-app', shell: true,
+    name: 'achievements', title: 'Достижения', className: 'app game-app fixed-scene', shell: true,
     view: function () {
       const d = SW.game.data;
-      if (!d) return S.lockedPanel('Нет персонажа', 'Создайте персонажа, чтобы открыть достижения.', 'create');
+      if (!d) return S.frame('achievements-screen', S.lockedPanel('Нет персонажа', 'Создайте персонажа, чтобы открыть достижения.', 'create'));
       const list = SW.game.progress.achievementList();
       const unlocked = list.filter(function (row) { return row.unlocked; }).length;
       const m = SW.game.progress.metrics();
 
-      return '<div class="screen achievements-screen">' +
+      return '<div class="screen achievements-screen"><div class="screen-body">' +
         '<header class="screen-head"><span class="eyebrow">Прогресс</span><h1>Достижения</h1>' +
         '<p>Открываются за клинки, победы, исследования и ремесло.</p>' +
         '<div class="tag-row"><span class="tag big">' + UI.icon('trophy') + unlocked + ' / ' + list.length + '</span></div></header>' +
@@ -35,7 +35,7 @@
             (row.unlocked ? '<span class="ach-date">' + new Date(row.at).toLocaleDateString('ru') + '</span>' :
               '<div class="ach-bar">' + UI.bar(Math.round(progress * 100), 100, 'ach', '') + '</div>') + '</div>' +
             '</article>';
-        }).join('') + '</div></div>';
+        }).join('') + '</div></div></div>';
     }
   });
 
@@ -124,18 +124,18 @@
   }
 
   SW.router.add('collections', {
-    name: 'collections', title: 'Коллекции', className: 'app game-app', shell: true,
+    name: 'collections', title: 'Коллекции', className: 'app game-app fixed-scene', shell: true,
     view: function () {
       const d = SW.game.data;
-      if (!d) return S.lockedPanel('Нет персонажа', 'Создайте персонажа, чтобы открыть коллекции.', 'create');
-      return '<div class="screen collections-screen">' +
+      if (!d) return S.frame('collections-screen', S.lockedPanel('Нет персонажа', 'Создайте персонажа, чтобы открыть коллекции.', 'create'));
+      return '<div class="screen collections-screen"><div class="screen-body">' +
         '<header class="screen-head"><span class="eyebrow">Архив</span><h1>Коллекции</h1>' +
         '<p>Всё, что вы создали, нашли и победили.</p></header>' +
         '<div class="inv-tabs">' + COLS.map(function (tab) {
           const p = SW.game.collections.progress(tab.id);
           return '<button class="inv-tab ' + (colTab === tab.id ? 'active' : '') + '" data-act="tab" data-id="' + tab.id + '">' + tab.name + ' ' + p.have + '/' + p.total + '</button>';
         }).join('') + '</div>' +
-        '<div class="col-grid">' + colBody(colTab) + '</div></div>';
+        '<div class="col-grid">' + colBody(colTab) + '</div></div></div>';
     },
     actions: {
       tab: function (el) { colTab = el.dataset.id; SW.router.rerender(); }

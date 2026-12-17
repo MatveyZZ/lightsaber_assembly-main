@@ -60,6 +60,7 @@
     });
 
     SW.router.start();
+    initSceneMotion();
 
     /* First-run hint. */
     if (!SW.game.data && !SW.workshop.save.list().length) {
@@ -67,6 +68,56 @@
     } else if (!SW.game.data) {
       SW.ui.toast('Каталог мечей загружен. Создайте персонажа, чтобы продолжить.', 'success', 3600);
     }
+  }
+
+  /* ---------- Сцена: параллакс и появление ----------
+     Только оформление: CSS-переменные и класс на #app. Игровая логика,
+     маршруты и сохранения не затрагиваются. Отключается настройкой
+     «Уменьшить анимации» и системной предпочтительностью. */
+  function initSceneMotion() {
+    const app = document.getElementById('app');
+    if (!app) return;
+
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+    let enterTimer = 0;
+    let raf = 0;
+    let px = 0;
+    let py = 0;
+
+    function allowed() {
+      const prefs = (SW.settings && SW.settings.data) || {};
+      return !prefs.reducedMotion && !reduced.matches;
+    }
+
+    function flush() {
+      raf = 0;
+      app.style.setProperty('--sw2-px', px.toFixed(2));
+      app.style.setProperty('--sw2-py', py.toFixed(2));
+    }
+
+    if (finePointer.matches) {
+      window.addEventListener('pointermove', function (event) {
+        if (!allowed()) return;
+        px = (event.clientX / window.innerWidth - 0.5) * 12;
+        py = (event.clientY / window.innerHeight - 0.5) * 8;
+        if (!raf) raf = window.requestAnimationFrame(flush);
+      }, { passive: true });
+    }
+
+    /* Класс снимаем сразу после анимации: иначе он повторялся бы при каждом
+       rerender() внутри экрана (переключение вкладок, выбор предмета). */
+    function markEnter() {
+      if (!allowed()) return;
+      app.classList.remove('sw2-enter');
+      void app.offsetWidth;
+      app.classList.add('sw2-enter');
+      window.clearTimeout(enterTimer);
+      enterTimer = window.setTimeout(function () { app.classList.remove('sw2-enter'); }, 320);
+    }
+
+    window.addEventListener('hashchange', markEnter);
+    markEnter();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

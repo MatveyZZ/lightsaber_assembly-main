@@ -8,13 +8,13 @@
 
   function planetView(planetId) {
     const d = SW.game.data;
-    if (!d) return S.lockedPanel('Нет персонажа', 'Создайте персонажа, чтобы исследовать планеты.', 'create');
+    if (!d) return S.frame('planet-screen', S.lockedPanel('Нет персонажа', 'Создайте персонажа, чтобы исследовать планеты.', 'create'));
     const planet = SW.data.world.planet(planetId || d.galaxy.current);
-    if (!planet) return S.lockedPanel('Маршрут неизвестен', 'Такой планеты нет на карте.', 'galaxy');
+    if (!planet) return S.frame('planet-screen', S.lockedPanel('Маршрут неизвестен', 'Такой планеты нет на карте.', 'galaxy'));
 
     const state = SW.game.derived.planetAvailable(planet);
     if (!state.ok) {
-      return '<div class="screen">' + S.lockedPanel('Маршрут закрыт', state.reason + '. Выполняйте задания и повышайте уровень.', 'galaxy') + '</div>';
+      return S.frame('planet-screen', S.lockedPanel('Маршрут закрыт', state.reason + '. Выполняйте задания и повышайте уровень.', 'galaxy'));
     }
 
     const here = d.galaxy.current === planet.id;
@@ -24,7 +24,7 @@
     const p = SW.game.derived.player();
     const active = SW.game.quests.activeList().filter(function (row) { return row.quest.giver && SW.data.world.npc(row.quest.giver) && SW.data.world.npc(row.quest.giver).planet === planet.id; });
 
-    return '<div class="screen planet-screen">' +
+    return '<div class="screen planet-screen"><div class="screen-body">' +
       S.planetHeader(planet) +
       '<div class="planet-toolbar">' +
       (here ? '' : '<button class="metal primary" data-act="travel" data-id="' + planet.id + '">Перелететь (' + (10 + planet.danger * 5) + ' кр.)</button>') +
@@ -57,11 +57,11 @@
       '<section class="gpanel"><h2 class="gpanel-title">Задания в регионе</h2>' + (active.length ? '<div class="quest-mini-list">' + active.map(function (row) {
         return '<button class="quest-mini" data-nav="quests"><b>' + U.esc(row.quest.name) + '</b><small>' + U.esc(row.quest.stages[row.active.stage].text) + '</small></button>';
       }).join('') + '</div>' : '<p class="muted">Нет активных заданий на этой планете. Поговорите с NPC.</p>') + '</section>' +
-      '</div></div>';
+      '</div></div></div>';
   }
 
   const def = {
-    name: 'planet', title: 'Планета', className: 'app game-app', shell: true,
+    name: 'planet', title: 'Планета', className: 'app game-app fixed-scene', shell: true,
     view: function (ctx) { return planetView(ctx.params.planetId); },
     enter: function () { S.watchGame(); },
     leave: function () { S.unwatchGame(); },

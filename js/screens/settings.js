@@ -41,12 +41,12 @@
   }
 
   SW.router.add('settings', {
-    name: 'settings', title: 'Настройки', className: 'app game-app', shell: true,
+    name: 'settings', title: 'Настройки', className: 'app game-app fixed-scene', shell: true,
     view: function () {
       const d = SW.game.data;
       const prefs = (SW.settings && SW.settings.data) || {};
       const diagnostics = SW.storage.diagnostics();
-      return '<div class="screen settings-screen">' +
+      return '<div class="screen settings-screen"><div class="screen-body">' +
         '<header class="screen-head"><span class="eyebrow">Система</span><h1>Настройки</h1></header>' +
         '<div class="settings-layout">' +
         '<section class="gpanel"><h2 class="gpanel-title">Звук</h2>' + soundRow('music', 'Громкость музыки') + soundRow('sound', 'Громкость звуков') +
@@ -77,7 +77,7 @@
         '<div class="danger-zone"><b>Опасная зона</b>' +
         '<button class="metal danger" data-act="reset-game">Сбросить прогресс персонажа</button>' +
         '<p class="muted">Мастерская (sword-workshop.v2) остаётся нетронутой. Резервные копии создаются автоматически.</p></div>' +
-        '</section></div></div>';
+        '</section></div></div></div>';
     },
     onChange: function (event) {
       const el = event.target.closest('[data-act]');

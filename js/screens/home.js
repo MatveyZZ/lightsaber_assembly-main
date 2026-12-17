@@ -9,7 +9,7 @@
   /* ---------- Home ---------- */
 
   SW.router.add('home', {
-    name: 'home', title: 'Хаб', className: 'app game-app hub-app', shell: true,
+    name: 'home', title: 'Хаб', className: 'app game-app fixed-scene hub-app', shell: true,
     view: function () {
       const d = SW.game.data;
       if (!d) {
@@ -47,6 +47,7 @@
       ];
 
       return '<div class="screen hub-screen">' +
+        '<div class="screen-body">' +
         '<section class="hub-banner" style="--hub-art:url(' + U.esc(U.url(planet ? planet.art : 'assets/asset-097.png')) + ')">' +
         '<div class="hub-banner-info"><span class="eyebrow">' + U.esc(planet ? planet.system : 'Галактика') + '</span>' +
         '<h1>' + U.esc(d.player.name) + '</h1>' +
@@ -75,7 +76,7 @@
           return a ? '<span class="ach-pill">' + UI.icon('trophy') + U.esc(a.name) + '</span>' : '';
         }).join('') : '<span class="muted">Пока ничего. Первый клинок — хороший старт.</span>') +
         '</div></div></section>' +
-        '</div>';
+        '</div></div>';
     }
   });
 
@@ -84,14 +85,14 @@
   let createDraft = { name: 'Странник', race: 'human', spec: 'guardian', portrait: '', color: 190 };
 
   SW.router.add('create', {
-    name: 'create', title: 'Новый персонаж', className: 'app game-app create-app', shell: true,
+    name: 'create', title: 'Новый персонаж', className: 'app game-app fixed-scene create-app', shell: true,
     view: function () {
       const races = SW.data.world.races;
       const specs = SW.data.world.specs;
       const race = races.filter(function (r) { return r.id === createDraft.race; })[0] || races[0];
       if (!createDraft.portrait) createDraft.portrait = race.portraits[0];
 
-      return '<div class="screen create-screen">' +
+      return '<div class="screen create-screen"><div class="screen-body">' +
         '<header class="screen-head"><span class="eyebrow">Создание персонажа</span><h1>Кто возьмёт клинок?</h1>' +
         '<p>Выберите происхождение, специализацию и внешний вид. Всё можно изменить до начала приключения.</p></header>' +
         '<div class="create-layout">' +
@@ -119,7 +120,7 @@
         }).join('') + '</div>' +
         '<div class="create-start"><button class="metal primary" data-act="start">Начать приключение</button>' +
         '<button class="metal" data-nav="home">Назад</button></div>' +
-        '</section></div></div>';
+        '</section></div></div></div>';
     },
     onInput: function (event) {
       const el = event.target.closest('[data-create]');

@@ -13,15 +13,15 @@
   ];
 
   SW.router.add('craft', {
-    name: 'craft', title: 'Крафт', className: 'app game-app', shell: true,
+    name: 'craft', title: 'Крафт', className: 'app game-app fixed-scene', shell: true,
     view: function () {
       const d = SW.game.data;
-      if (!d) return S.lockedPanel('Нет персонажа', 'Создайте персонажа, чтобы открыть крафт.', 'create');
+      if (!d) return S.frame('craft-screen', S.lockedPanel('Нет персонажа', 'Создайте персонажа, чтобы открыть крафт.', 'create'));
       const recipes = SW.game.crafting.recipes(filter);
       const known = SW.game.crafting.known();
       const all = SW.data.items.recipes;
 
-      return '<div class="screen craft-screen">' +
+      return '<div class="screen craft-screen"><div class="screen-body">' +
         '<header class="screen-head"><span class="eyebrow">Верстак</span><h1>Крафт и рецепты</h1>' +
         '<p>Создавайте компоненты, расходники, броню и модификации. Рецепты открываются через задания, NPC и находки.</p>' +
         '<div class="tag-row"><span class="tag">' + UI.icon('hammer') + known.length + ' из ' + all.length + ' рецептов</span><span class="tag">' + UI.icon('coin') + U.fmt(d.player.credits) + ' кредитов</span></div></header>' +
@@ -46,7 +46,7 @@
         }).join('') + '</div>' +
         '<div class="craft-foot"><p class="muted">Неизученные рецепты: ' + (all.length - known.length) + '. Ищите наставников, исследуйте локации и выполняйте задания.</p>' +
         '<button class="metal" data-nav="inventory">' + UI.icon('bag') + 'Инвентарь</button></div>' +
-        '</div>';
+        '</div></div>';
     },
     enter: function () { S.watchGame(); },
     leave: function () { S.unwatchGame(); },

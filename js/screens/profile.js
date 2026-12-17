@@ -7,10 +7,10 @@
   const S = SW.screens;
 
   SW.router.add('profile', {
-    name: 'profile', title: 'Персонаж', className: 'app game-app', shell: true,
+    name: 'profile', title: 'Персонаж', className: 'app game-app fixed-scene', shell: true,
     view: function () {
       const d = SW.game.data;
-      if (!d) return S.lockedPanel('Нет персонажа', 'Создайте персонажа, чтобы открыть профиль.', 'create');
+      if (!d) return S.frame('profile-screen', S.lockedPanel('Нет персонажа', 'Создайте персонажа, чтобы открыть профиль.', 'create'));
       const p = SW.game.derived.player();
       const race = SW.data.world.races.filter(function (r) { return r.id === d.player.race; })[0];
       const spec = SW.data.world.specs.filter(function (s) { return s.id === d.player.spec; })[0];
@@ -30,7 +30,7 @@
           UI.bar(value + 100, 200, 'rep', SW.game.repLevel(value)) + '<b>' + value + '</b></div>';
       }).join('');
 
-      return '<div class="screen profile-screen">' +
+      return '<div class="screen profile-screen"><div class="screen-body">' +
         '<section class="profile-hero">' +
         '<div class="profile-portrait"><img src="' + UI.portrait(d.player) + '" alt=""><span class="lvl">' + p.level + '</span></div>' +
         '<div class="profile-main"><span class="eyebrow">' + U.esc(race ? race.name : '') + ' · ' + U.esc(spec ? spec.name : '') + '</span>' +
@@ -63,7 +63,7 @@
         '<span>Мечей <b>' + SW.workshop.save.list().length + '</b></span><span>Планет <b>' + d.galaxy.visited.length + '</b></span>' +
         '<span>Крафтов <b>' + d.crafting.crafted + '</b></span><span>Локаций <b>' + Object.keys(d.exploration.locations).length + '</b></span>' +
         '</div></section>' +
-        '</div></div>';
+        '</div></div></div>';
     },
     enter: function () { S.watchGame(); },
     leave: function () { S.unwatchGame(); },

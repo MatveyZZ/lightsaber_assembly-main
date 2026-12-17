@@ -7,14 +7,14 @@
   const S = SW.screens;
 
   SW.router.add('skills', {
-    name: 'skills', title: 'Навыки', className: 'app game-app', shell: true,
+    name: 'skills', title: 'Навыки', className: 'app game-app fixed-scene', shell: true,
     view: function () {
       const d = SW.game.data;
-      if (!d) return S.lockedPanel('Нет персонажа', 'Создайте персонажа, чтобы развивать навыки.', 'create');
+      if (!d) return S.frame('skills-screen', S.lockedPanel('Нет персонажа', 'Создайте персонажа, чтобы развивать навыки.', 'create'));
       const points = d.progression.skillPoints;
       const trees = SW.data.progress.skillTrees;
 
-      return '<div class="screen skills-screen">' +
+      return '<div class="screen skills-screen"><div class="screen-body">' +
         '<header class="screen-head"><span class="eyebrow">Развитие</span><h1>Дерево навыков</h1>' +
         '<p>Каждый ранг даёт реальный эффект в бою, крафте или исследовании.</p>' +
         '<div class="tag-row"><span class="tag big">' + UI.icon('star') + points + ' очков навыков</span>' +
@@ -38,7 +38,7 @@
                 '<button class="mini-btn" data-act="buy" data-id="' + skill.id + '" ' + (canBuy ? '' : 'disabled') + '>' + (rank >= skill.max ? 'Максимум' : 'Изучить (1)') + '</button></div>' +
                 '</article>';
             }).join('') + '</div></section>';
-        }).join('') + '</div></div>';
+        }).join('') + '</div></div></div>';
     },
     enter: function () { S.watchGame(); },
     leave: function () { S.unwatchGame(); },

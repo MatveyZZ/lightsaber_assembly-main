@@ -85,7 +85,7 @@
   }
 
   SW.router.add('inventory', {
-    name: 'inventory', title: 'Инвентарь', className: 'app game-app', shell: true,
+    name: 'inventory', title: 'Инвентарь', className: 'app game-app fixed-scene', shell: true,
     view: function () {
       const d = SW.game.data;
       if (!d) return S.lockedPanel('Нет персонажа', 'Создайте персонажа, чтобы открыть инвентарь.', 'create');
@@ -110,6 +110,7 @@
       return '<div class="screen inventory-screen">' +
         '<header class="screen-head"><span class="eyebrow">Инвентарь</span><h1>Снаряжение и ресурсы</h1>' +
         '<div class="inv-cap">' + UI.bar(used, cap, 'cap', 'Занято ' + used + ' из ' + cap) + '</div></header>' +
+        '<div class="screen-body">' +
         '<div class="inv-layout">' +
         '<section class="inv-main">' +
         '<div class="inv-tools"><div class="inv-tabs">' + CATS.map(function (cat) {
@@ -120,7 +121,7 @@
         '<div class="inv-grid">' + (cells || S.empty('Пусто', 'В этой категории пока нет предметов. Исследуйте планеты или посетите торговца.')) + '</div>' +
         '</section>' +
         '<aside class="inv-detail">' + renderDetail() + '</aside>' +
-        '</div></div>';
+        '</div></div></div>';
     },
     enter: function () { S.watchGame(); },
     leave: function () { S.unwatchGame(); },

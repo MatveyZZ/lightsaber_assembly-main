@@ -1,0 +1,2066 @@
+/* SABER WORKSHOP — визуальный слой переработки (этап 1).
+   Подключается после styles.css и game.css и переопределяет только оформление:
+   типографику, панели, компоненты, атмосферные слои и адаптив.
+
+   Не затрагиваются: игровая логика, геометрия мастерской, форматы сохранений,
+   маршруты и боевая система.
+
+     Содержание:
+      1. Токены
+      2. Каркас сцены
+      3. Типографика
+      4. Компоненты
+      5. Хаб
+      6. Инвентарь
+      7. Мастерская
+      8. Атмосфера и анимации
+      9. Адаптивность
+     10. Доступность
+     11. Экраны 1B: общий каркас
+     12. Экраны 1B: типографика
+     13. Экраны 1B: компоненты и зоны нажатия
+     14. Экраны 1B: отдельные экраны
+     15. Экраны 1B: адаптивность
+*/
+
+/* ==========================================================================
+   1. ТОКЕНЫ
+   Цвета берутся из существующих --sw-*; добавлены только новые величины.
+   ========================================================================== */
+
+:root {
+  /* Типографика */
+  --sw2-fs-xs: 13px;   /* метки, бейджи, чипы */
+  --sw2-fs-sm: 14px;   /* вторичный текст */
+  --sw2-fs-md: 15px;   /* основной текст, кнопки */
+  --sw2-fs-lg: 17px;   /* заголовки панелей */
+  --sw2-fs-xl: 20px;   /* крупные заголовки секций */
+  --sw2-fs-h1: clamp(30px, 3.4vw, 52px);
+
+  /* Геометрия */
+  --sw2-radius: 12px;
+  --sw2-radius-sm: 9px;
+  --sw2-gap: 14px;
+  --sw2-tap: 44px;     /* минимальная область нажатия, десктоп */
+  --sw2-tap-mobile: 48px;
+
+  /* Редкость */
+  --sw2-r-common: #c3d0e4;
+  --sw2-r-uncommon: #6cff9e;
+  --sw2-r-rare: #5fe8ff;
+  --sw2-r-epic: #c86bff;
+  --sw2-r-legendary: #ffb84d;
+
+  /* Параллакс (задаётся из js/main.js) */
+  --sw2-px: 0;
+  --sw2-py: 0;
+}
+
+/* Масштаб интерфейса: существующая настройка «Крупный интерфейс». */
+body.big-ui {
+  --sw2-fs-xs: 15px;
+  --sw2-fs-sm: 16px;
+  --sw2-fs-md: 17px;
+  --sw2-fs-lg: 19px;
+  --sw2-fs-xl: 22px;
+  --sw2-fs-h1: clamp(34px, 3.8vw, 58px);
+  --sw2-tap: 48px;
+}
+
+/* ==========================================================================
+   2. КАРКАС СЦЕНЫ
+   Фиксированная сцена включается классом fixed-scene на #app.
+   Прокручивается только .screen-body, страница не прокручивается.
+   ========================================================================== */
+
+.game-app.fixed-scene {
+  overflow: hidden;
+}
+
+.game-app.fixed-scene > .screen {
+  height: 100%;
+  min-height: 0;
+}
+
+.screen-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(95, 232, 255, 0.32) transparent;
+  padding-right: 4px;
+}
+
+.screen-body::-webkit-scrollbar {
+  width: 10px;
+}
+
+.screen-body::-webkit-scrollbar-thumb {
+  background: rgba(95, 232, 255, 0.3);
+  border-radius: 6px;
+}
+
+.screen-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ==========================================================================
+   3. ТИПОГРАФИКА
+   Правило: в игровых панелях нет текста мельче 13 px.
+   ========================================================================== */
+
+.game-app:not(.workbench) {
+  font-size: var(--sw2-fs-md);
+  line-height: 1.55;
+}
+
+/* Метки, бейджи, чипы — 13 px */
+.eyebrow,
+.gchip,
+.tag,
+.inv-qty,
+.inv-name,
+.loc-mini-card span,
+.ach-pill,
+.mod-chip,
+.rarity,
+.hub-portrait span,
+.inv-cell.equipped::after,
+.dlg-error,
+.ws-count {
+  font-size: var(--sw2-fs-xs);
+}
+
+/* Вторичный текст — 14 px */
+.muted,
+.lock-note,
+.hero-note,
+.hub-banner-info p,
+.hub-side-stats,
+.hub-card small,
+.detail-empty,
+.detail-card p,
+.detail-meta,
+.effect-line small,
+.empty-panel p,
+.locked-panel p,
+.notice-banner,
+.stat-grid span,
+.inv-tab,
+.ws-btn,
+.catalog-hint {
+  font-size: var(--sw2-fs-sm);
+}
+
+/* Основной текст и кнопки — 15 px */
+.game-app:not(.workbench) .metal,
+.hub-card b,
+.hero-copy p,
+.stat-grid b,
+.effect-line b,
+.detail-actions .metal,
+.hub-panel h3,
+.preview-stats h3 {
+  font-size: var(--sw2-fs-md);
+}
+
+/* Заголовки панелей и крупных секций */
+.gpanel-title {
+  font-size: var(--sw2-fs-lg);
+}
+
+.empty-panel b,
+.locked-panel h2 {
+  font-size: var(--sw2-fs-xl);
+}
+
+/* Длинные русские слова не ломают сетку */
+.inv-name,
+.detail-card h2,
+.hub-card b,
+.gpanel-title,
+.gchip,
+.stat-grid span {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* ==========================================================================
+   4. КОМПОНЕНТЫ
+   ========================================================================== */
+
+/* --- Кнопки --- */
+
+.game-app:not(.workbench) .metal {
+  min-height: var(--sw2-tap);
+  padding: 10px 16px;
+  border-radius: var(--sw2-radius-sm);
+  transition: filter 0.12s ease, border-color 0.12s ease, transform 0.12s ease;
+}
+
+.game-app:not(.workbench) .metal:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.game-app:not(.workbench) .metal:active:not(:disabled) {
+  transform: translateY(0);
+  filter: brightness(0.96);
+}
+
+.mini-btn {
+  min-height: 34px;
+  padding: 6px 12px;
+  font-size: var(--sw2-fs-xs);
+  border-radius: 8px;
+}
+
+/* --- Панели --- */
+
+.gpanel,
+.hub-panel,
+.hub-banner,
+.detail-card,
+.empty-panel,
+.locked-panel {
+  border-radius: var(--sw2-radius);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 6px 20px rgba(2, 6, 14, 0.35);
+}
+
+.gpanel {
+  padding: 16px;
+  gap: 12px;
+}
+
+/* --- Вкладки --- */
+
+.inv-tab {
+  min-height: 36px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.inv-tab:hover:not(.active) {
+  color: var(--sw-text);
+  border-color: var(--sw-accent);
+}
+
+/* --- Полосы --- */
+
+.gbar {
+  height: 20px;
+  border-radius: 5px;
+}
+
+.gbar span {
+  font-size: var(--sw2-fs-xs);
+}
+
+/* --- Нижняя навигация ---
+   Только область нажатия: высота 48 px при сохранении прежних отступов и
+   подписей. Dock резервирует 74 px (58/66 px на мобильном), поэтому 48 px
+   вмещаются без роста панели. */
+
+.dock-btn {
+  min-height: 48px;
+}
+
+/* --- Поля ввода --- */
+
+.inv-filters input,
+.inv-filters select,
+.mod-install select,
+.rename-input {
+  min-height: 40px;
+  padding: 9px 12px;
+  font-size: var(--sw2-fs-sm);
+  border-radius: 8px;
+}
+
+/* --- Настройки: диагностика и служебные подписи ---
+   Метки типов хранилищ были 9 px — поднимаем до 13 px без роста панели. */
+
+.diag-kind,
+.diag-list li,
+.diag-list li b,
+.diag-list li small,
+.switch-row {
+  font-size: var(--sw2-fs-xs);
+}
+
+.save-info {
+  font-size: var(--sw2-fs-sm);
+}
+
+.danger-zone b {
+  font-size: var(--sw2-fs-sm);
+}
+
+.save-info {
+  font-size: var(--sw2-fs-sm);
+}
+
+/* --- Пустое и недоступное состояние --- */
+
+.empty-panel,
+.locked-panel,
+.detail-empty {
+  padding: 32px 20px;
+  gap: 10px;
+}
+
+.detail-empty {
+  border-radius: var(--sw2-radius);
+}
+
+/* --- Подсказки (data-tip) --- */
+
+[data-tip] {
+  position: relative;
+}
+
+[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%) translateY(4px);
+  z-index: 70;
+  max-width: 280px;
+  padding: 8px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--sw-line);
+  background: rgba(8, 14, 28, 0.97);
+  color: var(--sw-text);
+  font-size: var(--sw2-fs-xs);
+  line-height: 1.4;
+  text-align: left;
+  white-space: normal;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.14s ease, transform 0.14s ease;
+}
+
+[data-tip]:hover::after,
+[data-tip]:focus-visible::after {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ==========================================================================
+   5. ХАБ
+   ========================================================================== */
+
+.hub-banner {
+  padding: 22px;
+  gap: 20px;
+}
+
+.hub-banner::before {
+  opacity: 0.26;
+}
+
+.hub-banner-info {
+  gap: 10px;
+}
+
+.hub-banner-info h1 {
+  font-size: var(--sw2-fs-h1);
+}
+
+.hub-actions {
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.hub-portrait {
+  width: 108px;
+  height: 108px;
+  border-radius: var(--sw2-radius-sm);
+}
+
+.hub-sword {
+  height: 72px;
+}
+
+.hub-grid {
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: var(--sw2-gap);
+}
+
+.hub-card {
+  min-height: 66px;
+  padding: 14px;
+  gap: 12px;
+  border-radius: var(--sw2-radius-sm);
+}
+
+.hub-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(2, 6, 14, 0.4);
+}
+
+.hub-card .px-icon {
+  width: 24px;
+  height: 24px;
+}
+
+.hub-card small {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.hub-lower {
+  gap: var(--sw2-gap);
+}
+
+.hub-panel {
+  padding: 16px;
+  gap: 12px;
+}
+
+.loc-mini {
+  gap: 10px;
+}
+
+.loc-mini-card {
+  width: 124px;
+  border-radius: var(--sw2-radius-sm);
+  transition: border-color 0.12s ease, transform 0.12s ease;
+}
+
+.loc-mini-card:hover {
+  border-color: var(--sw-accent);
+  transform: translateY(-2px);
+}
+
+.loc-mini-card img {
+  height: 72px;
+}
+
+.loc-mini-card span {
+  padding: 6px 4px;
+  line-height: 1.25;
+}
+
+.ach-pill {
+  padding: 6px 11px;
+}
+
+/* Стартовый экран без персонажа: не обрезается на низких экранах. */
+.game-app.fixed-scene > .hero {
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Стартовый экран без персонажа */
+
+.hero-copy {
+  gap: 16px;
+}
+
+.hero-actions {
+  gap: 12px;
+}
+
+/* ==========================================================================
+   6. ИНВЕНТАРЬ
+   ========================================================================== */
+
+.inv-cap {
+  max-width: 360px;
+}
+
+.inv-layout {
+  gap: var(--sw2-gap);
+  grid-template-columns: 1fr 360px;
+  align-items: start;
+}
+
+.inv-main,
+.inv-tools {
+  gap: 12px;
+}
+
+.inv-tabs {
+  gap: 8px;
+}
+
+.inv-grid {
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 10px;
+}
+
+.inv-cell {
+  min-height: 124px;
+  padding: 10px 8px;
+  border-radius: var(--sw2-radius-sm);
+  transition: border-color 0.12s ease, transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.inv-cell:hover {
+  transform: translateY(-2px);
+}
+
+.inv-cell.selected {
+  box-shadow: 0 0 0 2px rgba(95, 232, 255, 0.45);
+}
+
+.inv-cell.equipped::after {
+  top: 6px;
+  right: 6px;
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+.inv-art {
+  width: 64px;
+  height: 64px;
+}
+
+.inv-art img.pixel {
+  width: 56px;
+  height: 56px;
+}
+
+/* Длинные названия помещаются в три строки и не обрезаются посреди слова */
+.inv-name {
+  max-height: 3.9em;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.inv-qty {
+  right: 8px;
+  bottom: 6px;
+}
+
+.sword-cell .inv-art {
+  height: 64px;
+}
+
+.inv-detail {
+  top: 0;
+  max-height: calc(100dvh - var(--sw-hud-h) - var(--sw-dock-h) - 40px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(95, 232, 255, 0.32) transparent;
+}
+
+.detail-card {
+  gap: 11px;
+  padding: 16px;
+}
+
+.detail-card h2 {
+  font-size: var(--sw2-fs-xl);
+  line-height: 1.2;
+}
+
+.detail-icon,
+.detail-sword {
+  height: 104px;
+}
+
+.detail-icon img {
+  width: 92px;
+  height: 92px;
+}
+
+.detail-actions {
+  gap: 8px;
+}
+
+.detail-actions .metal {
+  min-width: 120px;
+}
+
+.effect-line {
+  padding: 10px 12px;
+}
+
+.stat-grid {
+  gap: 10px;
+}
+
+/* ==========================================================================
+   7. МАСТЕРСКАЯ
+   Геометрия абсолютных панелей не меняется — только оформление и читаемость.
+   ========================================================================== */
+
+.game-app.workbench .catalog-panel,
+.game-app.workbench .settings-panel {
+  border: 1px solid var(--sw-line);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 10px 30px rgba(2, 6, 14, 0.45);
+}
+
+.game-app.workbench .editor-bottom,
+.game-app.workbench .preview-controls {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.ws-bar {
+  gap: 10px;
+  padding: 8px 16px;
+  border-radius: 0 0 var(--sw2-radius-sm) var(--sw2-radius-sm);
+  box-shadow: 0 8px 22px rgba(2, 6, 14, 0.4);
+}
+
+.ws-btn {
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+
+.ws-stats-strip {
+  gap: 14px;
+  padding: 8px 12px;
+  font-size: var(--sw2-fs-sm);
+}
+
+.ws-stats-strip b {
+  font-size: var(--sw2-fs-md);
+}
+
+.catalog-hint {
+  line-height: 1.4;
+  pointer-events: none;
+}
+
+/* --- Каталог: зоны нажатия ---
+   Иконки остаются исходного размера. Невидимый псевдоэлемент расширяет
+   только область нажатия. В портрете кнопки «просмотр/удалить» стоят
+   вплотную, поэтому зона растёт асимметрично: вверх у просмотра и вниз
+   у удаления, ровно до середины зазора — без пересечения. */
+.game-app.workbench .catalog-panel .icon {
+  position: relative;
+}
+
+.game-app.workbench .catalog-panel .slot-name span {
+  pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .game-app.workbench .catalog-panel .icon::after {
+    content: "";
+    position: absolute;
+    z-index: 1;
+  }
+
+  /* 1440/1366: имя 36/34 px, пагинация 43/41 px, 1280: имя 32 px. */
+  .game-app.workbench .catalog-panel .slot-name {
+    overflow: visible;
+  }
+
+  .game-app.workbench .catalog-panel .slot-name .icon::after {
+    inset: -8px;
+  }
+
+  .game-app.workbench .catalog-panel .pagination .icon::after {
+    inset: -3px;
+  }
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .game-app.workbench .catalog-panel .slot-name {
+    overflow: visible;
+  }
+
+  /* Портрет: имя 20 px, просмотр/удаление 27 px. */
+  .game-app.workbench .catalog-panel .slot-name .icon::after {
+    inset: -15px;
+  }
+
+  .game-app.workbench .catalog-panel .slot-actions .icon:only-child::after {
+    inset: -11px;
+  }
+
+  .game-app.workbench .catalog-panel .slot-actions .icon:not(:only-child):first-child::after {
+    inset: -18px -11px -4px -11px;
+  }
+
+  .game-app.workbench .catalog-panel .slot-actions .icon:not(:only-child):last-child::after {
+    inset: -4px -11px -18px -11px;
+  }
+}
+
+/* --- Каталог в коротком ландшафте (вариант A) ---
+   Отдельный случай: 844×390, 844×430, 932×430 и похожие по соотношению сторон.
+   Четыре слота встают в один ряд, действия уходят влево от слота (в зазор между
+   слотами), подсказка скрывается, пагинация целиком остаётся выше нижней панели.
+   Иконки и исходная графика не меняются, поэтому растягивается только зона нажатия. */
+@media (orientation: landscape) and (max-height: 480px) and (min-aspect-ratio: 3/2) {
+  body[data-shell="on"] .game-app.workbench .catalog-panel {
+    inset: calc(var(--sw-hud-h) + 52px) 4% calc(var(--sw-dock-h) + 10px);
+    padding: 6px 14px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .game-app.workbench .catalog-panel h1 {
+    flex: 0 0 auto;
+    font-size: 22px;
+    line-height: 1.15;
+  }
+
+  .game-app.workbench .catalog-panel .slots {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+    margin-top: 0;
+    /* левый отступ — место под колонку действий первого слота */
+    padding-left: 56px;
+    grid-template-columns: repeat(4, 1fr);
+    grid-template-rows: 1fr;
+    gap: 56px;
+  }
+
+  .game-app.workbench .catalog-panel .slot-name {
+    overflow: visible;
+    min-height: 0;
+    height: 28px;
+    gap: 6px;
+    font-size: 14px;
+  }
+
+  .game-app.workbench .catalog-panel .slot-frame {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  /* Действия — всегда слева, ровно в зазоре между слотами. */
+  .game-app.workbench .catalog-panel .slot-actions,
+  .game-app.workbench .catalog-panel .slot:nth-child(even) .slot-actions {
+    left: -56px;
+    right: auto;
+    top: 50%;
+    transform: translateY(-50%);
+    gap: 20px;
+  }
+
+  .game-app.workbench .catalog-panel .pagination {
+    flex: 0 0 auto;
+    height: auto;
+    margin-top: 4px;
+    gap: 10px;
+    font-size: 16px;
+  }
+
+  .game-app.workbench .catalog-hint {
+    display: none;
+  }
+
+  /* Зоны нажатия 48 px: имя и пагинация 28 px, действия 30 px.
+     Селекторы той же специфичности, что и десктопные, поэтому идут ниже. */
+  .game-app.workbench .catalog-panel .slot-name .icon::after,
+  .game-app.workbench .catalog-panel .pagination .icon::after {
+    content: "";
+    position: absolute;
+    inset: -11px;
+    z-index: 1;
+  }
+
+  .game-app.workbench .catalog-panel .slot-actions .icon::after {
+    content: "";
+    position: absolute;
+    inset: -10px;
+    z-index: 1;
+  }
+}
+
+.game-app.workbench .part-card span {
+  font-size: clamp(14px, 1.3vw, 25px);
+}
+
+.game-app.workbench .preview-stats {
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--sw2-radius);
+}
+
+.game-app.workbench .preview-stats h4 {
+  font-size: var(--sw2-fs-sm);
+}
+
+/* --- Область нажатия в мастерской ---
+   Геометрия и исходная графика не меняются: невидимый псевдоэлемент
+   расширяет зону касания до 44 px. Работает только на тач-устройствах,
+   где мышь даёт точный курсор. */
+
+@media (hover: none), (pointer: coarse) {
+  .game-app.workbench .icon {
+    position: relative;
+  }
+
+  .game-app.workbench .icon::after {
+    content: "";
+    position: absolute;
+    inset: -9px;
+    z-index: 1;
+  }
+
+  /* Кнопки выбора модуля: ширина 41 px при высоте 61 px. */
+  .game-app.workbench .modules button {
+    min-width: 44px;
+  }
+
+  /* Соседние кнопки слота стоят вплотную: без зазора расширенная зона
+     нажатия упирается в соседа. */
+  .game-app.workbench .slot-actions {
+    gap: 8px;
+  }
+}
+
+/* Имя клинка: реальная высота 44 px вместо псевдо-расширения, чтобы строка
+   не обрезалась и кнопка оставалась удобной на тач-устройствах. */
+.game-app.workbench .name-button {
+  min-height: 44px;
+  line-height: 1.35;
+  padding: 8px 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Слот каталога: имя получает собственную высоту (44 px — удобно нажимать),
+   рамка занимает остаток. Иначе крупный шрифт обрезался по высоте строки.
+   Правило действует только там, где в слоте есть запас по высоте: в ландшафте
+   слот около 58 px, и растянутая строка выдавливает кнопки под нижнюю панель. */
+.game-app.workbench .slot {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.game-app.workbench .slot-name {
+  flex: 0 0 auto;
+  height: auto;
+  min-height: 44px;
+  line-height: 1.2;
+  gap: 8px;
+}
+
+.game-app.workbench .slot-name span {
+  line-height: 1.2;
+}
+
+.game-app.workbench .slot-frame {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+}
+
+/* Портрет в хабе: убираем базовый зазор строчного изображения (6 px),
+   из-за которого контейнер считался обрезанным. */
+.hub-portrait img {
+  display: block;
+}
+
+/* ==========================================================================
+   8. АТМОСФЕРА И АНИМАЦИИ
+   Только transform/opacity; отключаются настройкой и prefers-reduced-motion.
+   ========================================================================== */
+
+/* Слой арта: только статичный запас по масштабу под параллакс.
+   Анимация filter/zoom на полном экранном арте давала просадку FPS
+   (замер 26–46 fps), поэтому она убрана: остаётся дёшевый transform. */
+.game-app:not(.workbench)::before {
+  transform: translate3d(calc(var(--sw2-px) * 1px), calc(var(--sw2-py) * 1px), 0) scale(1.06);
+  transition: transform 0.4s ease-out;
+}
+
+/* Слой затемнения и свечения: движется в другую сторону — даёт глубину. */
+.game-app:not(.workbench)::after {
+  background:
+    linear-gradient(rgba(6, 10, 20, 0.4), rgba(6, 10, 20, 0.68)),
+    radial-gradient(120% 80% at 50% -10%, rgba(95, 232, 255, 0.1), transparent 62%),
+    radial-gradient(90% 60% at 100% 100%, rgba(255, 209, 102, 0.05), transparent 65%);
+  transform: translate3d(calc(var(--sw2-px) * -0.5px), calc(var(--sw2-py) * -0.4px), 0) scale(1.03);
+  transition: transform 0.4s ease-out;
+}
+
+/* Появление экрана при смене маршрута (класс ставит js/main.js). */
+#app.sw2-enter > .screen {
+  animation: sw2-screen-in 0.22s ease-out;
+}
+
+@keyframes sw2-screen-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Каскадное появление панелей */
+.game-app:not(.workbench) .hub-banner,
+.game-app:not(.workbench) .hub-card,
+.game-app:not(.workbench) .hub-panel,
+.game-app:not(.workbench) .gpanel,
+.game-app:not(.workbench) .inv-cell,
+.game-app:not(.workbench) .detail-card {
+  animation: sw2-rise 0.26s ease-out backwards;
+}
+
+@keyframes sw2-rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Небольшой каскад для сеток, чтобы появление не было «одним кадром» */
+.game-app:not(.workbench) .hub-card:nth-child(2),
+.game-app:not(.workbench) .inv-cell:nth-child(6n + 2) { animation-delay: 0.02s; }
+
+.game-app:not(.workbench) .hub-card:nth-child(3),
+.game-app:not(.workbench) .inv-cell:nth-child(6n + 3) { animation-delay: 0.04s; }
+
+.game-app:not(.workbench) .hub-card:nth-child(4),
+.game-app:not(.workbench) .inv-cell:nth-child(6n + 4) { animation-delay: 0.06s; }
+
+/* ==========================================================================
+   9. АДАПТИВНОСТЬ
+   ========================================================================== */
+
+@media (max-width: 1279px) {
+  .inv-layout {
+    grid-template-columns: 1fr 320px;
+  }
+}
+
+@media (max-width: 900px) {
+  .inv-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .inv-detail {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .hub-banner {
+    padding: 18px;
+  }
+
+  .hub-grid {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  :root {
+    --sw2-tap: var(--sw2-tap-mobile);
+  }
+
+  .game-app:not(.workbench) .metal {
+    min-height: var(--sw2-tap-mobile);
+  }
+
+  .inv-tab {
+    min-height: 40px;
+  }
+
+  .screen-body {
+    padding-right: 0;
+    scrollbar-gutter: auto;
+  }
+
+  .inv-grid {
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  }
+
+  .hub-portrait {
+    width: 88px;
+    height: 88px;
+  }
+
+  .loc-mini-card {
+    width: 112px;
+  }
+}
+
+/* Низкие экраны: уменьшаем только вертикальные отступы, не шрифты. */
+@media (max-height: 620px) {
+  .screen {
+    padding-top: 12px;
+    padding-bottom: 16px;
+    gap: 12px;
+  }
+
+  .hub-banner {
+    padding: 14px;
+  }
+
+  .hub-portrait {
+    width: 72px;
+    height: 72px;
+  }
+}
+
+/* Портретная ориентация мобильного: док и HUD остаются на месте,
+   содержимое одной колонкой, кнопки крупнее. */
+@media (max-width: 700px) and (orientation: portrait) {
+  .inv-grid {
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  }
+
+  .hub-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .detail-actions .metal {
+    min-width: 100%;
+  }
+}
+
+/* ==========================================================================
+   10. ДОСТУПНОСТЬ
+   ========================================================================== */
+
+/* Уменьшение анимаций: существующая настройка и системная предпочтительность. */
+body.reduce-motion .game-app:not(.workbench)::before,
+body.reduce-motion .game-app:not(.workbench)::after,
+body.reduce-motion #app.sw2-enter > .screen,
+body.reduce-motion .game-app:not(.workbench) .hub-banner,
+body.reduce-motion .game-app:not(.workbench) .hub-card,
+body.reduce-motion .game-app:not(.workbench) .hub-panel,
+body.reduce-motion .game-app:not(.workbench) .gpanel,
+body.reduce-motion .game-app:not(.workbench) .inv-cell,
+body.reduce-motion .game-app:not(.workbench) .detail-card,
+body.reduce-motion .game-app:not(.workbench) .planet-card,
+body.reduce-motion .game-app:not(.workbench) .race-card,
+body.reduce-motion .game-app:not(.workbench) .spec-card,
+body.reduce-motion .game-app:not(.workbench) .recipe-card,
+body.reduce-motion .game-app:not(.workbench) .skill-tree,
+body.reduce-motion .game-app:not(.workbench) .quest-card,
+body.reduce-motion .game-app:not(.workbench) .ach-card,
+body.reduce-motion .game-app:not(.workbench) .col-card,
+body.reduce-motion .game-app:not(.workbench) .shop-card,
+body.reduce-motion .game-app:not(.workbench) .loc-card {
+  animation: none;
+  transition: none;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-app:not(.workbench)::before,
+  .game-app:not(.workbench)::after,
+  #app.sw2-enter > .screen,
+  .game-app:not(.workbench) .hub-banner,
+  .game-app:not(.workbench) .hub-card,
+  .game-app:not(.workbench) .hub-panel,
+  .game-app:not(.workbench) .gpanel,
+  .game-app:not(.workbench) .inv-cell,
+  .game-app:not(.workbench) .detail-card,
+  .game-app:not(.workbench) .planet-card,
+  .game-app:not(.workbench) .race-card,
+  .game-app:not(.workbench) .spec-card,
+  .game-app:not(.workbench) .recipe-card,
+  .game-app:not(.workbench) .skill-tree,
+  .game-app:not(.workbench) .quest-card,
+  .game-app:not(.workbench) .ach-card,
+  .game-app:not(.workbench) .col-card,
+  .game-app:not(.workbench) .shop-card,
+  .game-app:not(.workbench) .loc-card {
+    animation: none;
+    transition: none;
+    transform: none;
+  }
+}
+
+/* Фокус всегда виден и не перекрывается панелями. */
+.game-app:not(.workbench) :focus-visible {
+  outline: 3px solid #b5ffff;
+  outline-offset: 3px;
+}
+
+/* Скроллбар не перекрывает содержимое внутренней прокрутки. */
+.screen-body,
+.inv-detail {
+  scrollbar-gutter: stable;
+}
+
+/* ==========================================================================
+   11. ЭКРАНЫ 1B: ОБЩИЙ КАРКАС
+   Все RPG-экраны переведены на фиксированную сцену: прокручивается только
+   .screen-body, страница и .game-app неподвижны.
+   ========================================================================== */
+
+.game-app.fixed-scene > .screen > .screen-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sw2-gap);
+}
+
+.screen-body > * {
+  flex: 0 0 auto;
+}
+
+/* Единый заголовок экрана для всех RPG-экранов. */
+.game-app:not(.workbench) .screen-head h1 {
+  font-size: var(--sw2-fs-h1);
+  line-height: 1.08;
+}
+
+/* ==========================================================================
+   12. ЭКРАНЫ 1B: ТИПОГРАФИКА
+   Правило этапа 1: в игровых панелях нет текста мельче 13 px.
+   ========================================================================== */
+
+/* 13 px — метки, бейджи, мелкие подписи */
+.game-app:not(.workbench) .mini-btn,
+.game-app:not(.workbench) .danger-badge,
+.game-app:not(.workbench) .here,
+.game-app:not(.workbench) .eq-label,
+.game-app:not(.workbench) .ach-stat small,
+.game-app:not(.workbench) .ach-date,
+.game-app:not(.workbench) .col-stat,
+.game-app:not(.workbench) .create-name label,
+.game-app:not(.workbench) .color-line label,
+.game-app:not(.workbench) .race-card em,
+.game-app:not(.workbench) .spec-card em,
+.game-app:not(.workbench) .skill-card .req,
+.game-app:not(.workbench) .derived-grid span,
+.game-app:not(.workbench) .stats-grid span,
+.game-app:not(.workbench) .lock-reason,
+.game-app:not(.workbench) .toolbar-note,
+.game-app:not(.workbench) .diag-kind,
+.game-app:not(.workbench) .metal.ability small {
+  font-size: var(--sw2-fs-xs);
+}
+
+/* 14 px — вторичный текст, описания, списки */
+.game-app:not(.workbench) .create-summary small,
+.game-app:not(.workbench) .race-card small,
+.game-app:not(.workbench) .spec-card small,
+.game-app:not(.workbench) .equip-row small,
+.game-app:not(.workbench) .rep-row,
+.game-app:not(.workbench) .planet-body p,
+.game-app:not(.workbench) .loc-body p,
+.game-app:not(.workbench) .npc-card small,
+.game-app:not(.workbench) .quest-mini small,
+.game-app:not(.workbench) .recipe-head small,
+.game-app:not(.workbench) .recipe-output,
+.game-app:not(.workbench) .recipe-inputs li,
+.game-app:not(.workbench) .recipe-foot span,
+.game-app:not(.workbench) .skill-card p,
+.game-app:not(.workbench) .skill-foot,
+.game-app:not(.workbench) .quest-head p,
+.game-app:not(.workbench) .quest-stage,
+.game-app:not(.workbench) .quest-meta,
+.game-app:not(.workbench) .obj-list li,
+.game-app:not(.workbench) .ach-body small,
+.game-app:not(.workbench) .col-card small,
+.game-app:not(.workbench) .shop-card small,
+.game-app:not(.workbench) .npc-info p,
+.game-app:not(.workbench) .fighter-desc,
+.game-app:not(.workbench) .fighter-stats,
+.game-app:not(.workbench) .battle-log p,
+.game-app:not(.workbench) .tactic-btn,
+.game-app:not(.workbench) .plain-list,
+.game-app:not(.workbench) .arena-log p,
+.game-app:not(.workbench) .arena-hint,
+.game-app:not(.workbench) .coach-text,
+.game-app:not(.workbench) .coach-hint {
+  font-size: var(--sw2-fs-sm);
+}
+
+/* 15 px — названия карточек и ключевые значения */
+.game-app:not(.workbench) .col-card b,
+.game-app:not(.workbench) .recipe-output b,
+.game-app:not(.workbench) .create-summary b,
+.game-app:not(.workbench) .spec-card b,
+.game-app:not(.workbench) .arena-id b {
+  font-size: var(--sw2-fs-md);
+}
+
+/* Элементы боевого интерфейса: читаемость важнее компактности. */
+.game-app .arena-id small,
+.game-app .arena-kind,
+.game-app .arena-ai,
+.game-app .arena-btn,
+.game-app .aa-name,
+.game-app .aa-cost,
+.game-app .coach-step,
+.game-app .coach-skip {
+  font-size: var(--sw2-fs-xs);
+}
+
+/* Оболочка: подписи HUD и дока */
+.hud-level,
+.hud-id small,
+.hud-meta {
+  font-size: var(--sw2-fs-xs);
+}
+
+/* ==========================================================================
+   13. ЭКРАНЫ 1B: КОМПОНЕНТЫ И ЗОНЫ НАЖАТИЯ
+   Минимум 44 px на десктопе, 48 px на мобильном.
+   ========================================================================== */
+
+.game-app:not(.workbench) .mini-btn {
+  min-height: var(--sw2-tap);
+  padding: 8px 14px;
+}
+
+.inv-tab {
+  min-height: var(--sw2-tap);
+}
+
+.dialogue-option {
+  min-height: var(--sw2-tap);
+}
+
+.tactic-btn {
+  min-height: var(--sw2-tap);
+}
+
+.arena-btn {
+  min-height: 48px;
+}
+
+.coach-skip {
+  min-height: var(--sw2-tap);
+  min-width: var(--sw2-tap);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.create-name input,
+.sound-row input[type="number"],
+.inv-filters input,
+.inv-filters select,
+.mod-install select,
+.rename-input {
+  min-height: var(--sw2-tap);
+}
+
+.color-line input[type="range"],
+.sound-row input[type="range"] {
+  min-height: var(--sw2-tap);
+}
+
+.sound-row .icon {
+  min-width: var(--sw2-tap);
+  min-height: var(--sw2-tap);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sound-controls .percent input[type="number"] {
+  min-width: 52px;
+  min-height: var(--sw2-tap);
+}
+
+/* Переключатели: сама строка кликабельна целиком. */
+.switch-row {
+  min-height: var(--sw2-tap);
+  cursor: pointer;
+}
+
+.switch-row input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--sw-accent);
+}
+
+/* Поля ввода: единый вид на всех экранах */
+.create-name input,
+.sound-row input[type="number"] {
+  background: rgba(6, 10, 20, 0.9);
+  border: 1px solid var(--sw-line);
+  border-radius: 8px;
+  padding: 9px 11px;
+  color: var(--sw-text);
+  font-size: var(--sw2-fs-md);
+}
+
+/* Карточки: единая рамка и подсветка */
+.planet-card,
+.race-card,
+.spec-card,
+.recipe-card,
+.skill-card,
+.quest-card,
+.ach-card,
+.col-card,
+.shop-card,
+.npc-card,
+.quest-mini,
+.loc-card {
+  border-radius: var(--sw2-radius-sm);
+  transition: border-color 0.12s ease, transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.planet-card:hover,
+.recipe-card:hover,
+.skill-card:hover,
+.quest-card:hover,
+.ach-card:hover,
+.col-card:hover,
+.shop-card:hover,
+.npc-card:hover,
+.quest-mini:hover,
+.loc-card:hover {
+  transform: translateY(-2px);
+}
+
+/* Вкладки: горизонтальная прокрутка вместо переноса на узких экранах */
+.inv-tabs {
+  flex-wrap: wrap;
+}
+
+/* ==========================================================================
+   14. ЭКРАНЫ 1B: ОТДЕЛЬНЫЕ ЭКРАНЫ
+   ========================================================================== */
+
+/* --- Диалог: две колонки (портрет + реплики) ---
+   Сетка перенесена на .screen-body, сам .screen остаётся flex-колонкой.
+   Селектор намеренно длиннее общего правила каркаса, чтобы grid победил. */
+.game-app.fixed-scene > .screen.dialogue-screen {
+  display: flex;
+  flex-direction: column;
+}
+
+.game-app.fixed-scene > .screen.dialogue-screen > .screen-body {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: var(--sw2-gap);
+  align-items: start;
+}
+
+/* Портрет не растягивается в одну колонку на узком экране. */
+.dialogue-portrait img {
+  max-height: 420px;
+}
+
+.dialogue-portrait,
+.dialogue-box {
+  border-radius: var(--sw2-radius);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 6px 20px rgba(2, 6, 14, 0.35);
+}
+
+.dialogue-portrait {
+  padding: 15px;
+}
+
+.dialogue-portrait img {
+  border-radius: var(--sw2-radius-sm);
+}
+
+.dialogue-box {
+  padding: 18px;
+  gap: 14px;
+}
+
+.dialogue-option {
+  padding: 12px 14px;
+  border-radius: var(--sw2-radius-sm);
+  transition: border-color 0.12s ease, background 0.12s ease, transform 0.12s ease;
+}
+
+.dialogue-option:hover {
+  transform: translateX(3px);
+}
+
+.dialogue-foot {
+  gap: 10px;
+}
+
+/* --- Создание персонажа --- */
+.create-preview,
+.create-options {
+  border-radius: var(--sw2-radius);
+}
+
+.create-preview {
+  padding: 16px;
+  gap: 14px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 6px 20px rgba(2, 6, 14, 0.35);
+}
+
+.portrait-frame {
+  border-radius: var(--sw2-radius-sm);
+}
+
+.race-card,
+.spec-card {
+  padding: 12px;
+}
+
+.race-card.selected,
+.spec-card.selected {
+  background: rgba(95, 232, 255, 0.08);
+}
+
+.portrait-opt {
+  width: 68px;
+  height: 68px;
+  border-radius: var(--sw2-radius-sm);
+}
+
+.create-start {
+  gap: 12px;
+}
+
+/* --- Профиль --- */
+.profile-hero {
+  border-radius: var(--sw2-radius);
+  padding: 18px;
+  gap: 18px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 6px 20px rgba(2, 6, 14, 0.35);
+}
+
+.profile-portrait {
+  border-radius: var(--sw2-radius-sm);
+}
+
+.profile-main h1 {
+  font-size: var(--sw2-fs-h1);
+  line-height: 1.08;
+}
+
+.profile-grid {
+  gap: var(--sw2-gap);
+}
+
+.stat-row,
+.equip-row {
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.stat-row {
+  font-size: var(--sw2-fs-sm);
+}
+
+.equip-row {
+  grid-template-columns: 110px 1fr auto;
+  row-gap: 2px;
+}
+
+.equip-row b {
+  font-size: var(--sw2-fs-md);
+}
+
+.derived-grid span,
+.stats-grid span {
+  padding: 8px 10px;
+  border-radius: 8px;
+}
+
+.derived-grid b,
+.stats-grid b {
+  font-size: var(--sw2-fs-md);
+}
+
+/* --- Галактика --- */
+.galaxy-map {
+  gap: var(--sw2-gap);
+}
+
+.planet-card {
+  border-radius: var(--sw2-radius);
+}
+
+.planet-card:hover {
+  border-color: var(--sw-accent);
+  box-shadow: 0 8px 22px rgba(2, 6, 14, 0.4);
+}
+
+.planet-card.locked:hover {
+  transform: none;
+}
+
+.planet-art {
+  height: 132px;
+}
+
+.planet-art img {
+  width: 100px;
+  height: 100px;
+}
+
+.planet-body {
+  gap: 8px;
+}
+
+.planet-body h3 {
+  font-size: var(--sw2-fs-lg);
+}
+
+.planet-body p {
+  margin: 0;
+  line-height: 1.5;
+  color: var(--sw-muted);
+}
+
+.planet-foot {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.danger-badge,
+.here {
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.here {
+  background: rgba(95, 232, 255, 0.18);
+  border: 1px solid rgba(95, 232, 255, 0.45);
+  color: var(--sw-accent);
+}
+
+/* --- Планета --- */
+.planet-head {
+  border-radius: var(--sw2-radius);
+  padding: 16px;
+  gap: 16px;
+}
+
+.planet-head::before {
+  opacity: 0.26;
+}
+
+.planet-head-info h1 {
+  font-size: var(--sw2-fs-h1);
+  line-height: 1.08;
+}
+
+.planet-head-info p {
+  font-size: var(--sw2-fs-sm);
+  line-height: 1.5;
+}
+
+.planet-toolbar {
+  gap: 10px;
+}
+
+.planet-section h2 {
+  font-size: var(--sw2-fs-lg);
+}
+
+.loc-grid,
+.planet-columns {
+  gap: var(--sw2-gap);
+}
+
+.loc-card {
+  border-radius: var(--sw2-radius);
+}
+
+.loc-card:hover {
+  border-color: var(--sw-accent);
+  box-shadow: 0 8px 22px rgba(2, 6, 14, 0.4);
+}
+
+.loc-art {
+  height: 120px;
+}
+
+.loc-body {
+  padding: 13px;
+  gap: 7px;
+}
+
+.loc-body h3 {
+  font-size: var(--sw2-fs-lg);
+}
+
+.loc-body p {
+  line-height: 1.5;
+}
+
+.loc-foot {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.npc-card {
+  grid-template-columns: 48px 1fr 22px;
+  padding: 10px;
+  border-radius: var(--sw2-radius-sm);
+}
+
+.npc-card b {
+  font-size: var(--sw2-fs-md);
+}
+
+.quest-mini {
+  padding: 11px 13px;
+  border-radius: var(--sw2-radius-sm);
+}
+
+.quest-mini b {
+  font-size: var(--sw2-fs-md);
+}
+
+/* --- Крафт --- */
+.recipe-grid {
+  gap: var(--sw2-gap);
+}
+
+.recipe-card {
+  padding: 14px;
+  gap: 10px;
+  border-radius: var(--sw2-radius);
+}
+
+.recipe-card.ready:hover {
+  border-color: rgba(108, 255, 158, 0.7);
+  box-shadow: 0 8px 22px rgba(2, 6, 14, 0.4);
+}
+
+.recipe-head b {
+  font-size: var(--sw2-fs-md);
+}
+
+.recipe-head small {
+  line-height: 1.45;
+}
+
+.recipe-inputs {
+  gap: 5px;
+}
+
+.recipe-foot {
+  gap: 10px;
+}
+
+.craft-foot {
+  gap: 12px;
+}
+
+/* --- Навыки --- */
+.skill-trees {
+  gap: var(--sw2-gap);
+}
+
+.skill-tree {
+  padding: 14px;
+  gap: 10px;
+  border-radius: var(--sw2-radius);
+}
+
+.skill-tree h3 {
+  font-size: var(--sw2-fs-lg);
+}
+
+.skill-list {
+  gap: 9px;
+}
+
+.skill-card {
+  padding: 11px 12px;
+  gap: 6px;
+  border-radius: var(--sw2-radius-sm);
+}
+
+.skill-card:hover {
+  border-color: var(--tree);
+  box-shadow: 0 6px 18px rgba(2, 6, 14, 0.35);
+}
+
+.skill-head b {
+  font-size: var(--sw2-fs-md);
+}
+
+.rank-pips i {
+  width: 10px;
+  height: 10px;
+}
+
+.skill-card p {
+  line-height: 1.45;
+}
+
+/* --- Задания --- */
+.quest-list {
+  gap: var(--sw2-gap);
+}
+
+.quest-card {
+  padding: 16px;
+  gap: 10px;
+  border-radius: var(--sw2-radius);
+}
+
+.quest-card:hover {
+  border-color: rgba(95, 232, 255, 0.5);
+  box-shadow: 0 8px 22px rgba(2, 6, 14, 0.4);
+}
+
+.quest-head h3 {
+  font-size: var(--sw2-fs-lg);
+}
+
+.quest-head p {
+  line-height: 1.5;
+}
+
+.quest-meta {
+  gap: 14px;
+}
+
+.obj-list {
+  gap: 6px;
+}
+
+.obj-list li {
+  padding: 4px 0;
+}
+
+.quest-foot {
+  gap: 10px;
+}
+
+/* --- Достижения и коллекции --- */
+.ach-stats {
+  gap: 10px;
+}
+
+.ach-stat {
+  padding: 10px 8px;
+  border-radius: var(--sw2-radius-sm);
+}
+
+.ach-stat b {
+  font-size: var(--sw2-fs-xl);
+}
+
+.ach-grid {
+  gap: var(--sw2-gap);
+}
+
+.ach-card {
+  padding: 13px;
+  gap: 12px;
+  border-radius: var(--sw2-radius);
+}
+
+.ach-card:hover {
+  border-color: rgba(95, 232, 255, 0.5);
+}
+
+.ach-card.unlocked:hover {
+  border-color: rgba(255, 207, 107, 0.7);
+}
+
+.ach-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--sw2-radius-sm);
+}
+
+.ach-body b {
+  font-size: var(--sw2-fs-md);
+}
+
+.ach-body small {
+  line-height: 1.45;
+}
+
+.col-grid {
+  gap: var(--sw2-gap);
+}
+
+.col-card {
+  padding: 12px;
+  border-radius: var(--sw2-radius);
+}
+
+.col-card:hover:not(.unknown) {
+  border-color: var(--sw-accent);
+  box-shadow: 0 8px 22px rgba(2, 6, 14, 0.4);
+}
+
+.col-art {
+  height: 80px;
+}
+
+.col-art img {
+  max-height: 80px;
+}
+
+.col-card.sword .col-art {
+  height: 62px;
+}
+
+/* --- Настройки --- */
+.settings-layout {
+  gap: var(--sw2-gap);
+}
+
+.settings-layout .gpanel {
+  gap: 10px;
+}
+
+.sound-row {
+  gap: 8px;
+}
+
+.switch-row {
+  padding: 10px 12px;
+  border-radius: var(--sw2-radius-sm);
+  transition: background 0.12s ease;
+}
+
+.switch-row:hover {
+  background: rgba(95, 232, 255, 0.07);
+}
+
+.save-actions {
+  gap: 10px;
+}
+
+.save-actions .metal {
+  min-width: 140px;
+}
+
+.diag-list li {
+  padding: 6px 9px;
+  border-radius: 8px;
+}
+
+.danger-zone {
+  padding: 12px;
+  gap: 9px;
+  border-radius: var(--sw2-radius-sm);
+}
+
+/* --- Диалоги и лавка --- */
+.shop-grid {
+  gap: var(--sw2-gap);
+}
+
+.shop-card {
+  padding: 13px;
+  gap: 8px;
+  border-radius: var(--sw2-radius);
+}
+
+.shop-card:hover {
+  border-color: var(--sw-accent);
+  box-shadow: 0 8px 22px rgba(2, 6, 14, 0.4);
+}
+
+.shop-art {
+  height: 72px;
+}
+
+.shop-card b {
+  font-size: var(--sw2-fs-md);
+}
+
+.shop-card small {
+  line-height: 1.45;
+}
+
+.price {
+  font-size: var(--sw2-fs-md);
+}
+
+/* --- Бой (пошаговый fallback) --- */
+.battle-screen {
+  gap: 12px;
+}
+
+.battle-arena {
+  border-radius: var(--sw2-radius);
+  gap: 14px;
+}
+
+.battle-log {
+  border-radius: var(--sw2-radius-sm);
+  padding: 12px;
+}
+
+.battle-log p {
+  line-height: 1.45;
+}
+
+.tactic-btn {
+  border-radius: var(--sw2-radius-sm);
+}
+
+/* --- Арена --- */
+.arena-stage {
+  border-radius: var(--sw2-radius);
+}
+
+.arena-btn {
+  border-radius: var(--sw2-radius-sm);
+}
+
+.arena-overlay {
+  border-radius: var(--sw2-radius);
+}
+
+/* ==========================================================================
+   15. ЭКРАНЫ 1B: АДАПТИВНОСТЬ
+   ========================================================================== */
+
+/* Каскадное появление карточек (отключается в разделе доступности). */
+.game-app:not(.workbench) .planet-card,
+.game-app:not(.workbench) .race-card,
+.game-app:not(.workbench) .spec-card,
+.game-app:not(.workbench) .recipe-card,
+.game-app:not(.workbench) .skill-tree,
+.game-app:not(.workbench) .quest-card,
+.game-app:not(.workbench) .ach-card,
+.game-app:not(.workbench) .col-card,
+.game-app:not(.workbench) .shop-card,
+.game-app:not(.workbench) .loc-card {
+  animation: sw2-rise 0.26s ease-out backwards;
+}
+
+.game-app:not(.workbench) .planet-card:nth-child(2),
+.game-app:not(.workbench) .recipe-card:nth-child(2),
+.game-app:not(.workbench) .skill-tree:nth-child(2),
+.game-app:not(.workbench) .quest-card:nth-child(2),
+.game-app:not(.workbench) .ach-card:nth-child(2),
+.game-app:not(.workbench) .col-card:nth-child(2),
+.game-app:not(.workbench) .shop-card:nth-child(2),
+.game-app:not(.workbench) .loc-card:nth-child(2) { animation-delay: 0.02s; }
+
+.game-app:not(.workbench) .planet-card:nth-child(3),
+.game-app:not(.workbench) .recipe-card:nth-child(3),
+.game-app:not(.workbench) .skill-tree:nth-child(3),
+.game-app:not(.workbench) .quest-card:nth-child(3),
+.game-app:not(.workbench) .ach-card:nth-child(3),
+.game-app:not(.workbench) .col-card:nth-child(3),
+.game-app:not(.workbench) .shop-card:nth-child(3),
+.game-app:not(.workbench) .loc-card:nth-child(3) { animation-delay: 0.04s; }
+
+.game-app:not(.workbench) .planet-card:nth-child(4),
+.game-app:not(.workbench) .recipe-card:nth-child(4),
+.game-app:not(.workbench) .quest-card:nth-child(4),
+.game-app:not(.workbench) .ach-card:nth-child(4),
+.game-app:not(.workbench) .col-card:nth-child(4),
+.game-app:not(.workbench) .shop-card:nth-child(4),
+.game-app:not(.workbench) .loc-card:nth-child(4) { animation-delay: 0.06s; }
+
+@media (max-width: 900px) {
+  .game-app.fixed-scene > .screen.dialogue-screen > .screen-body {
+    grid-template-columns: 1fr;
+  }
+
+  .dialogue-portrait {
+    max-width: 360px;
+  }
+
+  .profile-hero {
+    grid-template-columns: 1fr;
+  }
+
+  .planet-head {
+    grid-template-columns: 1fr;
+  }
+
+  .planet-head-art img {
+    width: 96px;
+    height: 96px;
+  }
+
+  .equip-row {
+    grid-template-columns: 1fr auto;
+  }
+
+  .equip-row small {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 700px) {
+  .game-app:not(.workbench) .mini-btn {
+    min-height: var(--sw2-tap-mobile);
+  }
+
+  .inv-tab,
+  .dialogue-option,
+  .tactic-btn {
+    min-height: var(--sw2-tap-mobile);
+  }
+
+  .create-layout,
+  .profile-hero,
+  .planet-head,
+  .settings-layout {
+    gap: 12px;
+  }
+
+  .create-preview {
+    padding: 14px;
+  }
+
+  .race-grid,
+  .spec-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .planet-toolbar .metal,
+  .create-start .metal,
+  .dialogue-foot .metal {
+    flex: 1 1 auto;
+  }
+
+  .toolbar-note {
+    margin-left: 0;
+  }
+
+  .inv-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .inv-tabs .inv-tab {
+    flex: 0 0 auto;
+  }
+
+  .galaxy-map,
+  .recipe-grid,
+  .skill-trees,
+  .ach-grid,
+  .shop-grid,
+  .loc-grid,
+  .planet-columns {
+    grid-template-columns: 1fr;
+  }
+
+  .col-grid {
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  }
+
+  .ach-stats {
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  }
+
+  .save-actions .metal {
+    min-width: 100%;
+  }
+
+  .quest-foot .metal,
+  .loc-foot .metal {
+    flex: 1 1 auto;
+  }
+}
+
+@media (max-height: 620px) {
+  .game-app.fixed-scene > .screen > .screen-body {
+    gap: 10px;
+  }
+}

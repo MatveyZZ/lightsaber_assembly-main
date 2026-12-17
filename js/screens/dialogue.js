@@ -36,19 +36,19 @@
   }
 
   SW.router.add('dialogue/:npcId', {
-    name: 'dialogue', title: 'Разговор', className: 'app game-app', shell: true,
+    name: 'dialogue', title: 'Разговор', className: 'app game-app fixed-scene', shell: true,
     view: function (ctx) {
       const d = SW.game.data;
-      if (!d) return S.lockedPanel('Нет персонажа', 'Сначала создайте персонажа.', 'create');
+      if (!d) return S.frame('dialogue-screen', S.lockedPanel('Нет персонажа', 'Сначала создайте персонажа.', 'create'));
       const npc = SW.data.world.npc(ctx.params.npcId);
-      if (!npc) return S.lockedPanel('NPC не найден', 'Такого персонажа нет в галактике.', 'galaxy');
+      if (!npc) return S.frame('dialogue-screen', S.lockedPanel('NPC не найден', 'Такого персонажа нет в галактике.', 'galaxy'));
 
       const dialogue = npc.dialogue || { root: { text: 'Молчание.', options: [{ text: 'Уйти.', action: 'end' }] } };
       const current = dialogue[node] || dialogue.root;
       const planet = SW.data.world.planet(npc.planet);
       const location = SW.data.world.location(npc.location);
 
-      return '<div class="screen dialogue-screen">' +
+      return '<div class="screen dialogue-screen"><div class="screen-body">' +
         '<aside class="dialogue-portrait" style="--npc-tint:' + ((SW.data.world.factions.filter(function (f) { return f.id === npc.faction; })[0] || {}).color || '#5fe8ff') + '">' +
         '<img src="' + U.esc(npc.portrait) + '" alt="">' +
         '<div class="npc-info"><span class="eyebrow">' + U.esc(npc.role) + '</span><h1>' + U.esc(npc.name) + '</h1>' +
@@ -65,7 +65,7 @@
         '<div class="dialogue-foot">' +
         '<button class="metal" data-nav="planet/' + (d.galaxy.current || 'tython') + '">Осмотреться</button>' +
         '<button class="metal" data-act="leave">Покинуть разговор</button>' +
-        '</div></section></div>';
+        '</div></section></div></div>';
     },
     enter: function (ctx) {
       node = 'root';
@@ -109,16 +109,16 @@
   /* ---------- Shop ---------- */
 
   SW.router.add('shop/:npcId', {
-    name: 'shop', title: 'Лавка', className: 'app game-app', shell: true,
+    name: 'shop', title: 'Лавка', className: 'app game-app fixed-scene', shell: true,
     view: function (ctx) {
       const d = SW.game.data;
-      if (!d) return S.lockedPanel('Нет персонажа', 'Сначала создайте персонажа.', 'create');
+      if (!d) return S.frame('shop-screen', S.lockedPanel('Нет персонажа', 'Сначала создайте персонажа.', 'create'));
       const npc = SW.data.world.npc(ctx.params.npcId);
-      if (!npc || !npc.shop) return S.lockedPanel('Торговец не найден', 'У этого NPC нет лавки.', 'galaxy');
+      if (!npc || !npc.shop) return S.frame('shop-screen', S.lockedPanel('Торговец не найден', 'У этого NPC нет лавки.', 'galaxy'));
       const stock = SW.game.economy.shopStock(npc.id);
       const sellable = SW.game.inventory.sorted({ category: 'all', sort: 'rarity' }).filter(function (row) { return !row.sword; });
 
-      return '<div class="screen shop-screen">' +
+      return '<div class="screen shop-screen"><div class="screen-body">' +
         '<header class="screen-head"><span class="eyebrow">' + U.esc(npc.role) + '</span><h1>Лавка: ' + U.esc(npc.name) + '</h1>' +
         '<div class="tag-row"><span class="tag big">' + UI.icon('coin') + U.fmt(d.player.credits) + ' кредитов</span>' +
         '<button class="mini-btn" data-nav="dialogue/' + npc.id + '">К разговору</button></div></header>' +
@@ -139,7 +139,7 @@
               '<div class="shop-foot"><span class="price">' + UI.icon('coin') + SW.game.economy.price(row.item.id, 'sell') + '</span>' +
               '<button class="metal" data-act="sell" data-uid="' + row.entry.uid + '">Продать</button></div></article>';
           }).join('') : S.empty('Нечего продавать', 'В инвентаре нет предметов для продажи.')) + '</div>') +
-        '</div>';
+        '</div></div>';
     },
     enter: function () { shopTab = 'buy'; S.watchGame(); },
     leave: function () { S.unwatchGame(); },

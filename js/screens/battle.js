@@ -94,7 +94,7 @@
     const p = SW.game.derived.combatStats();
     const d = SW.game.data;
 
-    return '<div class="screen battle-screen ' + (state.finished ? 'finished' : '') + '">' +
+    return '<div class="screen battle-screen ' + (state.finished ? 'finished' : '') + '"><div class="screen-body">' +
       '<header class="battle-head"><span class="eyebrow">' + (enemy.boss ? 'Босс' : enemy.cls === 'elite' ? 'Элита' : 'Противник') + ' · ур. ' + enemy.level + '</span>' +
       '<h1>' + U.esc(enemy.name) + '</h1></header>' +
       '<section class="battle-arena">' +
@@ -114,8 +114,8 @@
       (state.finished ? resultPanel(state) : actionBar(state)) +
       '<section class="battle-log" aria-live="polite">' + state.log.slice(-7).map(function (row) {
         return '<p class="' + row.kind + '">' + U.esc(row.text) + '</p>';
-      }).join('') + '</section>' +
-      '</div>';
+      }).join('') +       '</section>' +
+      '</div></div>';
   }
 
   /* ---------- Real-time arena UI ---------- */
@@ -379,7 +379,7 @@
   /* ---------- Route ---------- */
 
   SW.router.add('battle/:enemyId', {
-    name: 'battle', title: 'Бой', className: 'app game-app arena-app', shell: true,
+    name: 'battle', title: 'Бой', className: 'app game-app arena-app fixed-scene', shell: true,
     view: function (ctx) {
       if (legacyActive()) return legacyView(ctx);
       return arenaView(ctx);

@@ -6,7 +6,7 @@ import re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 css_text = ""
-for name in ("styles.css", "game.css"):
+for name in ("styles.css", "game.css", "redesign.css"):
     path = os.path.join(ROOT, "css", name)
     with open(path, encoding="utf-8") as handle:
         css_text += handle.read()

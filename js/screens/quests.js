@@ -34,10 +34,10 @@
   }
 
   SW.router.add('quests', {
-    name: 'quests', title: 'Задания', className: 'app game-app', shell: true,
+    name: 'quests', title: 'Задания', className: 'app game-app fixed-scene', shell: true,
     view: function () {
       const d = SW.game.data;
-      if (!d) return S.lockedPanel('Нет персонажа', 'Создайте персонажа, чтобы открыть журнал заданий.', 'create');
+      if (!d) return S.frame('quests-screen', S.lockedPanel('Нет персонажа', 'Создайте персонажа, чтобы открыть журнал заданий.', 'create'));
       const active = SW.game.quests.activeList();
       const completed = SW.game.quests.completedList();
       const available = SW.data.progress.quests.filter(function (q) {
@@ -79,13 +79,13 @@
         }).join('') : S.empty('Пока пусто', 'Выполненные задания появятся здесь.');
       }
 
-      return '<div class="screen quests-screen">' +
+      return '<div class="screen quests-screen"><div class="screen-body">' +
         '<header class="screen-head"><span class="eyebrow">Журнал</span><h1>Задания</h1>' +
         '<p>Активные цели, доступные контракты и завершённые истории.</p></header>' +
         '<div class="inv-tabs"><button class="inv-tab ' + (tab === 'active' ? 'active' : '') + '" data-act="tab" data-id="active">Активные (' + active.length + ')</button>' +
         '<button class="inv-tab ' + (tab === 'available' ? 'active' : '') + '" data-act="tab" data-id="available">Доступные (' + available.length + ')</button>' +
         '<button class="inv-tab ' + (tab === 'completed' ? 'active' : '') + '" data-act="tab" data-id="completed">Выполненные (' + completed.length + ')</button></div>' +
-        '<div class="quest-list">' + body + '</div></div>';
+        '<div class="quest-list">' + body + '</div></div></div>';
     },
     enter: function () { S.watchGame(); },
     leave: function () { S.unwatchGame(); },
