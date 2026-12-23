@@ -5,6 +5,11 @@
   const C = SW.config;
   const U = SW.util;
 
+  /* Максимум качества изготовления: дублируется здесь, чтобы адаптер хранилища
+     не зависел от порядка загрузки игровых модулей (STAGE-2-PLAN §6.2.2). */
+  const QUALITY_MAX_TIER = 4;
+  const QUALITY_MAX_ROLL = 9;
+
   function ls() {
     try { return window.localStorage; } catch (e) { return null; }
   }
@@ -101,16 +106,27 @@
 
     /* ---------- Workshop save (sword-workshop.v2) ---------- */
 
+    /* Поля качества меча (STAGE-2-PLAN §6.4). Аддитивны: у старых мечей
+       quality = 0 («Обычное», множитель ×1.00) и qualityRoll = 0. */
+    qualityFields: function (source) {
+      const src = source && typeof source === 'object' ? source : {};
+      return {
+        quality: U.int(src.quality, 0, QUALITY_MAX_TIER),
+        qualityRoll: U.int(src.qualityRoll, 0, QUALITY_MAX_ROLL),
+        origin: typeof src.origin === 'string' && src.origin ? src.origin.slice(0, 16) : 'built'
+      };
+    },
+
     normalizeSword: function (sword) {
       if (!sword || typeof sword !== 'object') return null;
-      return {
+      return Object.assign({
         id: typeof sword.id === 'string' && sword.id ? sword.id : U.uid('sword'),
         name: typeof sword.name === 'string' ? sword.name.slice(0, 40) : 'Без имени',
         handle: U.int(sword.handle, 0, 4),
         emitter: U.int(sword.emitter, 0, 4),
         crystal: U.int(sword.crystal, 0, 6),
         hue: U.int(sword.hue, 0, 360)
-      };
+      }, storage.qualityFields(sword));
     },
 
     normalizeDraft: function (draft) {

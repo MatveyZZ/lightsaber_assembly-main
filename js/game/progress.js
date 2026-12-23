@@ -40,7 +40,9 @@
       enemies: Object.keys(d.collections.enemies || {}).length,
       locations: Object.keys(d.exploration.locations || {}).length,
       crystals: Math.max(crystalItems, Object.keys(crystalParts).length),
-      rep: maxRep
+      rep: maxRep,
+      /* Сданные заказы (STAGE-2-PLAN §5.2): используется достижениями и тестами. */
+      ordersDone: d.workshopUp ? d.workshopUp.delivered || 0 : 0
     };
   };
 

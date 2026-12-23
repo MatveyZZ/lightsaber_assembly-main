@@ -43,9 +43,70 @@
       achievements: { unlocked: {}, progress: {} },
       collections: { swords: {}, parts: {}, crystals: {}, items: {}, enemies: {}, planets: {}, locations: {} },
       reputation: { order: 0, syndicate: 0, dominion: 0 },
+      orders: { offers: [], active: {}, history: [], clients: {}, offersDay: 0, supply: { day: 0, items: [] } },
+      workshopUp: { levels: {}, rep: 0, delivered: 0, declined: 0, expired: 0 },
+      calendar: { day: 1 },
       flags: {},
       ledger: []
     };
+  }
+
+  /* Нормализация аддитивных секций этапа 2 (STAGE-2-PLAN §10.3).
+     Молча чинит типы и отбрасывает мусор: без тостов, ledger и revision. */
+  const ORDER_STATES = ['offer', 'active', 'done', 'expired', 'declined'];
+
+  function normalizeOrders(raw) {
+    const src = raw && typeof raw === 'object' ? raw : {};
+    /* offersDay — день последней генерации предложений (аддитивно, этап 2.4). */
+    const out = { offers: [], active: {}, history: [], clients: {}, offersDay: Math.max(0, U.int(src.offersDay, 0, 999999)), supply: { day: 0, items: [] } };
+
+    const validOrder = function (entry) {
+      if (!entry || typeof entry !== 'object') return false;
+      if (typeof entry.id !== 'string' || !entry.id) return false;
+      if (typeof entry.clientId !== 'string' || !entry.clientId) return false;
+      return ORDER_STATES.indexOf(entry.state) > -1;
+    };
+
+    if (Array.isArray(src.offers)) out.offers = src.offers.filter(validOrder).slice(0, 8);
+    if (Array.isArray(src.history)) out.history = src.history.filter(validOrder).slice(0, 30);
+    /* Ассортимент поставщика (аддитивно, этап 2.5): только существующие предметы. */
+    const supply = src.supply && typeof src.supply === 'object' && !Array.isArray(src.supply) ? src.supply : {};
+    out.supply.day = Math.max(0, U.int(supply.day, 0, 999999));
+    if (Array.isArray(supply.items)) {
+      out.supply.items = supply.items.filter(function (id) { return typeof id === 'string' && !!SW.data.item(id); }).slice(0, 8);
+    }
+    [src.active, src.clients].forEach(function (source, index) {
+      if (!source || typeof source !== 'object' || Array.isArray(source)) return;
+      const target = index === 0 ? out.active : out.clients;
+      Object.keys(source).forEach(function (key) {
+        if (!/^[a-z0-9-]{1,64}$/i.test(key)) return;
+        target[key] = source[key];
+      });
+    });
+    return out;
+  }
+
+  function normalizeWorkshopUp(raw) {
+    const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+    const levels = {};
+    if (src.levels && typeof src.levels === 'object' && !Array.isArray(src.levels)) {
+      Object.keys(src.levels).forEach(function (key) {
+        if (!/^[a-z0-9-]{1,32}$/i.test(key)) return;
+        levels[key] = U.int(src.levels[key], 0, 3);
+      });
+    }
+    return {
+      levels: levels,
+      rep: U.int(src.rep, 0, 100),
+      delivered: Math.max(0, U.int(src.delivered, 0, 99999)),
+      declined: Math.max(0, U.int(src.declined, 0, 99999)),
+      expired: Math.max(0, U.int(src.expired, 0, 99999))
+    };
+  }
+
+  function normalizeCalendar(raw) {
+    const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+    return { day: Math.max(1, U.int(src.day, 1, 999999)) };
   }
 
   const game = SW.game = {
@@ -105,6 +166,11 @@
     base.inventory.equipped = Object.assign({ swordId: null, armorUid: null, toolUid: null }, (saved.inventory || {}).equipped || {});
     base.combat.loadout = Object.assign({ swordId: null, abilityIds: [] }, (saved.combat || {}).loadout || {});
     base.combat.record = Object.assign({ wins: 0, losses: 0, bossesDefeated: [] }, (saved.combat || {}).record || {});
+
+    /* Аддитивные разделы этапа 2: старые сохранения их просто не содержат. */
+    base.orders = normalizeOrders(saved.orders);
+    base.workshopUp = normalizeWorkshopUp(saved.workshopUp);
+    base.calendar = normalizeCalendar(saved.calendar);
 
     game.set(base);
     return { ok: true, data: base };
@@ -206,6 +272,29 @@
     return 'Враг';
   };
 
+  /* Игровой день (STAGE-2-PLAN §4.1.1). Растёт только от исследования,
+     перелёта, отдыха и крафта (вызовы game.day.next() в world.js и crafting.js). */
+  game.day = {
+    current: function () {
+      return game.data ? game.data.calendar.day : 1;
+    },
+    next: function () {
+      if (!game.data) return 1;
+      game.data.calendar.day = Math.min(999999, game.data.calendar.day + 1);
+      game.changed('day');
+      SW.events.emit('calendar:day', { day: game.data.calendar.day });
+      return game.data.calendar.day;
+    }
+  };
+
+  /* Нормализаторы доступны модулям этапа 2 и тестам миграции. */
+  game.normalize = {
+    orders: normalizeOrders,
+    workshopUp: normalizeWorkshopUp,
+    calendar: normalizeCalendar,
+    quality: SW.storage.qualityFields
+  };
+
   game.addCredits = function (amount, reason) {
     if (!game.data) return false;
     const value = Math.round(Number(amount) || 0);
@@ -301,7 +390,7 @@
     if (!item || item.cat !== 'mod') return false;
     if (!SW.game.inventory.has(modId, 1)) return false;
     const list = game.data.mods[swordId] = game.data.mods[swordId] || [];
-    const slots = SW.game.derived.modSlots();
+    const slots = SW.game.derived.modSlots(SW.workshop.save.find(swordId));
     if (list.length >= slots) {
       SW.ui.toast('Нет свободных слотов модификаций. Развивайте навык «Шедевр».', 'danger', 3200);
       return false;
@@ -312,6 +401,28 @@
     SW.game.quests.progress('mod', null, 1);
     game.changed('add-mod');
     return true;
+  };
+
+  /* Снятие модификации (§4.11, [решение D11]): аддитивная функция рядом с
+     addMod(); установка модов не изменяется. Мод возвращается в инвентарь,
+     слот освобождается; без места в инвентаре снятие блокируется. */
+  game.removeMod = function (swordId, index) {
+    if (!game.data) return { ok: false, reason: 'Нет персонажа.' };
+    if (!SW.workshop.save.find(swordId)) return { ok: false, reason: 'Меч не найден.' };
+    const list = game.data.mods[swordId];
+    if (!Array.isArray(list) || !list.length) return { ok: false, reason: 'Модификации не установлены.' };
+    const i = Number(index);
+    if (!isFinite(i) || i < 0 || i >= list.length) return { ok: false, reason: 'Слот не найден.' };
+    const modId = list[i];
+    if (!SW.data.item(modId)) return { ok: false, reason: 'Модификация не найдена.' };
+    if (!SW.game.inventory.add(modId, 1, { silent: true })) {
+      return { ok: false, reason: 'В инвентаре нет места для модификации.' };
+    }
+    list.splice(i, 1);
+    if (!list.length) delete game.data.mods[swordId];
+    SW.events.emit('sword:mod-remove', { swordId: swordId, modId: modId });
+    game.changed('remove-mod');
+    return { ok: true, modId: modId };
   };
 
   game.visitPlanet = function (planetId) {

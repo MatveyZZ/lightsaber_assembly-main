@@ -53,6 +53,50 @@
     return '<div class="empty-panel"><b>' + U.esc(title) + '</b><p>' + U.esc(text) + '</p></div>';
   };
 
+  /* Диалог разборки меча (§4.5.2): точный предпросмотр возврата, затем
+     подтверждение с явной формулировкой об удалении. Общий для предпросмотра
+     и инвентаря; onDone вызывается после успешной разборки. */
+  screens.dismantleDialog = function (swordId, onDone) {
+    const sword = SW.workshop.save.find(swordId);
+    if (!sword) return;
+    const preview = SW.workshop.save.dismantlePreview(swordId);
+    if (!preview.ok) { SW.ui.toast(preview.reason, 'danger', 3200); return; }
+    const rows = preview.returned.map(function (row) {
+      return '<li>' + U.esc(row.item ? row.item.name : row.id) + ' ×' + row.qty + '</li>';
+    });
+    const mods = preview.mods.map(function (modId) {
+      const item = SW.data.item(modId);
+      return '<li>' + U.esc(item ? item.name : modId) + ' ×1</li>';
+    });
+    const body = '<p>Меч «' + U.esc(sword.name) + '» будет разобран и удалён из каталога.</p>' +
+      '<div class="dismantle-preview"><h3>Вы получите</h3><ul class="dismantle-list">' +
+      rows.concat(mods).join('') + '</ul>' +
+      (preview.noRoom ? '<p class="dismantle-warn">' + U.esc(preview.reason) + ' Нужно ячеек: ' + preview.cells + ', свободно: ' + preview.free + '.</p>' : '') +
+      '</div>';
+    SW.ui.dialog({
+      title: 'Разобрать меч?',
+      body: body,
+      actions: [
+        {
+          label: 'Разобрать', cls: 'danger', onClick: function () {
+            const result = SW.workshop.save.dismantle(swordId);
+            if (!result.ok) { SW.ui.toast(result.reason, 'danger', 3200); return false; }
+            const names = result.returned.map(function (row) {
+              const item = SW.data.item(row.id);
+              return (item ? item.name : row.id) + ' ×' + row.qty;
+            }).concat(result.mods.map(function (modId) {
+              const item = SW.data.item(modId);
+              return (item ? item.name : modId) + ' ×1';
+            }));
+            SW.ui.toast('Разобрано: ' + names.join(', ') + '.', 'success', 3600);
+            if (onDone) onDone();
+          }
+        },
+        { label: 'Отмена' }
+      ]
+    });
+  };
+
   /* Re-render only the active screen body (no lifecycle churn). */
   screens.refresh = U.debounce(function () {
     if (SW.router && SW.router.rerender) SW.router.rerender();

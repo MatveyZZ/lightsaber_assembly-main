@@ -65,6 +65,20 @@
 
   /* ---------- Catalog ---------- */
 
+  /* Компактная панель мастерской: уровень и иконки улучшенных помещений.
+     Кнопки нет: навигация на экран улучшений — в ws-bar. */
+  function workshopPanel(summary) {
+    const owned = summary.entries.filter(function (entry) { return entry.level > 0; });
+    return '<section class="ws-master" aria-label="Мастерская">' +
+      '<span class="ws-master-level">' + UI.icon('hammer') + 'Мастерская: ур. ' + summary.master + '</span>' +
+      (owned.length
+        ? '<span class="ws-master-icons">' + owned.map(function (entry) {
+          return '<i class="ws-up-icon" title="' + U.esc(entry.name) + ' — ур. ' + entry.level + '">' + UI.icon(entry.icon) + '</i>';
+        }).join('') + '</span>'
+        : '<span class="ws-master-icons muted">Помещения не улучшены</span>') +
+      '</section>';
+  }
+
   SW.router.add('catalog', {
     name: 'catalog', title: 'Каталог', className: 'app game-app workbench', shell: true,
     view: function () {
@@ -77,7 +91,8 @@
         slots += '<article class="slot ' + (sword ? 'filled' : 'empty') + '" ' + (sword ? 'data-id="' + U.esc(sword.id) + '"' : '') + '>' +
           '<div class="slot-name">' +
           (sword ? UI.assetIcon(32, 'Переименовать ' + sword.name, 'rename', 'data-id="' + U.esc(sword.id) + '"') : '') +
-          '<span>' + (sword ? U.esc(sword.name) : 'Пустой слот') + '</span></div>' +
+          '<span>' + (sword ? U.esc(sword.name) : 'Пустой слот') + '</span>' +
+          (sword ? SW.game.quality.badge(sword, true) : '') + '</div>' +
           '<div class="slot-frame">' + (sword ? SW.workshop.model.render(sword, { mini: true }) : '') + '</div>' +
           '<div class="slot-actions">' +
           (sword
@@ -86,7 +101,10 @@
           '</div></article>';
       }
       const stats = swords.length ? SW.game.derived.sword(swords[swords.length - 1]) : null;
+      const upSummary = SW.game.upgrades.summary();
       return workshopBar('<span class="ws-count">' + swords.length + ' / ' + SW.config.maxSwords + '</span>' +
+        '<button class="ws-btn" data-nav="orders" title="Заказы мастерской">' + UI.icon('scroll') + 'Заказы</button>' +
+        '<button class="ws-btn" data-nav="upgrades" title="Улучшения мастерской">' + UI.icon('gear') + 'Улучшения</button>' +
         '<button class="ws-btn accent" data-act="new">' + UI.icon('plus') + 'Новый меч</button>', true) +
         '<section class="catalog-panel"><h1>КАТАЛОГ</h1><div class="slots">' + slots + '</div>' +
         '<nav class="pagination" aria-label="Страницы каталога">' +
@@ -94,7 +112,8 @@
         '<output>' + (catalogPage + 1) + '/' + totalPages + '</output>' +
         UI.assetIcon(26, 'Следующая страница', 'page-next', catalogPage === totalPages - 1 ? 'disabled' : '') +
         '</nav></section>' +
-        (stats ? '<div class="catalog-hint">Последний клинок: урон ' + stats.damage + ', крит ' + Math.round(stats.crit * 100) + '%, энергия ' + stats.energy + '.</div>' : '');
+        workshopPanel(upSummary) +
+        (stats ? '<div class="catalog-hint">Последний клинок: урон ' + stats.damage + ', крит ' + Math.round(stats.crit * 100) + '%, энергия ' + stats.energy + '. Качество: ' + U.esc(stats.qualityName) + '.</div>' : '');
     },
     enter: function () {
       if (SW.audio) SW.audio.hum(false);
@@ -181,7 +200,8 @@
         '<span>Урон <b>' + stats.damage + '</b></span><span>Скорость <b>' + stats.speed + '</b></span>' +
         '<span>Крит <b>' + Math.round(stats.crit * 100) + '%</b></span><span>Пробивание <b>' + Math.round(stats.pierce * 100) + '%</b></span>' +
         '<span>Энергия <b>' + stats.energy + '</b></span><span>Стабильность <b>' + stats.stability + '</b></span>' +
-        '</div>';
+        '</div>' +
+        SW.game.quality.forecastLine(draft);
     },
     enter: function () {
       if (SW.audio) SW.audio.hum(false);
@@ -257,6 +277,7 @@
     return workshopBar('<button class="ws-btn" data-nav="catalog">' + UI.icon('bag') + 'Каталог</button>') +
       '<section class="preview-model ' + (previewLit ? 'energized' : '') + '" aria-label="Предпросмотр меча">' + SW.workshop.model.render(sword, { lit: previewLit }) + '</section>' +
       '<section class="preview-controls"><div class="preview-name"><span>' + U.esc(sword.name) + '</span>' +
+      SW.game.quality.badge(sword) +
       UI.assetIcon(32, 'Переименовать меч', 'rename', 'data-id="' + U.esc(sword.id || '') + '"') + '</div>' +
       '<div class="preview-buttons">' +
       '<button class="metal" data-act="power" aria-pressed="' + previewLit + '">' + (previewLit ? 'Выключить' : 'Включить') + '</button>' +
@@ -268,16 +289,27 @@
       '<span>Крит <b>' + Math.round(stats.crit * 100) + '%</b></span><span>Пробивание <b>' + Math.round(stats.pierce * 100) + '%</b></span>' +
       '<span>Энергия <b>' + stats.energy + '</b></span><span>Стабильность <b>' + stats.stability + '</b></span></div>' +
       '<div class="effect-line"><b>' + U.esc(stats.effectName) + '</b><small>' + U.esc(stats.effectDesc) + '</small></div>' +
-      '<h4>Модификации ' + mods.length + '/' + SW.game.derived.modSlots() + '</h4>' +
-      (mods.length ? '<div class="mod-list">' + mods.map(function (modId) {
+      (isEditor ? SW.game.quality.forecastLine(sword) : '<div class="q-forecast"><small>Очки качества: ' + SW.game.quality.score(sword) + '/' + SW.game.quality.MAX + '</small></div>') +
+      '<h4>Модификации ' + mods.length + '/' + SW.game.derived.modSlots(sword) + '</h4>' +
+      (mods.length ? '<div class="mod-list">' + mods.map(function (modId, index) {
         const item = SW.data.item(modId);
-        return '<span class="mod-chip">' + U.esc(item ? item.name : modId) + '</span>';
+        return '<span class="mod-chip">' + U.esc(item ? item.name : modId) +
+          (sword.id ? '<button class="mod-remove" type="button" data-act="remove-mod" data-id="' + U.esc(sword.id) +
+            '" data-index="' + index + '" aria-label="Снять модификацию" title="Снять модификацию">' + UI.icon('close') + '</button>' : '') +
+          '</span>';
       }).join('') + '</div>' : '<p class="muted">Модов нет. Соберите их в крафте или купите у инженера.</p>') +
       (sword.id && availableMods.length ? '<div class="mod-install"><select id="mod-pick">' + availableMods.map(function (entry) {
         const item = SW.data.item(entry.id);
         return '<option value="' + entry.id + '">' + U.esc(item.name) + ' ×' + entry.qty + '</option>';
       }).join('') + '</select><button class="metal" data-act="install-mod" data-id="' + U.esc(sword.id) + '">Установить</button></div>' : '') +
+      '<div class="replace-parts" aria-label="Замена детали">' +
+      '<span class="replace-label">Заменить деталь</span>' +
+      [1, 2, 3].map(function (step) {
+        return '<button class="metal small" data-act="replace" data-step="' + step + '" data-id="' + U.esc(sword.id || '') + '">' +
+          ['Рукоять', 'Эмиттер', 'Кристалл'][step - 1] + '</button>';
+      }).join('') + '</div>' +
       (sword.id ? '<button class="metal primary wide" data-act="equip" data-id="' + U.esc(sword.id) + '">Экипировать меч</button>' : '') +
+      (sword.id ? '<button class="metal danger wide" data-act="dismantle" data-id="' + U.esc(sword.id) + '">Разобрать меч</button>' : '') +
       '</aside>';
   }
 
@@ -315,6 +347,29 @@
         SW.router.navigate('catalog');
       },
       rename: function (el) { openRename(el.dataset.id || null); },
+      replace: function (el) {
+        /* Замена детали без пересборки (§8.2.2): конструктор на нужный шаг
+           с уже выбранным мечом. */
+        if (el.dataset.id) SW.workshop.save.edit(el.dataset.id);
+        previewLit = false;
+        if (SW.audio) SW.audio.hum(false);
+        SW.router.navigate('constructor/' + (Number(el.dataset.step) || 1));
+      },
+      'remove-mod': function (el) {
+        const index = Number(el.dataset.index);
+        SW.ui.confirm('Снять модификацию?', 'Модификация вернётся в инвентарь, слот освободится.', function () {
+          const result = SW.game.removeMod(el.dataset.id, index);
+          if (!result.ok) { SW.ui.toast(result.reason, 'danger', 3200); return; }
+          SW.ui.toast('Модификация снята.', 'success');
+          SW.router.rerender();
+        }, 'Снять', true);
+      },
+      dismantle: function (el) {
+        S.dismantleDialog(el.dataset.id, function () {
+          catalogPage = 0;
+          SW.router.navigate('catalog');
+        });
+      },
       equip: function (el) {
         SW.game.inventory.equipSword(el.dataset.id);
         SW.router.rerender();

@@ -19,8 +19,13 @@
      11. Экраны 1B: общий каркас
      12. Экраны 1B: типографика
      13. Экраны 1B: компоненты и зоны нажатия
-     14. Экраны 1B: отдельные экраны
-     15. Экраны 1B: адаптивность
+      14. Экраны 1B: отдельные экраны
+      15. Экраны 1B: адаптивность
+      16. Этап 2: качество изготовления (подэтап 2.2)
+      17. Этап 2: улучшения мастерской (подэтап 2.3)
+      18. Этап 2: система заказов (подэтап 2.4)
+      19. Этап 2: поставщик мастерской (подэтап 2.5)
+      20. Этап 2: разборка, замена деталей, снятие модов (подэтап 2.6)
 */
 
 /* ==========================================================================
@@ -792,12 +797,45 @@ body.big-ui {
   font-size: var(--sw2-fs-sm);
 }
 
-/* --- Область нажатия в мастерской ---
+/* --- Зона нажатия в мастерской ---
    Геометрия и исходная графика не меняются: невидимый псевдоэлемент
    расширяет зону касания до 44 px. Работает только на тач-устройствах,
    где мышь даёт точный курсор. */
 
+/* Кнопка переименования (пиксель-иконка 40–42 px) на десктопе: невидимая
+   зона нажатия добирает размер до 44 px без изменения геометрии. */
+@media (hover: hover) and (pointer: fine) {
+  .game-app.workbench .preview-name .icon,
+  .game-app.workbench .editor-name .icon {
+    position: relative;
+  }
+
+  .game-app.workbench .preview-name .icon::after,
+  .game-app.workbench .editor-name .icon::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    z-index: 1;
+  }
+}
+
+/* Полоса мастерской: визуальная высота кнопок 40 px сохраняется, невидимая
+   зона нажатия — 44 px (десктоп) и 48 px (тач) внутри отступов панели. */
+.ws-btn {
+  position: relative;
+}
+
+.ws-btn::after {
+  content: "";
+  position: absolute;
+  inset: -2px -2px;
+}
+
 @media (hover: none), (pointer: coarse) {
+  .ws-btn::after {
+    inset: -4px -4px;
+  }
+
   .game-app.workbench .icon {
     position: relative;
   }
@@ -2062,5 +2100,1011 @@ body.reduce-motion .game-app:not(.workbench) .loc-card {
 @media (max-height: 620px) {
   .game-app.fixed-scene > .screen > .screen-body {
     gap: 10px;
+  }
+}
+/* ==========================================================================
+   16. ЭТАП 2: бейджи качества и прогноз (подэтап 2.2)
+   Пять ступеней: серый -> зелёный -> синий -> фиолетовый -> золотой.
+   Один силуэт, различие в цвете и окантовке.
+   ========================================================================== */
+
+.q-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  font-size: var(--sw2-fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.q-badge i {
+  width: 8px;
+  height: 8px;
+  transform: rotate(45deg);
+  background: currentColor;
+  flex: none;
+}
+
+.q-badge.q-compact {
+  padding: 1px 7px;
+  gap: 4px;
+}
+
+.q-badge.q-compact i {
+  width: 6px;
+  height: 6px;
+}
+
+.q-badge.q-normal { color: #aab6c8; background: rgba(170, 182, 200, 0.10); }
+.q-badge.q-fine { color: #6cff9e; background: rgba(108, 255, 158, 0.10); }
+.q-badge.q-great { color: #5fe8ff; background: rgba(95, 232, 255, 0.10); }
+.q-badge.q-master { color: #c86bff; background: rgba(200, 107, 255, 0.12); }
+.q-badge.q-legend {
+  color: #ffb84d;
+  background: rgba(255, 184, 77, 0.14);
+  box-shadow: 0 0 10px rgba(255, 184, 77, 0.35);
+}
+
+.q-forecast {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-radius: var(--sw2-radius-sm);
+  border: 1px solid rgba(140, 160, 200, 0.25);
+  background: rgba(12, 18, 34, 0.55);
+  font-size: var(--sw2-fs-sm);
+}
+
+.q-forecast small {
+  color: var(--sw-text-dim, #8fa0bd);
+  font-size: var(--sw2-fs-xs);
+}
+
+.q-forecast b {
+  font-weight: 700;
+}
+
+.q-forecast.q-down {
+  border-color: rgba(255, 120, 90, 0.45);
+}
+
+.q-forecast b.q-normal { color: #aab6c8; }
+.q-forecast b.q-fine { color: #6cff9e; }
+.q-forecast b.q-great { color: #5fe8ff; }
+.q-forecast b.q-master { color: #c86bff; }
+.q-forecast b.q-legend { color: #ffb84d; }
+
+.slot-name .q-badge {
+  margin-left: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .q-badge.q-legend {
+    animation: q-legend-glow 2.4s ease-in-out infinite;
+  }
+
+  @keyframes q-legend-glow {
+    0%, 100% { box-shadow: 0 0 6px rgba(255, 184, 77, 0.25); }
+    50% { box-shadow: 0 0 14px rgba(255, 184, 77, 0.5); }
+  }
+}
+
+/* ==========================================================================
+   17. ЭТАП 2: улучшения мастерской (подэтап 2.3)
+   Карточки помещений, сегменты уровня, полоса прогресса мастерской.
+   Только существующие пиксельные иконки UI.icon() — новых изображений нет.
+   ========================================================================== */
+
+.up-master {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.up-master-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(147, 166, 196, 0.22);
+  overflow: hidden;
+}
+
+.up-master-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #5fe8ff, #ffb84d);
+}
+
+.up-master small {
+  color: var(--sw-muted, #8fa0bd);
+  font-size: var(--sw2-fs-xs);
+}
+
+.up-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--sw2-gap);
+  margin-top: 12px;
+}
+
+.up-card {
+  --up: var(--sw-accent, #5fe8ff);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 12px;
+  border-radius: var(--sw2-radius-sm);
+  background: rgba(6, 10, 20, 0.55);
+  border: 1px solid rgba(140, 160, 200, 0.22);
+}
+
+.up-card.maxed {
+  border-color: rgba(255, 184, 77, 0.4);
+}
+
+.up-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.up-head b {
+  font-size: var(--sw2-fs-md);
+}
+
+.up-head .px-icon {
+  width: 18px;
+  height: 18px;
+  color: var(--up);
+  flex: none;
+}
+
+.up-pips {
+  margin-left: auto;
+}
+
+.up-pips i {
+  width: 10px;
+  height: 10px;
+}
+
+.up-pips i.on {
+  background: var(--up);
+  box-shadow: 0 0 6px var(--up);
+}
+
+.up-desc {
+  margin: 0;
+  font-size: var(--sw2-fs-xs);
+  color: var(--sw-muted, #8fa0bd);
+  line-height: 1.45;
+}
+
+.up-effect {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: var(--sw2-radius-sm);
+  background: rgba(12, 18, 34, 0.55);
+}
+
+.up-effect small {
+  font-size: var(--sw2-fs-xs);
+  color: var(--sw-muted, #8fa0bd);
+}
+
+.up-effect b {
+  font-size: var(--sw2-fs-sm);
+}
+
+.up-effect.up-next {
+  border: 1px dashed rgba(140, 160, 200, 0.3);
+  background: transparent;
+}
+
+.up-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.up-credits {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--sw2-fs-sm);
+  font-weight: 700;
+  color: var(--sw2-r-legendary, #ffb84d);
+}
+
+.up-credits .px-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.up-mats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.up-mats li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(140, 160, 200, 0.25);
+  font-size: var(--sw2-fs-xs);
+}
+
+.up-mats li .px-icon {
+  width: 12px;
+  height: 12px;
+}
+
+.up-mats li.ok {
+  color: var(--sw2-r-uncommon, #6cff9e);
+  border-color: rgba(108, 255, 158, 0.35);
+}
+
+.up-mats li.missing {
+  color: #ff8a6a;
+  border-color: rgba(255, 138, 106, 0.4);
+}
+
+.up-cost.max {
+  font-size: var(--sw2-fs-xs);
+  color: var(--sw-muted, #8fa0bd);
+}
+
+.up-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.up-level {
+  font-size: var(--sw2-fs-xs);
+  color: var(--sw-muted, #8fa0bd);
+}
+
+.up-foot .metal {
+  margin-left: auto;
+  min-height: var(--sw2-tap);
+}
+
+.up-foot-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.up-foot-bar p {
+  margin: 0;
+  flex: 1 1 240px;
+  font-size: var(--sw2-fs-xs);
+}
+
+/* Каталог: компактная панель мастерской. */
+.ws-master {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 8px 12px;
+  border-radius: var(--sw2-radius-sm);
+  border: 1px solid rgba(140, 160, 200, 0.22);
+  background: rgba(12, 18, 34, 0.5);
+  font-size: var(--sw2-fs-xs);
+}
+
+.ws-master-level {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+
+.ws-master-level .px-icon {
+  width: 15px;
+  height: 15px;
+  color: var(--sw-accent, #5fe8ff);
+}
+
+.ws-master-icons {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ws-up-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--sw2-radius-sm);
+  border: 1px solid rgba(255, 184, 77, 0.35);
+  background: rgba(255, 184, 77, 0.1);
+}
+
+.ws-up-icon .px-icon {
+  width: 14px;
+  height: 14px;
+  color: var(--sw2-r-legendary, #ffb84d);
+}
+
+.ws-master .mini-btn {
+  margin-left: auto;
+}
+
+@media (max-width: 720px) {
+  .up-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-height: 620px) {
+  .up-card {
+    gap: 5px;
+    padding: 9px 10px;
+  }
+
+  .up-effect {
+    padding: 4px 7px;
+  }
+}
+
+/* ==========================================================================
+   18. ЭТАП 2: система заказов (подэтап 2.4)
+   Карточки клиентов и заказов, бейджи срока, отметки требований, история.
+   Только существующие пиксельные иконки UI.icon() — новых изображений нет.
+   ========================================================================== */
+
+.orders-head .orders-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.orders-rep {
+  margin-top: 10px;
+}
+
+.orders-rep .gbar {
+  max-width: 420px;
+}
+
+.orders-tabs {
+  margin-top: 12px;
+}
+
+.orders-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--sw2-gap);
+  margin-top: 12px;
+}
+
+.ord-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--sw2-radius-sm);
+  background: rgba(6, 10, 20, 0.55);
+  border: 1px solid rgba(140, 160, 200, 0.22);
+}
+
+.ord-card.ord-active {
+  border-color: rgba(95, 232, 255, 0.3);
+}
+
+.ord-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ord-head b {
+  font-size: var(--sw2-fs-md);
+}
+
+.ord-head .px-icon {
+  width: 17px;
+  height: 17px;
+  color: var(--sw-accent, #5fe8ff);
+  flex: none;
+}
+
+.ord-type {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(140, 160, 200, 0.3);
+  font-size: var(--sw2-fs-xs);
+  color: var(--sw-muted, #8fa0bd);
+}
+
+.ord-planet {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  font-size: var(--sw2-fs-xs);
+  color: var(--sw-muted, #8fa0bd);
+}
+
+.ord-planet .px-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.ord-perm {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  align-self: flex-start;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 184, 77, 0.4);
+  background: rgba(255, 184, 77, 0.1);
+  font-size: var(--sw2-fs-xs);
+  color: var(--sw2-r-legendary, #ffb84d);
+}
+
+.ord-perm .px-icon {
+  width: 13px;
+  height: 13px;
+}
+
+.ord-req {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ord-req li {
+  position: relative;
+  padding-left: 14px;
+  font-size: var(--sw2-fs-xs);
+  color: var(--sw-muted, #8fa0bd);
+  line-height: 1.4;
+}
+
+.ord-req li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 7px;
+  width: 5px;
+  height: 5px;
+  border-radius: 1px;
+  background: rgba(95, 232, 255, 0.55);
+}
+
+.ord-days {
+  font-size: var(--sw2-fs-sm);
+}
+
+.ord-days b {
+  color: var(--sw-accent, #5fe8ff);
+}
+
+.ord-due {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(108, 255, 158, 0.35);
+  background: rgba(108, 255, 158, 0.08);
+  font-size: var(--sw2-fs-xs);
+  color: var(--sw2-r-uncommon, #6cff9e);
+}
+
+.ord-due.ord-due-warn {
+  border-color: rgba(255, 138, 106, 0.45);
+  background: rgba(255, 138, 106, 0.1);
+  color: #ff8a6a;
+}
+
+.ord-reward {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 9px;
+  border-radius: var(--sw2-radius-sm);
+  background: rgba(12, 18, 34, 0.55);
+  font-size: var(--sw2-fs-xs);
+}
+
+.ord-r {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--sw-muted, #8fa0bd);
+}
+
+.ord-reward .px-icon {
+  width: 14px;
+  height: 14px;
+  color: var(--sw2-r-legendary, #ffb84d);
+}
+
+.ord-reward b {
+  color: var(--sw-text, #e8eefc);
+}
+
+.gbar.rep i {
+  background: linear-gradient(90deg, #5b3a8c, #ffb84d);
+}
+
+.ord-note {
+  margin: 0;
+  font-size: var(--sw2-fs-xs);
+  color: var(--sw-muted, #8fa0bd);
+  line-height: 1.4;
+}
+
+.ord-sword {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ord-sword label {
+  font-size: var(--sw2-fs-xs);
+  color: var(--sw-muted, #8fa0bd);
+}
+
+.ord-sword select {
+  min-height: var(--sw2-tap);
+  padding: 8px 10px;
+  border-radius: var(--sw2-radius-sm);
+  border: 1px solid rgba(140, 160, 200, 0.3);
+  background: rgba(6, 10, 20, 0.7);
+  color: var(--sw-text, #e8eefc);
+  font-size: var(--sw2-fs-sm);
+}
+
+.ord-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.ord-foot .metal {
+  flex: 1 1 auto;
+  min-height: var(--sw2-tap);
+}
+
+.orders-history {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.ord-history {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: var(--sw2-radius-sm);
+  border: 1px solid rgba(140, 160, 200, 0.2);
+  background: rgba(6, 10, 20, 0.5);
+  font-size: var(--sw2-fs-xs);
+}
+
+.ord-h-state {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-weight: 700;
+}
+
+.ord-h-done {
+  border: 1px solid rgba(108, 255, 158, 0.4);
+  color: var(--sw2-r-uncommon, #6cff9e);
+}
+
+.ord-h-expired {
+  border: 1px solid rgba(255, 138, 106, 0.45);
+  color: #ff8a6a;
+}
+
+.ord-h-declined {
+  border: 1px solid rgba(140, 160, 200, 0.35);
+  color: var(--sw-muted, #8fa0bd);
+}
+
+.ord-h-client,
+.ord-h-type,
+.ord-h-day,
+.ord-h-sword,
+.ord-h-reward {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--sw-muted, #8fa0bd);
+}
+
+.ord-h-client .px-icon {
+  width: 13px;
+  height: 13px;
+}
+
+.ord-h-reward {
+  margin-left: auto;
+  color: var(--sw2-r-legendary, #ffb84d);
+  font-weight: 700;
+}
+
+.ord-h-reward .px-icon {
+  width: 13px;
+  height: 13px;
+}
+
+.orders-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.orders-foot p {
+  margin: 0;
+  flex: 1 1 240px;
+  font-size: var(--sw2-fs-xs);
+}
+
+.ord-issues {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ord-issues li {
+  position: relative;
+  padding-left: 16px;
+  font-size: var(--sw2-fs-sm);
+  color: #ff8a6a;
+  line-height: 1.4;
+}
+
+.ord-issues li::before {
+  content: '×';
+  position: absolute;
+  left: 2px;
+  font-weight: 700;
+}
+
+@media (max-width: 720px) {
+  .orders-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ord-planet {
+    margin-left: 0;
+  }
+}
+
+@media (max-height: 620px) {
+  .ord-card {
+    gap: 6px;
+    padding: 9px 10px;
+  }
+}
+
+/* ==========================================================================
+   19. ЭТАП 2: поставщик мастерской (подэтап 2.5)
+   Вкладка «Снабжение»: скидки, ступени ассортимента, карточки позиций.
+   Только существующие пиксельные иконки UI.icon() — новых изображений нет.
+   ========================================================================== */
+
+.sup-discount {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  margin-top: 12px;
+  padding: 7px 11px;
+  border-radius: var(--sw2-radius-sm);
+  border: 1px solid rgba(108, 255, 158, 0.32);
+  background: rgba(108, 255, 158, 0.08);
+  font-size: var(--sw2-fs-xs);
+  color: var(--sw-muted, #8fa0bd);
+}
+
+.sup-discount span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sup-discount b {
+  color: var(--sw2-r-uncommon, #6cff9e);
+}
+
+.sup-discount .px-icon {
+  width: 15px;
+  height: 15px;
+  color: var(--sw2-r-legendary, #ffb84d);
+  flex: none;
+}
+
+.sup-pools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.sup-pool {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: var(--sw2-fs-xs);
+}
+
+.sup-pool .px-icon {
+  width: 13px;
+  height: 13px;
+}
+
+.sup-pool-open {
+  border: 1px solid rgba(95, 232, 255, 0.34);
+  background: rgba(95, 232, 255, 0.08);
+  color: var(--sw-accent, #5fe8ff);
+}
+
+.sup-pool-locked {
+  border: 1px solid rgba(140, 160, 200, 0.24);
+  background: rgba(6, 10, 20, 0.5);
+  color: var(--sw-muted, #8fa0bd);
+}
+
+.sup-card .ord-reward {
+  gap: 8px;
+}
+
+.sup-base {
+  color: var(--sw-muted, #8fa0bd);
+  text-decoration: line-through;
+}
+
+.orders-note {
+  margin: 12px 0 0;
+  font-size: var(--sw2-fs-xs);
+  line-height: 1.45;
+  color: var(--sw-muted, #8fa0bd);
+}
+
+/* ==========================================================================
+   20. ЭТАП 2: разборка, замена деталей, снятие модов (подэтап 2.6)
+   Кнопки предпросмотра, снятие модов и диалог предпросмотра разборки.
+   Только существующие пиксельные иконки UI.icon() — новых изображений нет.
+   ========================================================================== */
+
+.replace-parts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.replace-label {
+  font-size: var(--sw2-fs-xs);
+  color: var(--sw-muted, #8fa0bd);
+}
+
+.replace-parts .metal.small {
+  min-height: var(--sw2-tap);
+  padding: 6px 10px;
+  font-size: var(--sw2-fs-xs);
+}
+
+/* Боковая панель предпросмотра: базовый .metal рассчитан на широкие кнопки
+   (clamp до 52 px) и в узкой колонке обрезает подпись. Фиксируем компактный
+   размер для кнопок панели: «Экипировать меч», «Разобрать меч», «Установить». */
+.game-app.workbench .preview-stats .metal {
+  min-height: var(--sw2-tap);
+  padding: 10px 12px;
+  font-size: var(--sw2-fs-md);
+  white-space: normal;
+}
+
+.game-app.workbench .preview-stats .metal.small {
+  padding: 6px 10px;
+  font-size: var(--sw2-fs-xs);
+}
+
+.mod-install {
+  flex-wrap: wrap;
+}
+
+.mod-install select {
+  flex: 1 1 120px;
+  min-width: 0;
+  font-size: var(--sw2-fs-sm);
+}
+
+/* Зона нажатия крестика: визуальный размер 20 px сохраняется, невидимый
+   псевдоэлемент расширяет область до 44 px (десктоп) и 48 px (тач). */
+.mod-remove {
+  position: relative;
+}
+
+.mod-remove::after {
+  content: "";
+  position: absolute;
+  inset: -12px;
+  z-index: 1;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .replace-parts .metal.small,
+  .game-app.workbench .preview-stats .metal {
+    min-height: 48px;
+  }
+
+  .mod-remove::after {
+    inset: -14px;
+  }
+}
+
+.mod-chip {
+  position: relative;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 2px;
+  max-width: 100%;
+}
+
+/* Карточка меча и сетка ячеек в grid-колонке инвентаря: без min-width:0
+   колонка расширяется min-content'ом (лента вкладок инвентаря) и уезжает
+   за экран на узких вьюпортах. */
+.inv-main,
+.inv-detail {
+  min-width: 0;
+}
+
+.mod-remove {
+  flex: 0 0 auto;
+}
+
+.mod-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin-left: 6px;
+  padding: 0;
+  border: 1px solid rgba(255, 138, 106, 0.4);
+  border-radius: 4px;
+  background: rgba(255, 138, 106, 0.1);
+  color: #ff8a6a;
+  cursor: pointer;
+}
+
+.mod-remove .px-icon {
+  width: 11px;
+  height: 11px;
+}
+
+.mod-remove:hover {
+  background: rgba(255, 138, 106, 0.2);
+}
+
+/* Диалог предпросмотра разборки (§4.5.2). */
+.dismantle-preview {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: var(--sw2-radius-sm);
+  border: 1px solid rgba(140, 160, 200, 0.24);
+  background: rgba(6, 10, 20, 0.55);
+}
+
+.dismantle-preview h3 {
+  margin: 0 0 6px;
+  font-size: var(--sw2-fs-sm);
+}
+
+.dismantle-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dismantle-list li {
+  position: relative;
+  padding-left: 14px;
+  font-size: var(--sw2-fs-xs);
+  color: var(--sw-text, #e8eefc);
+}
+
+.dismantle-list li::before {
+  content: '×';
+  position: absolute;
+  left: 2px;
+  color: var(--sw2-r-uncommon, #6cff9e);
+  font-weight: 700;
+}
+
+.dismantle-warn {
+  margin: 8px 0 0;
+  font-size: var(--sw2-fs-xs);
+  color: #ff8a6a;
+}
+
+@media (max-height: 620px) {
+  .replace-parts {
+    margin-top: 6px;
+  }
+
+  .dismantle-preview {
+    margin-top: 6px;
+    padding: 7px 9px;
+  }
+}
+
+/* Четыре вкладки заказов на узком экране должны помещаться целиком. */
+@media (max-width: 430px) {
+  .orders-tabs {
+    gap: 5px;
+  }
+
+  .orders-tabs .inv-tab {
+    padding: 6px 9px;
+  }
+}
+
+@media (max-height: 620px) {
+  .sup-discount {
+    margin-top: 8px;
+    padding: 5px 9px;
+  }
+
+  .orders-note {
+    margin-top: 8px;
   }
 }

@@ -17,8 +17,8 @@ defined = set(re.findall(r"\.([A-Za-z][\w-]*)", css_text))
 # оформляются через базовые классы (.screen, .fighter, .sprite, .beam).
 STRUCTURAL = {
     "achievements-screen", "collections-screen", "craft-screen", "create-screen",
-    "galaxy-screen", "hub-screen", "inventory-screen", "planet-screen", "profile-screen",
-    "quests-screen", "settings-screen", "shop-screen", "skills-screen",
+    "galaxy-screen", "hub-screen", "inventory-screen", "orders-screen", "planet-screen", "profile-screen",
+    "quests-screen", "settings-screen", "shop-screen", "skills-screen", "upgrades-screen",
     "beam-one", "enemy-fighter", "player-fighter", "enemy-sprite",
 }
 
@@ -43,10 +43,14 @@ for dirpath, _, files in os.walk(os.path.join(ROOT, "js")):
                 used.add(token)
 
 unknown = sorted(used - defined - STRUCTURAL)
-print("Классов в JS:", len(used), "| описано в CSS:", len(defined & used))
+structural_used = sorted((used - defined) & STRUCTURAL)
+print("Классов в JS:", len(used), "| описано правилами CSS:", len(defined & used),
+      "| структурных маркеров (стилизуются базовыми классами):", len(structural_used))
 if unknown:
     print("Не описаны:")
     for item in unknown:
         print("  -", item)
 else:
     print("Все классы описаны.")
+if structural_used:
+    print("Структурные маркеры:", ", ".join(structural_used))

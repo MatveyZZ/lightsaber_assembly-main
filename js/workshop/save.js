@@ -93,14 +93,25 @@
       return { ok: false, reason: 'Свободных слотов нет.' };
     }
 
-    const payload = {
+    const previous = save.find(draft.id);
+    const payload = Object.assign({
       id: draft.id || U.uid('sword'),
       name: validation.name,
       handle: U.int(draft.handle, 0, 4),
       emitter: U.int(draft.emitter, 0, 4),
       crystal: U.int(draft.crystal, 0, 6),
       hue: U.int(draft.hue, 0, 360)
-    };
+    }, SW.storage.qualityFields(previous || draft));
+
+    /* Первый бросок качества фиксируется при создании меча и больше
+       не перебрасывается (STAGE-2-PLAN §4.13.2). */
+    if (!previous) payload.qualityRoll = SW.game.quality ? SW.game.quality.roll() : 0;
+
+    /* Качество пересчитывается полностью при каждом сохранении (§4.13.3). */
+    if (SW.game.quality) {
+      const tier = SW.game.quality.apply(payload);
+      payload.quality = SW.game.quality.TIERS.indexOf(tier);
+    }
 
     const index = save.data.swords.findIndex(function (s) { return s.id === payload.id; });
     if (index < 0) save.data.swords.push(payload);
@@ -140,10 +151,105 @@
       if (eq.swordId === id) eq.swordId = null;
       if (SW.game.data.combat.loadout.swordId === id) SW.game.data.combat.loadout.swordId = null;
       if (SW.game.data.mods) delete SW.game.data.mods[id];
+      /* Резерв под заказ снимается вместе с мечом: связь не остаётся висячей. */
+      const orders = SW.game.data.orders;
+      if (orders && orders.active) {
+        Object.keys(orders.active).forEach(function (key) {
+          const order = orders.active[key];
+          if (order && order.swordId === id) delete order.swordId;
+        });
+      }
       SW.game.save.schedule();
     }
     SW.events.emit('sword:deleted', { id: id });
     return true;
+  };
+
+  /* ---------- Разборка меча (§4.5, §4.9) ----------
+     Возврат материалов по карте DISMANTLE_MAP и установленных модов.
+     Предпросмотр, подтверждение и проверка места — до удаления меча. */
+
+  /* Причина, по которой меч нельзя разобрать (§4.9), или null. */
+  save.dismantleBlock = function (swordId) {
+    const sword = save.find(swordId);
+    if (!sword) return 'Меч не найден.';
+    const d = SW.game.data;
+    if (d && d.inventory.equipped.swordId === swordId) return 'Сначала снимите меч с экипировки.';
+    if (save.list().length <= 1) return 'Нельзя разобрать последний меч.';
+    if (d && d.orders && d.orders.active) {
+      const reserved = Object.keys(d.orders.active).some(function (key) {
+        return d.orders.active[key] && d.orders.active[key].swordId === swordId;
+      });
+      if (reserved) return 'Меч зарезервирован под заказ.';
+    }
+    return null;
+  };
+
+  /* Множитель возврата: навык «Разборщик» и экипированный инструмент
+     (формула как в crafting.salvage()). */
+  function dismantleBonus() {
+    const d = SW.game.data;
+    if (!d) return 1;
+    return 1 + SW.game.derived.skillEffect('salvage') + SW.game.derived.equipmentBonus().salvage * 0.01;
+  }
+
+  /* Точный список возврата до подтверждения (§4.5.2, п.1). */
+  save.dismantlePreview = function (swordId) {
+    const block = save.dismantleBlock(swordId);
+    if (block) return { ok: false, reason: block };
+    const sword = save.find(swordId);
+    if (!sword) return { ok: false, reason: 'Меч не найден.' };
+    const bonus = dismantleBonus();
+    const materials = ['handle', 'emitter', 'crystal']
+      .reduce(function (list, cat) {
+        const index = cat === 'handle' ? sword.handle : cat === 'emitter' ? sword.emitter : sword.crystal;
+        return list.concat(SW.data.workshop.dismantleOf(cat, index).map(function (row) {
+          return { id: row.id, qty: Math.max(1, Math.ceil(row.qty * bonus)) };
+        }));
+      }, []);
+    const mods = SW.game.modsFor(swordId).slice();
+    /* Складываем одинаковые id: предметы возвращаются в существующие стопки. */
+    const totals = {};
+    materials.concat(mods.map(function (id) { return { id: id, qty: 1 }; })).forEach(function (row) {
+      totals[row.id] = (totals[row.id] || 0) + row.qty;
+    });
+    const returned = Object.keys(totals).map(function (id) {
+      return { id: id, item: SW.data.item(id), qty: totals[id] };
+    }).filter(function (row) { return !!row.item; });
+    /* Ячейки нужны только для тех id, которых ещё нет в инвентаре (§4.5.2, п.4). */
+    let cells = 0;
+    returned.forEach(function (row) {
+      if (SW.game.inventory.count(row.id) < row.qty) cells++;
+    });
+    const free = SW.game.inventory.free();
+    return {
+      ok: true,
+      returned: returned,
+      mods: mods,
+      cells: cells,
+      free: free,
+      noRoom: cells > free,
+      reason: cells > free ? 'В инвентаре нет места для возвращаемых предметов.' : null
+    };
+  };
+
+  /* Разборка: материалы и моды в инвентарь, затем удаление меча и очистка связей. */
+  save.dismantle = function (swordId) {
+    const preview = save.dismantlePreview(swordId);
+    if (!preview.ok) return preview;
+    if (preview.noRoom) return { ok: false, reason: preview.reason };
+
+    preview.returned.forEach(function (row) {
+      SW.game.inventory.add(row.id, row.qty, { silent: true });
+    });
+    const mods = preview.mods.slice();
+
+    /* remove() чистит equipped.swordId, loadout.swordId и mods[swordId]. */
+    save.remove(swordId);
+    SW.game.changed('dismantle');
+    SW.game.progress.checkAchievements();
+    SW.events.emit('sword:dismantled', { id: swordId, returned: preview.returned, mods: mods });
+    return { ok: true, returned: preview.returned, mods: mods, credits: 0 };
   };
 
   save.duplicate = function (id) {

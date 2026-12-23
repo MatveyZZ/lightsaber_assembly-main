@@ -13,6 +13,10 @@
     if (!item) return 0;
     let price = item.price || 0;
     if (kind === 'sell') price = Math.max(1, Math.round(price * 0.5));
+    /* Склад мастерской снижает цену закупки материалов (§4.7, подэтап 2.3). */
+    if (kind !== 'sell' && SW.game.upgrades && (item.cat === 'material' || item.cat === 'crystal')) {
+      price = Math.round(price * SW.game.upgrades.supplyMult());
+    }
     return price;
   };
 
@@ -20,12 +24,18 @@
     return !!data() && data().player.credits >= total;
   };
 
-  eco.buy = function (itemId, qty) {
+  /* options.price — фиксированная цена единицы (поставщик мастерской, §9.2.3);
+     options.reason — причина в ledger. Без них поведение прежнее. */
+  eco.buy = function (itemId, qty, options) {
     if (!data()) return { ok: false, reason: 'Нет персонажа.' };
     const item = SW.data.item(itemId);
     if (!item) return { ok: false, reason: 'Товар не найден.' };
+    const opts = options || {};
     const amount = Math.max(1, Math.round(qty || 1));
-    const total = eco.price(itemId) * amount;
+    const unit = typeof opts.price === 'number' && isFinite(opts.price)
+      ? Math.max(0, Math.round(opts.price))
+      : eco.price(itemId);
+    const total = unit * amount;
     if (!eco.canAfford(total)) return { ok: false, reason: 'Недостаточно кредитов.' };
     if (SW.game.inventory.free() < 1 && !SW.game.inventory.has(itemId, 1)) {
       return { ok: false, reason: 'В инвентаре нет места.' };
@@ -33,9 +43,9 @@
     if (!SW.game.inventory.add(itemId, amount, { silent: true })) {
       return { ok: false, reason: 'Не удалось добавить предмет.' };
     }
-    SW.game.addCredits(-total, 'Покупка: ' + item.name);
+    SW.game.addCredits(-total, opts.reason || ('Покупка: ' + item.name));
     SW.game.changed('buy');
-    return { ok: true, total: total };
+    return { ok: true, total: total, unit: unit };
   };
 
   eco.sell = function (uid, qty) {
@@ -60,7 +70,12 @@
     if (!sword) return { ok: false, reason: 'Меч не найден.' };
     if (SW.workshop.save.list().length <= 1) return { ok: false, reason: 'Нельзя продать последний меч.' };
     const stats = SW.game.derived.sword(sword);
-    const total = Math.round(40 + stats.damage * 3 + stats.crit * 100);
+    /* Множитель цены качества (§6.2.1) и витрины (§4.7, подэтап 2.3). */
+    const tier = SW.game.quality ? SW.game.quality.tier(sword) : null;
+    const tierMult = tier ? tier.priceMult : 1;
+    const showcaseMult = SW.game.upgrades ? SW.game.upgrades.sellMult() : 1;
+    const base = 40 + stats.damage * 3 + stats.crit * 100;
+    const total = Math.round(base * tierMult * showcaseMult);
     SW.workshop.save.remove(swordId);
     SW.game.addCredits(total, 'Продажа меча: ' + sword.name);
     SW.game.changed('sell-sword');

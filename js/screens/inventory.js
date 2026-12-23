@@ -33,9 +33,11 @@
       const mods = SW.game.modsFor(sword.id);
       const availableMods = SW.game.inventory.category('mod');
       const equipped = d.inventory.equipped.swordId === sword.id;
+      const dismantleBlock = SW.workshop.save.dismantleBlock(sword.id);
       return '<div class="detail-card">' +
         '<div class="detail-sword">' + SW.workshop.model.render(sword, { mini: true }) + '</div>' +
         '<h2>' + U.esc(sword.name) + '</h2><span class="rarity r-rare">Световой меч</span>' +
+        SW.game.quality.badge(sword) +
         '<div class="stat-grid">' +
         '<span>Урон <b>' + stats.damage + '</b></span><span>Скорость <b>' + stats.speed + '</b></span>' +
         '<span>Крит <b>' + Math.round(stats.crit * 100) + '%</b></span><span>Пробивание <b>' + Math.round(stats.pierce * 100) + '%</b></span>' +
@@ -46,11 +48,16 @@
         (equipped ? '<span class="tag active-tag">Экипирован</span>' : '<button class="metal primary" data-act="equip-sword" data-id="' + sword.id + '">Экипировать</button>') +
         '<button class="metal" data-nav="preview/' + sword.id + '">Предпросмотр</button>' +
         '<button class="metal danger" data-act="sell-sword" data-id="' + sword.id + '">Продать</button>' +
+        (dismantleBlock ? '<span class="tag" title="' + U.esc(dismantleBlock) + '">Разборка недоступна</span>'
+          : '<button class="metal danger" data-act="dismantle-sword" data-id="' + sword.id + '">Разобрать</button>') +
         '</div>' +
-        '<h3>Модификации (' + mods.length + '/' + SW.game.derived.modSlots() + ')</h3>' +
-        '<div class="mod-list">' + (mods.length ? mods.map(function (id) {
+        '<h3>Модификации (' + mods.length + '/' + SW.game.derived.modSlots(sword) + ')</h3>' +
+        '<div class="mod-list">' + (mods.length ? mods.map(function (id, index) {
           const item = SW.data.item(id);
-          return '<span class="mod-chip">' + U.esc(item ? item.name : id) + '</span>';
+          return '<span class="mod-chip">' + U.esc(item ? item.name : id) +
+            '<button class="mod-remove" type="button" data-act="remove-mod" data-id="' + sword.id +
+            '" data-index="' + index + '" aria-label="Снять модификацию" title="Снять модификацию">' + UI.icon('close') + '</button>' +
+            '</span>';
         }).join('') : '<span class="muted">Нет установленных модов</span>') + '</div>' +
         (availableMods.length ? '<div class="mod-install"><select id="mod-pick">' + availableMods.map(function (entry) {
           const item = SW.data.item(entry.id);
@@ -168,6 +175,21 @@
           viewState.selected = null;
           SW.router.rerender();
         }, 'Продать', true);
+      },
+      'dismantle-sword': function (el) {
+        S.dismantleDialog(el.dataset.id, function () {
+          viewState.selected = null;
+          SW.router.rerender();
+        });
+      },
+      'remove-mod': function (el) {
+        const index = Number(el.dataset.index);
+        SW.ui.confirm('Снять модификацию?', 'Модификация вернётся в инвентарь, слот освободится.', function () {
+          const result = SW.game.removeMod(el.dataset.id, index);
+          if (!result.ok) { SW.ui.toast(result.reason, 'danger', 3200); return; }
+          SW.ui.toast('Модификация снята.', 'success');
+          SW.router.rerender();
+        }, 'Снять', true);
       },
       salvage: function (el) {
         const entry = SW.game.inventory.entry(el.dataset.uid);

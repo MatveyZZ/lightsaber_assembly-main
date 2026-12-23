@@ -100,8 +100,10 @@
     };
   };
 
-  derived.modSlots = function () {
-    return 1 + Math.floor(skillEffect('modSlots'));
+  derived.modSlots = function (sword) {
+    const tier = SW.game.quality ? SW.game.quality.tier(sword) : null;
+    const tools = SW.game.upgrades ? SW.game.upgrades.value('tools') : 0;
+    return 1 + Math.floor(skillEffect('modSlots')) + tools + (tier ? tier.extraSlots : 0);
   };
 
   derived.sword = function (sword) {
@@ -122,17 +124,32 @@
     let energy = Math.round(6 + c.energy + e.energy * 0.4);
     let stability = Math.round(40 + c.stability * 4 + h.stability * 2 + e.focus);
 
-    /* Crystal special effects. */
-    if (c.effect === 'fast') speed = Math.round(speed * 1.2);
-    if (c.effect === 'heavy') damage = Math.round(damage * 1.25);
-    if (c.effect === 'balanced') { damage = Math.round(damage * 1.1); stability += 10; }
-    if (c.effect === 'pierce') pierce += 0.25;
+    /* Crystal special effects. Лаборатория кристаллов усиливает только
+       численные эффекты (§4.7); крит не масштабируется (§4.3). */
+    const labBoost = 1 + (SW.game.upgrades ? SW.game.upgrades.value('lab') : 0);
+    if (c.effect === 'fast') speed = Math.round(speed * (1 + 0.2 * labBoost));
+    if (c.effect === 'heavy') damage = Math.round(damage * (1 + 0.25 * labBoost));
+    if (c.effect === 'balanced') {
+      damage = Math.round(damage * (1 + 0.1 * labBoost));
+      stability += Math.round(10 * labBoost);
+    }
+    if (c.effect === 'pierce') pierce += 0.25 * labBoost;
     if (c.effect === 'focus') crit += 0.08;
-    if (c.effect === 'stable') energy = Math.round(energy * 0.75);
+    if (c.effect === 'stable') energy = Math.round(energy * (1 - 0.25 * labBoost));
 
     /* Player skill damage applies to the weapon. */
     damage = Math.round(damage * (1 + skillDamage));
     speed = Math.round(speed * (1 + skillSpeed));
+
+    /* Качество изготовления: умеренный множитель только для урона, скорости
+       и стабильности. crit и pierce не масштабируются (STAGE-2-PLAN §4.3). */
+    const tier = SW.game.quality ? SW.game.quality.tier(sword) : null;
+    if (tier && tier.statMult !== 1) {
+      damage = Math.round(damage * tier.statMult);
+      speed = Math.round(speed * tier.statMult);
+      stability = Math.round(stability * tier.statMult);
+    }
+
     crit = U.clamp(crit, 0.01, 0.8);
     pierce = U.clamp(pierce, 0, 0.9);
 
@@ -160,6 +177,8 @@
       effectName: c.effectName,
       effectDesc: c.desc,
       mods: mods.slice(),
+      quality: tier,
+      qualityName: tier ? tier.name : 'Обычное',
       handleName: (parts.handles[sword.handle] || {}).name,
       emitterName: (parts.emitters[sword.emitter] || {}).name,
       crystalName: (parts.crystals[sword.crystal] || {}).name

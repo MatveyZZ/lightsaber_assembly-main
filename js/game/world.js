@@ -27,6 +27,8 @@
       return { ok: false, reason: 'Не хватает кредитов на топливо (' + travelCost + ').' };
     }
     SW.game.visitPlanet(planetId);
+    /* Перелёт тратит игровой день (STAGE-2-PLAN §4.1.1). */
+    SW.game.day.next();
     SW.ui.toast('Прибытие: ' + planet.name, 'success', 3000);
     return { ok: true, planet: planet, cost: travelCost };
   };
@@ -105,6 +107,8 @@
     }
 
     SW.game.quests.progress('explore', locationId, 1);
+    /* Исследование тратит игровой день (STAGE-2-PLAN §4.1.1). */
+    SW.game.day.next();
     SW.game.changed('explore');
     SW.game.progress.checkAchievements();
 
@@ -145,6 +149,8 @@
     const cost = 15;
     if (!SW.game.addCredits(-cost, 'Отдых: ' + planet.name)) return { ok: false, reason: 'Нужно 15 кредитов.' };
     SW.game.restore();
+    /* Отдых тратит игровой день (STAGE-2-PLAN §4.1.1). */
+    SW.game.day.next();
     return { ok: true, cost: cost };
   };
 })();

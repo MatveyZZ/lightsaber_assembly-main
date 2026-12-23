@@ -51,12 +51,16 @@
     if (recipe.credits) SW.game.addCredits(-recipe.credits, 'Крафт: ' + recipe.name);
 
     const eq = SW.game.derived.equipmentBonus();
-    const bonusChance = SW.game.derived.skillEffect('craft') + eq.craft * 0.01;
+    /* Освещение мастерской добавляет к шансу бонусного результата (§4.7). */
+    const bonusChance = SW.game.derived.skillEffect('craft') + eq.craft * 0.01 +
+      (SW.game.upgrades ? SW.game.upgrades.value('light') : 0);
     const bonus = U.chance(bonusChance) ? 1 : 0;
     SW.game.inventory.add(recipe.output.id, recipe.output.qty + bonus, { silent: true });
 
     data().crafting.crafted++;
     SW.game.quests.progress('craft', recipe.output.id, 1);
+    /* Крафт тратит игровой день (STAGE-2-PLAN §4.1.1). */
+    SW.game.day.next();
     SW.game.changed('craft');
     SW.game.progress.checkAchievements();
 

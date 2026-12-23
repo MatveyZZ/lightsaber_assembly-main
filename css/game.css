@@ -3425,6 +3425,9 @@ dialog.game-dialog .dialog-content > *:not(.gd-art) {
   gap: 8px;
   flex-wrap: wrap;
   justify-content: center;
+  /* Ширина по содержимому: иначе фиксированный элемент с left: 50% получал
+     доступную половину экрана и переносился на две строки, перекрывая каталог. */
+  width: max-content;
   max-width: calc(100vw - 24px);
   padding: 6px 14px;
   background: linear-gradient(rgba(9, 14, 28, 0.94), rgba(9, 14, 28, 0.72));

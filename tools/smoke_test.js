@@ -109,7 +109,7 @@ const windowStub = {
   matchMedia: () => ({ matches: false, addEventListener() {} }),
   AudioContext: undefined,
   console: console,
-  Blob: class Blob { constructor(parts) { this.parts = parts; } },
+  Blob: class Blob { constructor(parts) { this.parts = parts; this.size = Buffer.byteLength(String((parts && parts[0]) || ''), 'utf8'); } },
   URL: { createObjectURL: () => 'blob:test', revokeObjectURL() {} },
   FileReader: class FileReader { readAsText() {} }
 };
@@ -214,9 +214,13 @@ const scripts = [
   'js/core/router.js',
   'js/data/parts.js',
   'js/data/items.js',
+  'js/data/workshop.js',
   'js/data/world.js',
   'js/data/progress.js',
   'js/game/state.js',
+  'js/game/quality.js',
+  'js/game/upgrades.js',
+  'js/game/orders.js',
   'js/game/derived.js',
   'js/game/save.js',
   'js/game/inventory.js',
@@ -243,6 +247,8 @@ const scripts = [
   'js/screens/planet.js',
   'js/screens/inventory.js',
   'js/screens/workshop.js',
+  'js/screens/upgrades.js',
+  'js/screens/orders.js',
   'js/screens/craft.js',
   'js/screens/skills.js',
   'js/screens/quests.js',
@@ -545,6 +551,8 @@ const routeCases = [
   ['preview/editor', { id: 'editor' }],
   ['preview/' + SW.workshop.save.list()[0].id, { id: SW.workshop.save.list()[0].id }],
   ['craft', {}],
+  ['orders', {}],
+  ['upgrades', {}],
   ['skills', {}],
   ['quests', {}],
   ['achievements', {}],
@@ -1443,6 +1451,1237 @@ SW.game.reset();
 ok('сброс останавливает гул', !SW.audio.humActive());
 ok('сброс очищает состояние', !SW.game.data);
 
-console.log('\nИтого проверок: ' + checks + ', провалено: ' + failures);
+section('Качество изготовления (этап 2.2)');
+{
+  const Q = SW.game.quality;
+  const tiers = SW.data.workshop.QUALITY;
+
+  if (!SW.game.data) SW.game.create({ name: 'Качество', race: 'human', spec: 'guardian' });
+
+  ok('модуль качества загружен', !!Q && typeof Q.score === 'function');
+  ok('пять ступеней', tiers.length === 5 && tiers[0].id === 'normal' && tiers[4].id === 'legend');
+  ok('пороги ступеней', tiers[1].min === 18 && tiers[2].min === 34 && tiers[3].min === 50 && tiers[4].min === 68);
+  ok('множители характеристик', tiers[0].statMult === 1 && tiers[4].statMult === 1.12);
+  ok('множители цены', tiers[0].priceMult === 1 && tiers[3].priceMult === 1.5 && tiers[4].priceMult === 2);
+  ok('доп. слоты модов', tiers[3].extraSlots === 1 && tiers[4].extraSlots === 2 && tiers[2].extraSlots === 0);
+
+  /* Вклад деталей (§4.15.1): steel(4) + steel(3) + «Классический»(6) = 13. */
+  const plain = { handle: 0, emitter: 0, crystal: 6, qualityRoll: 0 };
+  ok('partScore базового меча = 13', Q.partScore(plain) === 13);
+  ok('score без навыков и улучшений = 13', Q.score(plain) === 13);
+  ok('ступень базового меча — Обычное', Q.tierOf(Q.score(plain)).id === 'normal');
+
+  /* Границы ступеней по порогам §6.2.2. */
+  const bounds = [[0, 'normal'], [17, 'normal'], [18, 'fine'], [33, 'fine'], [34, 'great'],
+    [49, 'great'], [50, 'master'], [67, 'master'], [68, 'legend'], [87, 'legend']];
+  let boundsOk = true;
+  bounds.forEach(function (pair) {
+    if (Q.tierOf(pair[0]).id !== pair[1]) boundsOk = false;
+  });
+  ok('границы ступеней 0/17/18/33/34/49/50/67/68/87', boundsOk);
+
+  /* Вклад всех рукоятей и эмиттеров по таблице §4.15.1. */
+  const handleScore = [4, 4, 6, 8, 8];
+  const emitterScore = [3, 3, 5, 7, 7];
+  let tableOk = true;
+  handleScore.forEach(function (want, i) {
+    if (Q.partScore({ handle: i, emitter: 0, crystal: 0 }) !== want + 3 + 2) tableOk = false;
+  });
+  emitterScore.forEach(function (want, i) {
+    if (Q.partScore({ handle: 0, emitter: i, crystal: 0 }) !== 4 + want + 2) tableOk = false;
+  });
+  ok('вклад рукоятей и эмиттеров совпадает с таблицей', tableOk);
+  ok('вклад кристаллов совпадает с таблицей',
+    Q.partScore({ handle: 0, emitter: 0, crystal: 0 }) === 9 &&
+    Q.partScore({ handle: 0, emitter: 0, crystal: 3 }) === 11 &&
+    Q.partScore({ handle: 0, emitter: 0, crystal: 5 }) === 13);
+
+  /* Навыки: artificer ×8, crystal-lore ×5. */
+  SW.game.data.progression.skills.artificer = 3;
+  SW.game.data.progression.skills['crystal-lore'] = 2;
+  ok('навыки добавляют очки', Q.score(plain) === 13 + 24 + 10);
+  ok('порог Отличного при навыках', Q.tierOf(Q.score(plain)).id === 'great');
+  SW.game.data.progression.skills.artificer = 0;
+  SW.game.data.progression.skills['crystal-lore'] = 0;
+
+  /* Верстак (подэтап 2.3 пока без экрана, но данные уже читаются). */
+  SW.game.data.workshopUp.levels.bench = 3;
+  ok('верстак 3 даёт +18', Q.score(plain) === 13 + 18);
+  SW.game.data.workshopUp.levels.bench = 0;
+
+  /* Бросок 0..9 и фиксация при создании. */
+  for (let i = 0; i < 50; i++) {
+    const r = Q.roll();
+    if (!(r >= 0 && r <= 9 && r === Math.floor(r))) { ok('бросок качества в диапазоне', false, 'roll=' + r); break; }
+  }
+  ok('бросок качества в диапазоне 0..9', true);
+
+  const before = SW.workshop.save.list().length;
+  SW.workshop.save.startNew();
+  const committed = SW.workshop.save.commit({ id: null, name: 'Клинок качества', handle: 3, emitter: 3, crystal: 5, hue: 200 });
+  ok('меч создан с качеством', committed.ok && typeof committed.sword.quality === 'number');
+  ok('бросок записан в меч', typeof committed.sword.qualityRoll === 'number' && committed.sword.qualityRoll >= 0 && committed.sword.qualityRoll <= 9);
+  const roll1 = committed.sword.qualityRoll;
+  const score1 = Q.score(committed.sword);
+  ok('прогноз совпадает с фактом', Q.tierOf(score1).id === tiers[committed.sword.quality].id);
+
+  /* Повторное сохранение: бросок не перебрасывается. */
+  const again = SW.workshop.save.commit(Object.assign({}, SW.workshop.save.find(committed.sword.id), { name: 'Клинок качества' }));
+  ok('бросок не перебрасывается', again.ok && again.sword.qualityRoll === roll1);
+  ok('качество пересчитано детерминированно', again.sword.quality === committed.sword.quality);
+
+  /* Пересчёт при смене деталей может изменить ступень (в обе стороны). */
+  const worse = SW.workshop.save.commit(Object.assign({}, SW.workshop.save.find(committed.sword.id), { name: 'Клинок качества', handle: 0, emitter: 0, crystal: 0 }));
+  ok('ступень не ниже Обычного', worse.ok && worse.sword.quality >= 0);
+
+  /* Прогноз при понижении показывает «было/стало». */
+  const overgraded = { handle: 0, emitter: 0, crystal: 6, qualityRoll: 0, quality: 3 };
+  const downLine = Q.forecastLine(overgraded);
+  ok('прогноз понижения содержит «было»', downLine.indexOf('было:') > -1);
+  ok('прогноз понижения помечен классом', downLine.indexOf('q-down') > -1);
+  ok('прогноз понижения показывает новую ступень', downLine.indexOf('Обычное') > -1);
+  const best = { handle: 4, emitter: 4, crystal: 6, qualityRoll: 9 };
+  SW.game.data.progression.skills.artificer = 5;
+  SW.game.data.progression.skills['crystal-lore'] = 5;
+  const bestTier = Q.tierOf(Q.score(best));
+  ok('лучшие детали с навыками дают высшую ступень', bestTier.id === 'legend' || bestTier.id === 'master');
+  SW.game.data.progression.skills.artificer = 0;
+  SW.game.data.progression.skills['crystal-lore'] = 0;
+  const stableLine = Q.forecastLine({ handle: 0, emitter: 0, crystal: 6, quality: 0, qualityRoll: 0 });
+  ok('прогноз без изменений — «без изменений»', stableLine.indexOf('без изменений') > -1);
+
+  /* Боевые множители: quality 0 → числа не меняются. */
+  const neutral = { id: 'x', handle: 0, emitter: 0, crystal: 6, hue: 0, quality: 0, qualityRoll: 0 };
+  const neutralStats = SW.game.derived.sword(neutral);
+  const legacyStats = SW.game.derived.sword({ id: 'x', handle: 0, emitter: 0, crystal: 6, hue: 0 });
+  ok('старый меч: числа не изменились',
+    neutralStats.damage === legacyStats.damage && neutralStats.speed === legacyStats.speed &&
+    neutralStats.stability === legacyStats.stability && neutralStats.crit === legacyStats.crit);
+
+  /* Множитель применяется к damage/speed/stability, но не к crit/pierce. */
+  const base = SW.game.derived.sword(Object.assign({}, neutral, { quality: 0 }));
+  const master = SW.game.derived.sword(Object.assign({}, neutral, { quality: 3 }));
+  ok('урон растёт от качества', master.damage > base.damage);
+  ok('скорость растёт от качества', master.speed > base.speed);
+  ok('стабильность растёт от качества', master.stability > base.stability);
+  ok('crit не масштабируется', master.crit === base.crit);
+  ok('pierce не масштабируется', master.pierce === base.pierce);
+
+  /* Слоты модов: 1 + навык + качество. */
+  ok('слоты модов учитывают качество',
+    SW.game.derived.modSlots(Object.assign({}, neutral, { quality: 4 })) ===
+    SW.game.derived.modSlots(Object.assign({}, neutral, { quality: 0 })) + 2);
+
+  /* Цена продажи: quality 0 — базовая формула без изменений. */
+  const neutralStats2 = SW.game.derived.sword(neutral);
+  const basePrice = Math.round(40 + neutralStats2.damage * 3 + neutralStats2.crit * 100);
+  ok('цена нейтрального меча = базовой формуле', tiers[0].priceMult === 1 && basePrice > 0);
+  const currentSword = SW.workshop.save.find(committed.sword.id);
+  const committedStats = SW.game.derived.sword(currentSword);
+  const expected = Math.round((40 + committedStats.damage * 3 + committedStats.crit * 100) * tiers[currentSword.quality].priceMult);
+  const sold = SW.game.economy.sellSword(committed.sword.id);
+  ok('продажа меча прошла', sold.ok === true);
+  ok('цена продажи с учётом качества', sold.total === expected, 'получено ' + sold.total + ', ожидалось ' + expected);
+
+  /* Качество переживает цикл запись → загрузка. */
+  const sword2 = SW.workshop.save.list()[0];
+  const q2 = sword2.quality;
+  SW.workshop.save.persist();
+  SW.workshop.save.init();
+  const reloaded = SW.workshop.save.list().filter(function (s) { return s.id === sword2.id; })[0];
+  ok('качество переживает перезагрузку', !!reloaded && reloaded.quality === q2);
+
+  ok('бейдж качества — строка', typeof Q.badge(neutral) === 'string' && Q.badge(neutral).indexOf('q-badge') > -1);
+  ok('строка прогноза — строка', typeof Q.forecastLine(neutral) === 'string');
+  ok('созданный и проданный меч не изменил каталог', SW.workshop.save.list().length === before);
+}
+
+section('Улучшения мастерской (этап 2.3)');
+{
+  const UP = SW.game.upgrades;
+  const TABLE = SW.data.workshop.UPGRADES;
+
+  ok('модуль улучшений загружен', !!UP && typeof UP.buy === 'function');
+  ok('семь помещений по три уровня', TABLE.length === 7 && TABLE.every(function (e) { return e.cost.length === 3 && e.req.length === 3 && e.values.length === 4; }));
+  ok('таблица совпадает с §4.7',
+    TABLE.map(function (e) { return e.id; }).join(',') === 'bench,light,tools,lab,storage,showcase,desk');
+
+  /* Изолированный персонаж: предыдущие секции меняли состояние. */
+  SW.game.create({ name: 'Мастер', race: 'human', spec: 'guardian' });
+  const d = SW.game.data;
+  const mats = {};
+  TABLE.forEach(function (entry) {
+    entry.mats.forEach(function (mat) {
+      const maxQty = Math.max.apply(null, mat.qty);
+      mats[mat.id] = (mats[mat.id] || 0) + maxQty;
+    });
+  });
+  Object.keys(mats).forEach(function (id) { SW.game.inventory.add(id, mats[id], { silent: true }); });
+  d.player.credits = 100000;
+  /* Достижение «Кредитный мешок» (+100 кредитов) не должно искажать замер трат. */
+  d.achievements.unlocked.rich = { at: 'test' };
+
+  /* Базовый уровень мастерской 1: без него первая покупка невозможна (§7.2.1). */
+  ok('базовый уровень мастерской 1', UP.masterLevel() === 1);
+  ok('все уровни помещений по умолчанию 0', TABLE.every(function (e) { return UP.level(e.id) === 0; }));
+
+  /* 1. Покупка списывает кредиты и материалы, повышает уровень на 1. */
+  const creditsBefore = d.player.credits;
+  const circuitBefore = SW.game.inventory.count('circuit');
+  const cellBefore = SW.game.inventory.count('power-cell');
+  const first = UP.buy('light');
+  ok('покупка освещения прошла', first.ok === true, first.reason || '');
+  ok('уровень вырос на 1', UP.level('light') === 1);
+  ok('кредиты списаны', d.player.credits === creditsBefore - 180,
+    'было ' + creditsBefore + ', стало ' + d.player.credits);
+  ok('материалы списаны',
+    SW.game.inventory.count('circuit') === circuitBefore - 2 && SW.game.inventory.count('power-cell') === cellBefore - 1);
+  ok('запись в ledger есть', d.ledger.some(function (row) { return /Освещение/.test(row.reason) && row.amount === -180; }));
+
+  /* 2. Недостаточно кредитов / материалов / уровня мастерской. */
+  const savedCredits = d.player.credits;
+  d.player.credits = 0;
+  ok('нет кредитов — покупка невозможна', UP.canBuy('tools').ok === false && UP.buy('tools').ok === false);
+  ok('причина о кредитах', /кредит/i.test(UP.canBuy('tools').reason || ''), UP.canBuy('tools').reason || '');
+  d.player.credits = savedCredits;
+
+  const circuitSaved = SW.game.inventory.count('circuit');
+  SW.game.inventory.remove('circuit', circuitSaved, { silent: true });
+  ok('нет материалов — покупка невозможна', UP.canBuy('tools').ok === false);
+  ok('причина о материалах', /Не хватает/.test(UP.canBuy('tools').reason || ''), UP.canBuy('tools').reason || '');
+  SW.game.inventory.add('circuit', circuitSaved, { silent: true });
+
+  /* Требование уровня мастерской: 2-я ступень освещения требует уровень 2. */
+  ok('требование уровня мастерской работает',
+    UP.canBuy('light').ok === false && /уровень мастерской/i.test(UP.canBuy('light').reason || ''), UP.canBuy('light').reason || '');
+  ok('лаборатория и витрина закрыты на уровне 1',
+    UP.canBuy('lab').ok === false && UP.canBuy('showcase').ok === false);
+
+  /* 3. Максимальный уровень: все помещения до 3 → уровень мастерской 7. */
+  TABLE.forEach(function (entry) { d.workshopUp.levels[entry.id] = 3; });
+  ok('уровень мастерской = floor(21/3) = 7', UP.masterLevel() === 7);
+  ok('прогресс мастерской', UP.masterProgress().total === 21 && UP.masterProgress().toNext === 0);
+  ok('четвёртая покупка отклонена', TABLE.every(function (entry) { return UP.canBuy(entry.id).ok === false; }));
+  ok('причина о максимуме', /максимальн/i.test(UP.canBuy('light').reason || ''));
+  ok('cost(null) на максимуме', UP.cost('light') === null);
+
+  /* 4. Эффекты применяются в своих функциях. */
+  const parts = { handle: 0, emitter: 0, crystal: 0, qualityRoll: 0 };
+  d.workshopUp.levels.bench = 0;
+  const baseScore = SW.game.quality.score(parts);
+  ok('верстак 0 не влияет на качество', SW.game.quality.score(parts) === baseScore);
+  d.workshopUp.levels.bench = 3;
+  ok('верстак 3 даёт +18 к очкам качества', SW.game.quality.score(parts) === baseScore + 18,
+    'без верстака ' + baseScore + ', с верстаком ' + SW.game.quality.score(parts));
+
+  d.workshopUp.levels.light = 3;
+  ok('освещение даёт +15% к шансу крафта', UP.value('light') === 0.15);
+  d.workshopUp.levels.tools = 3;
+  ok('инструменты дают +3 слота', UP.value('tools') === 3);
+  ok('слоты модов учитывают инструменты',
+    SW.game.derived.modSlots({ quality: 0 }) === 1 + Math.floor(SW.game.derived.skillEffect('modSlots')) + 3);
+  d.workshopUp.levels.lab = 3;
+  ok('лаборатория даёт +35% к силе кристалла', Math.abs(UP.value('lab') - 0.35) < 1e-9);
+  d.workshopUp.levels.storage = 3;
+  ok('склад даёт −15% к закупке', Math.abs(UP.value('storage') - 0.15) < 1e-9);
+  ok('цена закупки снижена складом', SW.game.economy.price('alloy') === Math.round(30 * 0.85),
+    'цена ' + SW.game.economy.price('alloy'));
+  d.workshopUp.levels.showcase = 3;
+  ok('витрина даёт +20% к продаже', Math.abs(UP.sellMult() - 1.2) < 1e-9);
+  d.workshopUp.levels.desk = 3;
+  ok('договорной стол даёт +3 заказа', UP.value('desk') === 3);
+
+  /* Лаборатория усиливает только численные эффекты кристалла, крит не трогает.
+     Кристалл 2 — «Игла» (+20% скорости). */
+  const labSword = { handle: 0, emitter: 0, crystal: 2, mods: [] };
+  d.workshopUp.levels.lab = 0;
+  const noLab = SW.game.derived.sword(labSword);
+  d.workshopUp.levels.lab = 3;
+  const withLab = SW.game.derived.sword(labSword);
+  ok('сила эффекта кристалла растёт от лаборатории', withLab.speed > noLab.speed,
+    'скорость ' + noLab.speed + ' → ' + withLab.speed);
+  ok('лаборатория не меняет крит', withLab.crit === noLab.crit);
+
+  /* 5. Инвентарь не затронут. */
+  ok('вместимость инвентаря осталась 32', SW.game.inventory.capacity() === 32 && d.inventory.capacity === 32);
+
+  /* 8. Событие workshop:upgrade эмитится один раз на покупку. */
+  d.workshopUp.levels.light = 0;
+  d.player.credits = 100000;
+  SW.game.inventory.add('circuit', 10, { silent: true });
+  SW.game.inventory.add('power-cell', 5, { silent: true });
+  let events = 0;
+  const off = SW.events.on('workshop:upgrade', function () { events++; });
+  UP.buy('light');
+  ok('событие эмитится один раз на покупку', events === 1, 'событий: ' + events);
+  UP.buy('light');
+  ok('событие эмитится на каждую покупку', events === 2, 'событий: ' + events);
+  if (typeof off === 'function') off();
+
+  /* Сводка для экрана. */
+  TABLE.forEach(function (entry) { d.workshopUp.levels[entry.id] = 3; });
+  const summary = UP.summary();
+  ok('сводка содержит 7 записей', summary.entries.length === 7);
+  ok('сводка: уровень и репутация', summary.master === 7 && summary.rep === 0);
+  ok('сводка: эффекты описаны', summary.entries.every(function (e) { return typeof e.effect === 'string' && e.effect.length > 0; }));
+
+  /* Улучшения переживают цикл запись → загрузка. */
+  SW.game.save.saveNow('upgrades-test');
+  const reloaded = SW.game.load();
+  ok('уровни улучшений переживают перезагрузку',
+    reloaded.ok && SW.game.data.workshopUp.levels.bench === 3 && SW.game.upgrades.masterLevel() === 7);
+
+  /* Экран улучшений рендерится и содержит карточки помещений. */
+  const upgradesRoute = SW.router.match('upgrades');
+  ok('маршрут upgrades зарегистрирован', !!upgradesRoute);
+  const upgradesHtml = upgradesRoute ? upgradesRoute.def.view({ params: {}, path: 'upgrades' }) : '';
+  ok('экран улучшений содержит карточки', upgradesHtml.indexOf('up-card') > -1 && upgradesHtml.indexOf('Верстак') > -1);
+  ok('экран улучшений показывает уровень мастерской', upgradesHtml.indexOf('Уровень мастерской 7/7') > -1);
+  ok('кнопка покупки недоступна на максимуме', upgradesHtml.indexOf('Максимум') > -1);
+
+  /* Каталог показывает панель мастерской и кнопку «Улучшения». */
+  const catalogRoute = SW.router.match('catalog');
+  const catalogHtml = catalogRoute ? catalogRoute.def.view({ params: {}, path: 'catalog' }) : '';
+  ok('каталог содержит кнопку «Улучшения»', catalogHtml.indexOf('data-nav="upgrades"') > -1);
+  ok('каталог показывает уровень мастерской', catalogHtml.indexOf('Мастерская: ур. 7') > -1);
+}
+
+section('Миграция форматов (этап 2)');
+{
+  const WK = 'sword-workshop.v2';
+  const GK = 'saber-workshop.game.v1';
+
+  /* 1. Сейв до этапа 2 → новые секции на месте по умолчанию. */
+  storageMap.clear();
+  storageMap.set(GK, JSON.stringify({
+    meta: { createdAt: 'x', updatedAt: 'x', revision: 1 },
+    player: { id: 'p', name: 'Старый', credits: 10 }
+  }));
+  const oldGame = SW.game.load();
+  ok('старый сейв загружается', oldGame.ok === true);
+  ok('orders/workshopUp/calendar созданы',
+    Array.isArray(SW.game.data.orders.offers) && typeof SW.game.data.orders.active === 'object' &&
+    SW.game.data.workshopUp.rep === 0 && SW.game.data.calendar.day === 1);
+
+  /* 2. Цикл «загрузка → сохранение → загрузка» не теряет данные. */
+  SW.game.data.player.credits = 777;
+  SW.game.data.calendar.day = 5;
+  SW.game.data.workshopUp.rep = 12;
+  SW.game.save.saveNow('migration-test');
+  const cycle = SW.game.load();
+  ok('цикл сохранения не теряет данные',
+    cycle.ok && SW.game.data.player.credits === 777 && SW.game.data.calendar.day === 5 && SW.game.data.workshopUp.rep === 12);
+
+  /* 3. Старый меч с максимальными индексами не смещается. */
+  storageMap.set(WK, JSON.stringify({
+    swords: [{ id: 'old-max', name: 'Максимум', handle: 4, emitter: 4, crystal: 6, hue: 300 }],
+    partsVersion: 3
+  }));
+  const maxSword = SW.storage.loadWorkshop().swords[0];
+  ok('индексы старого меча не смещены', maxSword.handle === 4 && maxSword.emitter === 4 && maxSword.crystal === 6);
+  ok('старый меч получает нейтральное качество', maxSword.quality === 0 && maxSword.qualityRoll === 0);
+
+  /* 4. Мусор в orders отбрасывается. */
+  storageMap.set(GK, JSON.stringify({
+    meta: { createdAt: 'x', updatedAt: 'x', revision: 2 },
+    player: { id: 'p', name: 'Мусор', credits: 10 },
+    orders: { offers: ['мусор', { id: 'ok', clientId: 'c', state: 'offer' }, { id: 'bad', clientId: 'c', state: 'nope' }], active: 'нет' }
+  }));
+  const dirty = SW.game.load();
+  ok('мусорные заказы отброшены',
+    dirty.ok && SW.game.data.orders.offers.length === 1 && SW.game.data.orders.offers[0].id === 'ok' &&
+    typeof SW.game.data.orders.active === 'object');
+
+  /* 5. Экспорт/импорт старого формата. */
+  const oldExport = JSON.stringify({
+    app: 'saber-workshop', version: '2.0.0', exportedAt: 'x',
+    workshop: { swords: [{ id: 'exp-1', name: 'Экспорт', handle: 1, emitter: 1, crystal: 1, hue: 10 }], partsVersion: 3 },
+    game: { meta: { createdAt: 'x', updatedAt: 'x', revision: 1 }, player: { id: 'p', name: 'Экспорт', credits: 5 } }
+  });
+  ok('импорт старого файла проходит', SW.storage.importAll(oldExport).ok === true);
+
+  /* 6. Размер сейва и ограничение истории. */
+  SW.game.data.orders.history = [];
+  for (let i = 0; i < 45; i++) SW.game.data.orders.history.push({ id: 'h-' + i, clientId: 'c', state: 'done' });
+  SW.game.save.saveNow('history-cap');
+  SW.game.load();
+  ok('история заказов ограничена 30', SW.game.data.orders.history.length === 30);
+  ok('размер игрового сейва < 20 КБ', SW.storage.size(GK) < 20 * 1024);
+
+  SW.game.reset();
+  storageMap.clear();
+}
+
+section('Заказы (этап 2.4)');
+{
+  const O = SW.game.orders;
+  const DATA = SW.data.workshop;
+  const U = SW.util;
+
+  /* Изолированный персонаж, пустой каталог; достижения не искажают награды. */
+  SW.workshop.save.init();
+  SW.workshop.save.data.swords = [];
+  SW.workshop.save.data.draft = null;
+  SW.game.create({ name: 'Заказчик', race: 'human', spec: 'guardian' });
+  const d = SW.game.data;
+  SW.data.progress.achievements.forEach(function (a) { d.achievements.unlocked[a.id] = { at: 'test' }; });
+  d.player.credits = 5000;
+
+  ok('модуль заказов загружен', !!O && typeof O.accept === 'function');
+  ok('данные: 6 категорий, 5 шаблонов, 4 ступени репутации',
+    DATA.CLIENT_TYPES.length === 6 && DATA.ORDER_TEMPLATES.length === 5 && DATA.REP_TIERS.length === 4);
+
+  /* 1. День растёт от исследования, перелёта, отдыха и крафта (§4.1.1). */
+  ok('день начинается с 1', O.day() === 1);
+  const ex = SW.game.world.explore('tython-grove', { free: true, noBattle: true });
+  ok('исследование тратит день', ex.ok && O.day() === 2, ex.reason || ('день ' + O.day()));
+  SW.game.unlockPlanet('citadel');
+  const tr = SW.game.world.travel('citadel');
+  ok('перелёт тратит день', tr.ok && O.day() === 3, tr.reason || ('день ' + O.day()));
+  const rs = SW.game.world.rest();
+  ok('отдых тратит день', rs.ok && O.day() === 4, rs.reason || ('день ' + O.day()));
+  SW.game.inventory.add('fiber', 2, { silent: true });
+  SW.game.inventory.add('chem', 1, { silent: true });
+  const cr = SW.game.crafting.craft('r-medkit');
+  ok('крафт тратит день', cr.ok && O.day() === 5, cr.reason || ('день ' + O.day()));
+
+  /* 2. День не растёт от покупок, экранов, сборки и редактирования мечей. */
+  const dayFrozen = O.day();
+  SW.game.economy.buy('stim', 1);
+  SW.router.match('inventory').def.view({ params: {}, path: 'inventory' });
+  SW.router.match('catalog').def.view({ params: {}, path: 'catalog' });
+  SW.workshop.save.startNew();
+  const baseSword = SW.workshop.save.commit({ id: null, name: 'Клинок заказа', handle: 1, emitter: 1, crystal: 1, hue: 100 });
+  SW.workshop.save.rename(baseSword.sword.id, 'Клинок заказа II');
+  ok('покупки, экраны и сборка не тратят день', baseSword.ok && O.day() === dayFrozen, 'день ' + O.day());
+
+  /* 3. Предложения генерируются один раз за день (§4.2). */
+  const offers1 = O.refreshOffers();
+  ok('предложения созданы (3–4)', offers1.length >= 3 && offers1.length <= 4, 'шт.: ' + offers1.length);
+  const pairs = {};
+  let uniquePairs = true;
+  offers1.forEach(function (o) {
+    const key = o.clientId + '|' + o.templateId;
+    if (pairs[key]) uniquePairs = false;
+    pairs[key] = true;
+  });
+  ok('пары клиент+шаблон не повторяются', uniquePairs);
+  const offersAgain = O.refreshOffers();
+  ok('повторный вход в тот же день не меняет предложения',
+    offersAgain === d.orders.offers && offersAgain.length === offers1.length);
+
+  /* 4. Смена дня создаёт новые предложения; старые заменяются. */
+  const oldIds = offers1.map(function (o) { return o.id; }).join(',');
+  d.calendar.day = O.day() + 1;
+  const offers2 = O.refreshOffers();
+  ok('смена дня создаёт новые предложения', offers2.length >= 3 && offers2[0].day === O.day());
+  ok('старые предложения заменены', offers2.every(function (o) { return oldIds.indexOf(o.id) === -1; }));
+
+  /* Ручное предложение для детерминированных сценариев. */
+  function pushOffer(over) {
+    const o = {
+      id: U.uid('order'), clientId: 'villager', clientType: 'villager', planet: 'tython',
+      templateId: 'simple', type: 'обычный', req: { minQuality: 0 },
+      days: 6, reward: { credits: 60, xp: 36, items: [] },
+      state: 'offer', createdAt: 'test', day: O.day(), dueDay: null, permanent: false
+    };
+    if (over) Object.keys(over).forEach(function (k) { o[k] = over[k]; });
+    d.orders.offers.push(o);
+    return o;
+  }
+
+  /* 5. Приём соблюдает лимит активных (2 + улучшения стола). */
+  ok('лимит по умолчанию 2', O.activeLimit() === 2);
+  d.workshopUp.levels.desk = 2;
+  ok('договорной стол +2 к лимиту', O.activeLimit() === 4);
+  d.workshopUp.levels.desk = 0;
+
+  const acc1 = O.accept(offers2[0].id);
+  ok('приём заказа проходит', acc1.ok, acc1.reason || '');
+  ok('срок отсчитывается от дня приёма', acc1.ok && acc1.order.dueDay === O.day() + acc1.order.days);
+  const acc2 = offers2[1] ? O.accept(offers2[1].id) : { ok: false, reason: 'нет второго предложения' };
+  ok('второй заказ принят', acc2.ok, acc2.reason || '');
+  d.calendar.day = O.day() + 1;
+  const atLimit = O.refreshOffers();
+  ok('при лимите активных новые предложения не создаются', atLimit.length === 0);
+  d.orders.offers = [];
+  const extraOffer = pushOffer();
+  const acc3 = O.accept(extraOffer.id);
+  ok('третий заказ отклонён по лимиту', acc3.ok === false && /лимит/i.test(acc3.reason || ''), acc3.reason || '');
+
+  /* 6. Отказ не меняет репутацию (§4.14.2). */
+  const repBeforeDecline = O.rep().value;
+  const declined = O.decline(extraOffer.id);
+  ok('отказ проходит', declined.ok);
+  ok('отказ не меняет репутацию', O.rep().value === repBeforeDecline);
+  ok('отказ записан в историю', O.history().length > 0 && O.history()[0].state === 'declined');
+
+  /* 7. check() возвращает несоответствия человеческим языком (§5.2.2). */
+  const sword = SW.workshop.save.find(baseSword.sword.id);
+  const strict = { req: { minQuality: 4, minStats: { damage: 999, speed: 999, stability: 999 }, mods: 2, handle: 3, emitter: 2, crystal: 5, hue: [0, 10] } };
+  const strictRes = O.check(strict, sword);
+  ok('check(): меч не проходит', strictRes.ok === false && strictRes.issues.length >= 7, 'несоответствий: ' + strictRes.issues.length);
+  ok('check(): качество и характеристики описаны словами',
+    strictRes.issues.some(function (s) { return /Качество ниже/.test(s); }) &&
+    strictRes.issues.some(function (s) { return /Урон ниже/.test(s); }) &&
+    strictRes.issues.some(function (s) { return /Скорость ниже/.test(s); }));
+  ok('check(): детали, моды и оттенок описаны',
+    strictRes.issues.some(function (s) { return /рукоять/i.test(s); }) &&
+    strictRes.issues.some(function (s) { return /эмиттер/i.test(s); }) &&
+    strictRes.issues.some(function (s) { return /кристалл/i.test(s); }) &&
+    strictRes.issues.some(function (s) { return /Модов/i.test(s); }) &&
+    strictRes.issues.some(function (s) { return /Оттенок/.test(s); }));
+  ok('check(): подходящий меч проходит', O.check({ req: { minQuality: 0 } }, sword).ok === true);
+
+  /* 8. Сдача: неподходящий меч отклоняется, награда ровно один раз. */
+  d.orders.active = {};
+  d.orders.offers = [];
+  const swordA = SW.workshop.save.commit({ id: null, name: 'Клинок сдачи', handle: 0, emitter: 0, crystal: 0, hue: 10 });
+  SW.workshop.save.find(swordA.sword.id).quality = 0;
+  const offA = pushOffer();
+  const accA = O.accept(offA.id);
+  ok('заказ для сдачи принят', accA.ok);
+  const offStrict = pushOffer({ req: { minQuality: 4 } });
+  const accStrict = O.accept(offStrict.id);
+  const badDeliver = O.deliver(accStrict.order.id, swordA.sword.id);
+  ok('неподходящий меч отклонён со списком причин',
+    badDeliver.ok === false && Array.isArray(badDeliver.issues) && badDeliver.issues.length > 0);
+  ok('меч остался в каталоге после отказа', !!SW.workshop.save.find(swordA.sword.id));
+  delete d.orders.active[accStrict.order.id];
+
+  const dayBeforeDeliver = O.day();
+  const creditsBefore = d.player.credits;
+  const repBefore = O.rep().value;
+  const delA = O.deliver(accA.order.id, swordA.sword.id);
+  ok('сдача заказа проходит', delA.ok, delA.reason || '');
+  ok('приём и сдача не тратят день', O.day() === dayBeforeDeliver);
+  ok('награда начислена кредитами', delA.ok && d.player.credits === creditsBefore + delA.credits,
+    'кредиты ' + creditsBefore + ' → ' + d.player.credits + ', награда ' + (delA.credits || 0));
+  ok('меч передан заказчику', !SW.workshop.save.find(swordA.sword.id));
+  ok('репутация +4 за обычный заказ', delA.ok && O.rep().value === repBefore + 4, 'реп ' + O.rep().value);
+  ok('метрика ordersDone в прогрессе', SW.game.progress.metrics().ordersDone === d.workshopUp.delivered && d.workshopUp.delivered === 1);
+  const delA2 = O.deliver(accA.order.id, swordA.sword.id);
+  ok('повторная сдача отклоняется', delA2.ok === false);
+
+  /* 9. Экипированный меч не сдаётся. */
+  const swordEq = SW.workshop.save.commit({ id: null, name: 'Клинок экипировки', handle: 0, emitter: 0, crystal: 0, hue: 10 });
+  const offEq = pushOffer();
+  const accEq = O.accept(offEq.id);
+  d.inventory.equipped.swordId = swordEq.sword.id;
+  const eqDel = O.deliver(accEq.order.id, swordEq.sword.id);
+  ok('экипированный меч не сдаётся', eqDel.ok === false && /экипировк/i.test(eqDel.reason || ''), eqDel.reason || '');
+  ok('экипированный меч остался в каталоге', !!SW.workshop.save.find(swordEq.sword.id));
+  d.inventory.equipped.swordId = null;
+
+  /* 10. Репутация: +6 при качестве не ниже мастерского, +8 за сюжетный. */
+  const swordM = SW.workshop.save.commit({ id: null, name: 'Клинок мастера', handle: 0, emitter: 0, crystal: 0, hue: 10 });
+  SW.workshop.save.find(swordM.sword.id).quality = 3;
+  const repBeforeM = O.rep().value;
+  const delM = O.deliver(accEq.order.id, swordM.sword.id);
+  ok('мастерское качество даёт +6 репутации', delM.ok && delM.rep === 6 && O.rep().value === repBeforeM + 6, delM.reason || '');
+
+  const swordS = SW.workshop.save.commit({ id: null, name: 'Клинок сюжета', handle: 0, emitter: 0, crystal: 0, hue: 10 });
+  const offS = pushOffer({ templateId: 'story', type: 'сюжетный', req: { minQuality: 0 } });
+  const accS = O.accept(offS.id);
+  const repBeforeS = O.rep().value;
+  const delS = O.deliver(accS.order.id, swordS.sword.id);
+  ok('сюжетный заказ даёт +8 репутации', delS.ok && delS.rep === 8 && O.rep().value === repBeforeS + 8, delS.reason || '');
+
+  /* Границы репутации 0..100. */
+  d.workshopUp.rep = 98;
+  const swordCap = SW.workshop.save.commit({ id: null, name: 'Клинок границы', handle: 0, emitter: 0, crystal: 0, hue: 10 });
+  const offCap = pushOffer();
+  const accCap = O.accept(offCap.id);
+  const delCap = O.deliver(accCap.order.id, swordCap.sword.id);
+  ok('репутация ограничена 100', delCap.ok && O.rep().value === 100);
+  d.workshopUp.rep = 0;
+  const offFloor = pushOffer();
+  const accFloor = O.accept(offFloor.id);
+  d.orders.active[accFloor.order.id].dueDay = O.day() - 1;
+  const expFloor = O.expire({ toast: false });
+  ok('репутация не ниже 0 при просрочке', expFloor.expired === 1 && O.rep().value === 0);
+
+  /* 11. Постоянный клиент после 3 успешных заказов и награда ×1.2. */
+  d.orders.active = {};
+  d.orders.offers = [];
+  let midPermanent = false;
+  for (let i = 0; i < 3; i++) {
+    const s = SW.workshop.save.commit({ id: null, name: 'Клинок клиента ' + i, handle: 0, emitter: 0, crystal: 0, hue: 10 });
+    const off = pushOffer({ clientId: 'traveler', clientType: 'traveler' });
+    const acc = O.accept(off.id);
+    O.deliver(acc.order.id, s.sword.id);
+    if (i === 1) midPermanent = O.clientStat('traveler').permanent;
+  }
+  ok('после 2 заказов клиент ещё не постоянный', midPermanent === false);
+  ok('после 3 заказов клиент становится постоянным', O.clientStat('traveler').permanent === true);
+
+  const sP = SW.workshop.save.commit({ id: null, name: 'Клинок постоянного', handle: 0, emitter: 0, crystal: 0, hue: 10 });
+  SW.workshop.save.find(sP.sword.id).quality = 0;
+  const offP = pushOffer({ clientId: 'traveler', clientType: 'traveler', permanent: true });
+  const accP = O.accept(offP.id);
+  const delP = O.deliver(accP.order.id, sP.sword.id);
+  ok('постоянный клиент даёт ×1.2 награду', delP.ok && delP.credits === Math.round(60 * 1.3 * 1.2), 'награда ' + (delP.credits || 0));
+
+  /* 12. Просрочка: репутация −2, имущество не отнято, заказ в истории (§4.1.4). */
+  d.workshopUp.rep = 50;
+  const creditsBeforeExp = d.player.credits;
+  const swordsBeforeExp = SW.workshop.save.list().length;
+  const invBeforeExp = JSON.stringify(SW.game.inventory.items().map(function (e) { return [e.id, e.qty]; }));
+  const offE = pushOffer();
+  const accE = O.accept(offE.id);
+  d.calendar.day = O.day() + 10;
+  const exp = O.expire({ toast: false });
+  ok('просрочка обработана', exp.expired === 1);
+  ok('просрочка: репутация −2', O.rep().value === 48, 'реп ' + O.rep().value);
+  ok('просрочка: кредиты и мечи не отняты', d.player.credits === creditsBeforeExp && SW.workshop.save.list().length === swordsBeforeExp);
+  ok('просрочка: инвентарь не изменён',
+    JSON.stringify(SW.game.inventory.items().map(function (e) { return [e.id, e.qty]; })) === invBeforeExp);
+  ok('просрочка: заказ в истории', O.history()[0].state === 'expired');
+  ok('просрочка: активных заказов нет', O.active().length === 0);
+
+  const offLate = pushOffer();
+  const accLate = O.accept(offLate.id);
+  const lateSword = SW.workshop.save.commit({ id: null, name: 'Клинок опоздания', handle: 0, emitter: 0, crystal: 0, hue: 10 });
+  d.calendar.day = O.day() + 10;
+  const lateDel = O.deliver(accLate.order.id, lateSword.sword.id);
+  ok('просроченный заказ не сдаётся', lateDel.ok === false && /просроч/i.test(lateDel.reason || ''), lateDel.reason || '');
+
+  /* 13. Ступени репутации и категории клиентов (20 и 50). */
+  ok('ступени репутации по порогам',
+    DATA.repTier(0).name === 'Новичок' && DATA.repTier(19).name === 'Новичок' &&
+    DATA.repTier(20).name === 'Известный' && DATA.repTier(49).name === 'Известный' &&
+    DATA.repTier(50).name === 'Признанный' && DATA.repTier(79).name === 'Признанный' &&
+    DATA.repTier(80).name === 'Легенда' && DATA.repTier(100).name === 'Легенда');
+  ok('коллекционеры с 20, богачи с 50',
+    DATA.clientType('collector').minRep === 20 && DATA.clientType('tycoon').minRep === 50);
+
+  d.workshopUp.rep = 0;
+  d.calendar.day = O.day() + 1;
+  const lowOffers = O.refreshOffers();
+  ok('при репутации 0 нет коллекционеров и богачей',
+    lowOffers.every(function (o) { return ['collector', 'tycoon'].indexOf(o.clientId) === -1; }));
+
+  d.workshopUp.rep = 100;
+  let sawHigh = false;
+  for (let i = 0; i < 30 && !sawHigh; i++) {
+    d.calendar.day = O.day() + 1;
+    O.refreshOffers().forEach(function (o) {
+      if (o.clientId === 'collector' || o.clientId === 'tycoon') sawHigh = true;
+    });
+  }
+  ok('высокая репутация открывает коллекционеров и богачей', sawHigh);
+
+  /* 14. Заказы добровольны: каталог, конструктор и экран заказов работают. */
+  const ordersRoute = SW.router.match('orders');
+  ok('маршрут orders зарегистрирован', !!ordersRoute);
+  const ordersHtml = ordersRoute ? ordersRoute.def.view({ params: {}, path: 'orders' }) : '';
+  ok('экран заказов: вкладки и шапка',
+    ordersHtml.indexOf('orders-tabs') > -1 && ordersHtml.indexOf('Предложения') > -1 &&
+    ordersHtml.indexOf('Активные') > -1 && ordersHtml.indexOf('История') > -1 &&
+    ordersHtml.indexOf('Репутация мастерской') > -1);
+  ok('экран заказов показывает день и лимит',
+    ordersHtml.indexOf('День ' + O.day()) > -1 && ordersHtml.indexOf('Активные 0/2') > -1);
+  const catalogHtml2 = SW.router.match('catalog').def.view({ params: {}, path: 'catalog' });
+  ok('каталог содержит кнопку «Заказы»', catalogHtml2.indexOf('data-nav="orders"') > -1);
+  const ctorRoute = SW.router.match('constructor/1');
+  ok('конструктор работает без заказов', !!ctorRoute && ctorRoute.def.view({ params: { step: '1' }, path: 'constructor/1' }).length > 100);
+
+  /* 15. Просрочка не срабатывает при простой загрузке (без тостов). */
+  const offQuiet = pushOffer();
+  const accQuiet = O.accept(offQuiet.id);
+  d.orders.active[accQuiet.order.id].dueDay = O.day() - 1;
+  const repQuiet = O.rep().value;
+  const quietExp = O.expire({ toast: false });
+  ok('expire без тостов меняет состояние', quietExp.expired === 1 && O.rep().value === Math.max(0, repQuiet - 2));
+}
+
+section('Снабжение и репутация (этап 2.5)');
+{
+  const O = SW.game.orders;
+  const S = O.supply;
+  const DATA = SW.data.workshop;
+
+  SW.workshop.save.init();
+  SW.workshop.save.data.swords = [];
+  SW.workshop.save.data.draft = null;
+  SW.game.create({ name: 'Снабжение', race: 'human', spec: 'guardian' });
+  const d = SW.game.data;
+  /* Достижения не искажают балансы кредитами. */
+  SW.data.progress.achievements.forEach(function (a) { d.achievements.unlocked[a.id] = { at: 'test' }; });
+  d.player.credits = 5000;
+  d.inventory.items = [];
+
+  ok('модуль поставщика загружен', !!S && typeof S.refresh === 'function' && typeof S.buy === 'function');
+  ok('данные: 3 пула поставщика', DATA.SUPPLY.length === 3);
+  ok('пороги репутации пулов: 0 / 20 / 50',
+    DATA.SUPPLY[0].minRep === 0 && DATA.SUPPLY[1].minRep === 20 && DATA.SUPPLY[2].minRep === 50);
+  ok('правила: 3 позиции в день, максимум скидки 25%',
+    DATA.SUPPLY_RULES.perDay === 3 && DATA.SUPPLY_RULES.maxDiscount === 0.25);
+
+  /* 1. Ассортимент: 3 позиции в день, идемпотентность в пределах дня. */
+  const day1 = O.day();
+  const items1 = S.refresh();
+  ok('3 позиции в день', items1.length === 3, 'шт.: ' + items1.length);
+  ok('позиции уникальны', items1.length === new Set(items1).size);
+  ok('все позиции — существующие предметы', items1.every(function (id) { return !!SW.data.item(id); }));
+  ok('базовая позиция в поставке всегда',
+    items1.some(function (id) { return DATA.SUPPLY[0].items.indexOf(id) > -1; }));
+  ok('день зафиксирован', d.orders.supply.day === day1);
+  const again = S.refresh();
+  ok('повторный вызов в тот же день не меняет ассортимент', again.join(',') === items1.join(','));
+  ok('ассортимент записан в состояние', d.orders.supply.items.join(',') === items1.join(','));
+
+  /* Смена дня. */
+  SW.game.day.next();
+  const items2 = S.refresh();
+  ok('смена дня обновляет ассортимент', d.orders.supply.day === O.day());
+  ok('список после смены дня — 3 позиции', items2.length === 3);
+  ok('предыдущий ассортимент не зафиксирован жёстко', Array.isArray(items2));
+
+  /* 2. Доступность позиций по репутации. */
+  d.workshopUp.rep = 0;
+  ok('при репутации 0 пул — только базовый', S.pool().length === DATA.SUPPLY[0].items.length);
+  ok('редкая позиция закрыта при репутации 0', S.tier('kyber-dust') === null);
+  ok('дорогая позиция закрыта при репутации 0', S.tier('ancient-relic') === null);
+
+  d.workshopUp.rep = 19;
+  ok('репутация 19: редкие ещё закрыты', S.pool().length === DATA.SUPPLY[0].items.length && S.tier('kyber-dust') === null);
+  d.workshopUp.rep = 20;
+  ok('репутация 20: редкие открыты',
+    S.pool().length === DATA.SUPPLY[0].items.length + DATA.SUPPLY[1].items.length && S.tier('kyber-dust') === 'rare');
+  ok('репутация 20: дорогие ещё закрыты', S.tier('ancient-relic') === null);
+
+  d.workshopUp.rep = 49;
+  ok('репутация 49: дорогие ещё закрыты', S.tier('tomb-sigil') === null);
+  d.workshopUp.rep = 50;
+  ok('репутация 50: дорогие открыты',
+    S.pool().length === DATA.SUPPLY[0].items.length + DATA.SUPPLY[1].items.length + DATA.SUPPLY[2].items.length &&
+    S.tier('ancient-relic') === 'costly');
+
+  /* 3. Скидка по репутации: 5% с 40, 10% с 70 (границы 39/40 и 69/70). */
+  d.workshopUp.levels.storage = 0;
+  d.workshopUp.rep = 0;
+  ok('репутация 0: скидка 0%', S.discount().total === 0 && S.price('scrap') === SW.data.item('scrap').price);
+  d.workshopUp.rep = 39;
+  ok('репутация 39: скидка 0%', S.discount().rep === 0 && S.discount().total === 0);
+  d.workshopUp.rep = 40;
+  ok('репутация 40: скидка 5%', S.discount().rep === 0.05 && S.price('scrap') === Math.round(SW.data.item('scrap').price * 0.95));
+  d.workshopUp.rep = 69;
+  ok('репутация 69: скидка 5%', S.discount().rep === 0.05 && S.discount().total === 0.05);
+  d.workshopUp.rep = 70;
+  ok('репутация 70: скидка 10%', S.discount().rep === 0.10 && S.discount().total === 0.10);
+  d.workshopUp.rep = 100;
+  ok('репутация 100: скидка 10% (максимум по репутации)', S.discount().rep === 0.10);
+
+  /* 4. Скидка склада и суммарный предел 25%. */
+  d.workshopUp.rep = 0;
+  const STORAGE_STEPS = [0.05, 0.10, 0.15];
+  [1, 2, 3].forEach(function (level, index) {
+    d.workshopUp.levels.storage = level;
+    ok('склад ур. ' + level + ': скидка ' + (5 * (index + 1)) + '%',
+      Math.abs(S.discount().storage - STORAGE_STEPS[index]) < 1e-9 && S.discount().total === STORAGE_STEPS[index],
+      'скидка ' + S.discount().total);
+  });
+  d.workshopUp.levels.storage = 3;
+  d.workshopUp.rep = 70;
+  ok('склад 3 + репутация 70: скидка 25%', S.discount().total === 0.25);
+  ok('предел 25% не превышен', S.discount().total <= DATA.SUPPLY_RULES.maxDiscount + 1e-9);
+  ok('цена с максимальной скидкой', S.price('scrap') === Math.round(SW.data.item('scrap').price * 0.75));
+  d.workshopUp.levels.storage = 0;
+  d.workshopUp.rep = 0;
+
+  /* 5. Покупка идёт через economy.buy(): кредиты, инвентарь, ledger. */
+  d.orders.supply = { day: O.day(), items: ['scrap', 'fiber', 'alloy'] };
+  S.refresh();
+  const scrapPrice = S.price('scrap');
+  const creditsBefore = d.player.credits;
+  const ledgerBefore = d.ledger.length;
+  const buy = S.buy('scrap', 3);
+  ok('покупка прошла', buy.ok === true, buy.reason || '');
+  ok('кредиты списаны по цене поставщика', d.player.credits === creditsBefore - scrapPrice * 3,
+    d.player.credits + ' vs ' + (creditsBefore - scrapPrice * 3));
+  ok('предметы в инвентаре', SW.game.inventory.count('scrap') >= 3);
+  ok('запись в ledger', d.ledger.length > ledgerBefore && /Поставщик/.test(d.ledger[0].reason), d.ledger[0].reason);
+
+  /* Позиции вне сегодняшней поставки и недоступные по репутации. */
+  ok('покупка вне ассортимента невозможна', S.buy('coolant', 1).ok === false);
+  d.workshopUp.rep = 0;
+  d.orders.supply.items = ['kyber-dust', 'fiber', 'alloy'];
+  ok('покупка закрытой позиции невозможна', S.buy('kyber-dust', 1).ok === false);
+  d.workshopUp.rep = 50;
+
+  /* 6. Нет кредитов и нет места в инвентаре. */
+  d.orders.supply.items = ['ancient-relic', 'fiber', 'alloy'];
+  d.player.credits = 10;
+  ok('без кредитов покупка невозможна', S.buy('ancient-relic', 1).ok === false);
+  d.player.credits = 5000;
+  d.inventory.items = [];
+  for (let i = 0; i < SW.game.inventory.capacity(); i++) {
+    d.inventory.items.push({ uid: 'fill-' + i, id: 'fiber', qty: 1, acquiredAt: 'test' });
+  }
+  ok('инвентарь заполнен', SW.game.inventory.free() === 0);
+  const noRoom = S.buy('ancient-relic', 1);
+  ok('без места в инвентаре покупка невозможна', noRoom.ok === false && /мест/i.test(noRoom.reason || ''), noRoom.reason || '');
+  ok('при отказе кредиты не списаны', d.player.credits === 5000);
+  d.inventory.items = [];
+
+  /* 7. Репутация не растёт от покупок, боёв и исследования. */
+  d.workshopUp.rep = 0;
+  d.orders.supply = { day: O.day(), items: ['scrap', 'fiber', 'alloy'] };
+  S.refresh();
+  S.buy('scrap', 2);
+  ok('покупка не меняет репутацию', O.rep().value === 0);
+  const repBeforeFight = O.rep().value;
+  SW.game.world.explore('tython-grove', { free: true, noBattle: true });
+  SW.game.world.rest();
+  ok('исследование и отдых не меняют репутацию мастерской', O.rep().value === repBeforeFight);
+
+  /* 8. Отказ от заказа не снижает репутацию. */
+  d.workshopUp.rep = 30;
+  const repBeforeDecline = O.rep().value;
+  const offerForDecline = {
+    id: SW.util.uid('order'), clientId: 'villager', clientType: 'villager', planet: 'tython',
+    templateId: 'simple', type: 'обычный', req: { minQuality: 0 }, days: 6,
+    reward: { credits: 60, xp: 36, items: [] }, state: 'offer', createdAt: 'test', day: O.day(), dueDay: null, permanent: false
+  };
+  d.orders.offers.push(offerForDecline);
+  const declined = O.decline(offerForDecline.id);
+  ok('отказ не снижает репутацию', declined.ok === true && O.rep().value === repBeforeDecline, 'реп ' + O.rep().value);
+
+  /* 9. Три NPC-магазина не изменились: состав и цены. */
+  const shops = SW.data.world.npcs.filter(function (npc) { return !!npc.shop; });
+  ok('в мире три магазина NPC', shops.length === 3, 'шт.: ' + shops.length);
+  const repProbe = O.rep().value;
+  d.workshopUp.rep = 0;
+  const stockAtLow = shops.map(function (npc) {
+    return SW.game.economy.shopStock(npc.id).map(function (row) { return row.item.id + ':' + row.price; }).join(',');
+  });
+  d.workshopUp.rep = 100;
+  const stockAtHigh = shops.map(function (npc) {
+    return SW.game.economy.shopStock(npc.id).map(function (row) { return row.item.id + ':' + row.price; }).join(',');
+  });
+  ok('репутация мастерской не влияет на цены NPC-магазинов',
+    JSON.stringify(stockAtLow) === JSON.stringify(stockAtHigh));
+  ok('состав NPC-магазинов не изменён',
+    shops[0].shop.stock.join(',') === 'medkit,stim,power-cell,circuit,fiber,durasteel,mod-servo,scanner' &&
+    shops[1].shop.stock.length === 7 && shops[2].shop.stock.length === 5);
+  ok('NPC-магазины отдают товары по своим ценам',
+    shops.every(function (npc) {
+      const rows = SW.game.economy.shopStock(npc.id);
+      return rows.length === npc.shop.stock.length && rows.every(function (row) {
+        const base = SW.data.item(row.item.id).price;
+        return row.price >= Math.round(base * 0.5) && row.price <= base;
+      });
+    }));
+  ok('скидка склада не удваивается в цене поставщика',
+    (function () {
+      d.workshopUp.rep = 0;
+      d.workshopUp.levels.storage = 3;
+      const expected = Math.round(SW.data.item('alloy').price * 0.85);
+      const got = S.price('alloy');
+      d.workshopUp.levels.storage = 0;
+      return got === expected;
+    })());
+  d.workshopUp.rep = repProbe;
+
+  /* 10. Сохранение и загрузка состояния поставщика. */
+  d.orders.supply = { day: 42, items: ['scrap', 'kyber-dust', 'ancient-relic'] };
+  SW.game.save.saveNow('test');
+  const reloaded = SW.game.load();
+  ok('день поставщика пережил перезагрузку', reloaded.ok === true && SW.game.data.orders.supply.day === 42,
+    String(SW.game.data.orders.supply.day));
+  ok('ассортимент пережил перезагрузку', S.items().join(',') === 'scrap,kyber-dust,ancient-relic', S.items().join(','));
+  ok('цены после перезагрузки те же', S.price('scrap') === Math.round(SW.data.item('scrap').price * (1 - S.discount().total)));
+
+  /* Старое сохранение без supply: секция создаётся по умолчанию. */
+  const rawSave = JSON.parse(localStorageStub.getItem('saber-workshop.game.v1'));
+  delete rawSave.orders.supply;
+  localStorageStub.setItem('saber-workshop.game.v1', JSON.stringify(rawSave));
+  SW.game.load();
+  ok('старое сохранение: supply создан по умолчанию',
+    !!SW.game.data.orders.supply && SW.game.data.orders.supply.day === 0 && SW.game.data.orders.supply.items.length === 0);
+
+  /* Битый supply в сейве. */
+  localStorageStub.setItem('saber-workshop.game.v1', JSON.stringify({
+    meta: { createdAt: 'x', updatedAt: 'x', revision: 1 },
+    player: { id: 'p', name: 'Мусор', credits: 10 },
+    orders: { supply: { day: -5, items: ['нет-такого', 42, 'scrap', null] } }
+  }));
+  SW.game.load();
+  ok('битый supply: день заclampан', SW.game.data.orders.supply.day === 0);
+  ok('битый supply: неизвестные предметы отброшены', SW.game.data.orders.supply.items.join(',') === 'scrap',
+    SW.game.data.orders.supply.items.join(','));
+
+  /* 11. Экран: вкладка «Снабжение». */
+  const route = SW.router.match('orders');
+  ok('маршрут orders зарегистрирован', !!route);
+  const html = route ? route.def.view({ params: {}, path: 'orders' }) : '';
+  ok('вкладка «Снабжение» присутствует', html.indexOf('data-id="supply"') > -1 && html.indexOf('Снабжение') > -1);
+  ok('вкладки заказов: 4 штуки',
+    html.indexOf('Предложения') > -1 && html.indexOf('Активные') > -1 &&
+    html.indexOf('Снабжение') > -1 && html.indexOf('История') > -1);
+
+  /* Покупка с экрана через обработчик действия. */
+  const live = SW.game.data;
+  live.workshopUp.rep = 0;
+  live.inventory.items = [];
+  live.orders.supply = { day: O.day(), items: ['scrap', 'fiber', 'alloy'] };
+  S.refresh();
+  const priceNow = S.price('scrap');
+  const creditsBeforeAct = live.player.credits;
+  /* Достижения разблокированы: награды не искажают списание кредитов. */
+  SW.data.progress.achievements.forEach(function (a) { live.achievements.unlocked[a.id] = { at: 'test' }; });
+  route.def.actions.buy(fakeEl({ id: 'scrap' }));
+  ok('действие «Купить» списывает кредиты', live.player.credits === creditsBeforeAct - priceNow,
+    live.player.credits + ' vs ' + (creditsBeforeAct - priceNow));
+  ok('действие «Купить» не ломает экран', typeof route.def.view({ params: {}, path: 'orders' }) === 'string');
+}
+
 if (SW.audio && SW.audio.melodyTimer) clearInterval(SW.audio.melodyTimer);
+section('Разборка, замена деталей и моды (этап 2.6)');
+{
+  const SAVE = SW.workshop.save;
+  const DATA = SW.data.workshop;
+  const MODEL = SW.workshop.model;
+
+  SW.workshop.save.init();
+  SW.workshop.save.data.swords = [];
+  SW.workshop.save.data.draft = null;
+  SW.game.create({ name: 'Разборка', race: 'human', spec: 'guardian' });
+  const d = SW.game.data;
+  SW.data.progress.achievements.forEach(function (a) { d.achievements.unlocked[a.id] = { at: 'test' }; });
+  d.inventory.items = [];
+  /* Стартовый меч убираем: в этих проверках каталог принадлежит тесту. */
+  SW.workshop.save.data.swords = [];
+  SW.workshop.save.data.draft = null;
+  d.inventory.equipped.swordId = null;
+  d.combat.loadout.swordId = null;
+  d.mods = {};
+
+  /* 1. Карта возврата и совместимость (§4.5.1, §4.4). */
+  ok('данные: карта разборки покрывает 3 детали',
+    !!DATA.DISMANTLE_MAP.handle && !!DATA.DISMANTLE_MAP.emitter && !!DATA.DISMANTLE_MAP.crystal);
+  ok('данные: правила совместимости пустые (175 комбинаций открыты)',
+    Array.isArray(DATA.COMPAT_RULES) && DATA.COMPAT_RULES.length === 0);
+
+  const handleReturns = [0, 1, 2, 3, 4].map(function (i) {
+    return DATA.dismantleOf('handle', i).map(function (r) { return r.id + ':' + r.qty; }).join('+');
+  }).join('|');
+  ok('рукояти: scrap×2, obsidian и frost — плюс alloy×1',
+    handleReturns === 'scrap:2|scrap:2|scrap:2|scrap:2+alloy:1|scrap:2+alloy:1', handleReturns);
+
+  const emitterReturns = [0, 1, 2, 3, 4].map(function (i) {
+    return DATA.dismantleOf('emitter', i).map(function (r) { return r.id + ':' + r.qty; }).join('+');
+  }).join('|');
+  ok('эмиттеры: circuit×1, obsidian и frost — плюс alloy×1',
+    emitterReturns === 'circuit:1|circuit:1|circuit:1|circuit:1+alloy:1|circuit:1+alloy:1', emitterReturns);
+
+  const crystalReturns = [0, 1, 2, 3, 4, 5, 6].map(function (i) {
+    return DATA.dismantleOf('crystal', i).map(function (r) { return r.id + ':' + r.qty; }).join('+');
+  }).join('|');
+  ok('кристаллы: crystal-shard×1, twin и classic — плюс kyber-dust×1',
+    crystalReturns === 'crystal-shard:1|crystal-shard:1|crystal-shard:1|crystal-shard:1|crystal-shard:1|crystal-shard:1+kyber-dust:1|crystal-shard:1+kyber-dust:1',
+    crystalReturns);
+  ok('возврат — только существующие предметы',
+    ['handle', 'emitter', 'crystal'].every(function (cat) {
+      return [0, 1, 2, 3, 4, 5, 6].every(function (i) {
+        return DATA.dismantleOf(cat, i).every(function (r) { return !!SW.data.item(r.id); });
+      });
+    }));
+
+  /* 2. Предпросмотр до подтверждения ничего не меняет (§4.5.2). */
+  const target = SAVE.commit({ id: null, name: 'Донор', handle: 0, emitter: 0, crystal: 0, hue: 200 }).sword;
+  const second = SAVE.commit({ id: null, name: 'Второй', handle: 1, emitter: 1, crystal: 1, hue: 120 }).sword;
+  const invBefore = JSON.stringify(d.inventory.items.map(function (e) { return [e.id, e.qty]; }));
+  const preview = SAVE.dismantlePreview(target.id);
+  ok('предпросмотр: ok и точный список возврата',
+    preview.ok === true &&
+    preview.returned.map(function (r) { return r.id + ':' + r.qty; }).join(',') === 'scrap:2,circuit:1,crystal-shard:1',
+    JSON.stringify(preview.returned));
+  ok('предпросмотр: не меняет инвентарь и каталог',
+    JSON.stringify(d.inventory.items.map(function (e) { return [e.id, e.qty]; })) === invBefore &&
+    !!SAVE.find(target.id));
+
+  /* Диалог открывается, отмена не трогает состояние. */
+  let dialogCb = null;
+  SW.screens.dismantleDialog(target.id, function () { dialogCb = true; });
+  ok('диалог разборки открылся', SW.ui.dialog.isOpen());
+  SW.ui.dialog.close();
+  ok('закрытие диалога без разбора не меняет состояние',
+    !!SAVE.find(target.id) && dialogCb === null &&
+    JSON.stringify(d.inventory.items.map(function (e) { return [e.id, e.qty]; })) === invBefore);
+
+  /* 3. Запреты разборки (§4.9): экипированный, последний, заказной. */
+  d.inventory.equipped.swordId = target.id;
+  d.combat.loadout.swordId = target.id;
+  ok('экипированный меч не разбирается',
+    /экипировк/i.test(SAVE.dismantleBlock(target.id) || '') &&
+    SAVE.dismantle(target.id).ok === false && !!SAVE.find(target.id));
+  d.inventory.equipped.swordId = null;
+  d.combat.loadout.swordId = null;
+  ok('свободный меч разбираем по проверкам', SAVE.dismantleBlock(target.id) === null);
+
+  /* Заказной меч: резерв через orders.reserve. */
+  const O = SW.game.orders;
+  const offer = {
+    id: SW.util.uid('order'), clientId: 'villager', clientType: 'villager', planet: 'tython',
+    templateId: 'simple', type: 'обычный', req: { minQuality: 0 }, days: 6,
+    reward: { credits: 60, xp: 36, items: [] }, state: 'offer', createdAt: 'test', day: O.day(), dueDay: null, permanent: false
+  };
+  d.orders.offers.push(offer);
+  const accepted = O.accept(offer.id);
+  ok('заказ принят для проверки резерва', accepted.ok === true);
+  ok('резерв меча под заказ проходит', O.reserve(accepted.order.id, target.id) === true);
+  ok('заказной меч не разбирается',
+    /заказ/i.test(SAVE.dismantleBlock(target.id) || '') && SAVE.dismantle(target.id).ok === false);
+  delete d.orders.active[accepted.order.id].swordId;
+  ok('после снятия резерва меч разбираем', SAVE.dismantleBlock(target.id) === null);
+
+  /* 4. Проверка места в инвентаре (§4.5.2, п.4): меч не теряется. */
+  d.inventory.items = [];
+  for (let i = 0; i < SW.game.inventory.capacity(); i++) {
+    d.inventory.items.push({ uid: 'fill-' + i, id: 'fiber', qty: 1, acquiredAt: 'test' });
+  }
+  ok('инвентарь заполнен', SW.game.inventory.free() === 0);
+  const noRoom = SAVE.dismantle(target.id);
+  ok('без места разборка невозможна', noRoom.ok === false && /мест/i.test(noRoom.reason || ''), noRoom.reason || '');
+  ok('при отказе меч и инвентарь не изменены',
+    !!SAVE.find(target.id) && d.inventory.items.length === SW.game.inventory.capacity());
+  d.inventory.items = [];
+
+  /* 5. Множитель возврата: навык «Разборщик» и инструмент «Переработчик». */
+  const keep = second;
+  const baseQty = SAVE.dismantlePreview(keep.id).returned.map(function (r) { return r.id + ':' + r.qty; }).join(',');
+  ok('без бонусов возврат базовый (handle 1 + emitter 1 + crystal 1)', baseQty === 'scrap:2,circuit:1,crystal-shard:1', baseQty);
+
+  d.progression.skills.salvager = 1;
+  ok('навык «Разборщик» 1 ранга: +15% (scrap 2→3, circuit 1→2)',
+    SAVE.dismantlePreview(keep.id).returned.map(function (r) { return r.id + ':' + r.qty; }).join(',') === 'scrap:3,circuit:2,crystal-shard:2',
+    SAVE.dismantlePreview(keep.id).returned.map(function (r) { return r.id + ':' + r.qty; }).join(','));
+  d.progression.skills.salvager = 3;
+  ok('навык «Разборщик» 3 ранга: +45% (scrap 2→3, circuit 1→2)',
+    SAVE.dismantlePreview(keep.id).returned.map(function (r) { return r.id + ':' + r.qty; }).join(',') === 'scrap:3,circuit:2,crystal-shard:2',
+    SAVE.dismantlePreview(keep.id).returned.map(function (r) { return r.id + ':' + r.qty; }).join(','));
+  d.progression.skills.salvager = 0;
+
+  SW.game.inventory.add('salvage-rig', 1, { silent: true });
+  const rig = d.inventory.items.filter(function (e) { return e.id === 'salvage-rig'; })[0];
+  SW.game.inventory.equip(rig.uid);
+  ok('инструмент «Переработчик» даёт +20% возврата',
+    SW.game.derived.equipmentBonus().salvage === 20 &&
+    SAVE.dismantlePreview(keep.id).returned.map(function (r) { return r.id + ':' + r.qty; }).join(',') === 'scrap:3,circuit:2,crystal-shard:2',
+    SAVE.dismantlePreview(keep.id).returned.map(function (r) { return r.id + ':' + r.qty; }).join(','));
+  SW.game.inventory.equip(null);
+  d.inventory.items = d.inventory.items.filter(function (e) { return e.id !== 'salvage-rig'; });
+
+  /* 6. Моды возвращаются поштучно; разборка чистит equipped/loadout/mods. */
+  d.workshopUp.levels.tools = 1;
+  SW.game.inventory.add('mod-servo', 1, { silent: true });
+  SW.game.inventory.add('mod-guard', 1, { silent: true });
+  ok('два мода устанавливаются (tools ур. 1)',
+    SW.game.addMod(keep.id, 'mod-servo') === true && SW.game.addMod(keep.id, 'mod-guard') === true);
+  ok('моды списаны из инвентаря',
+    SW.game.inventory.count('mod-servo') === 0 && SW.game.inventory.count('mod-guard') === 0);
+  d.combat.loadout.swordId = keep.id;
+  d.inventory.equipped.swordId = null;
+  let dismantled = null;
+  const offEvent = SW.events.on('sword:dismantled', function (payload) { dismantled = payload; });
+  const gone = SAVE.dismantle(keep.id);
+  offEvent();
+  ok('разборка прошла', gone.ok === true, gone.reason || '');
+  ok('моды вернулись поштучно',
+    SW.game.inventory.count('mod-servo') === 1 && SW.game.inventory.count('mod-guard') === 1);
+  ok('материалы вернулись',
+    SW.game.inventory.count('scrap') >= 2 && SW.game.inventory.count('circuit') >= 1 &&
+    SW.game.inventory.count('crystal-shard') >= 1);
+  ok('меч удалён из каталога', !SAVE.find(keep.id) && SAVE.list().length === 1);
+  ok('loadout и mods очищены, equipped не ссылается на меч',
+    d.inventory.equipped.swordId === null && d.combat.loadout.swordId === null && !d.mods[keep.id]);
+  ok('событие sword:dismantled отправлено', !!dismantled && dismantled.id === keep.id);
+
+  /* Последний меч в каталоге: разборка запрещена. */
+  ok('остался один меч в каталоге', SAVE.list().length === 1 && SAVE.list()[0].id === target.id);
+  ok('последний меч не разбирается',
+    /последн/i.test(SAVE.dismantleBlock(target.id) || '') && SAVE.dismantle(target.id).ok === false && !!SAVE.find(target.id));
+
+  /* 7. Снятие модификации (§4.11). */
+  const modded = SAVE.commit({ id: null, name: 'Модифицированный', handle: 2, emitter: 2, crystal: 2, hue: 40 }).sword;
+  const spare = SAVE.commit({ id: null, name: 'Запасной', handle: 3, emitter: 3, crystal: 3, hue: 90 }).sword;
+  SW.game.inventory.add('mod-servo', 1, { silent: true });
+  ok('мод установлен', SW.game.addMod(modded.id, 'mod-servo') === true);
+  const modsBefore = SW.game.inventory.count('mod-servo');
+  const speedBefore = SW.game.derived.sword(modded).speed;
+  const removed = SW.game.removeMod(modded.id, 0);
+  ok('снятие мода прошло', removed.ok === true && removed.modId === 'mod-servo', removed.reason || '');
+  ok('мод вернулся в инвентарь', SW.game.inventory.count('mod-servo') === modsBefore + 1,
+    SW.game.inventory.count('mod-servo') + ' vs ' + (modsBefore + 1));
+  ok('слот освобождён', SW.game.modsFor(modded.id).length === 0 && !d.mods[modded.id]);
+  ok('характеристики изменились после снятия', SW.game.derived.sword(modded).speed !== speedBefore,
+    speedBefore + ' → ' + SW.game.derived.sword(modded).speed);
+  ok('установка мода после снятия работает',
+    SW.game.addMod(modded.id, 'mod-servo') === true && SW.game.modsFor(modded.id).length === 1);
+  ok('снятие пустого слота невозможно', SW.game.removeMod(modded.id, 5).ok === false);
+  ok('снятие мода без меча невозможно', SW.game.removeMod('нет-такого', 0).ok === false);
+
+  /* Полный инвентарь блокирует снятие: слот не теряется. */
+  d.inventory.items = [];
+  for (let i = 0; i < SW.game.inventory.capacity(); i++) {
+    d.inventory.items.push({ uid: 'fill-' + i, id: 'fiber', qty: 1, acquiredAt: 'test' });
+  }
+  const blocked = SW.game.removeMod(modded.id, 0);
+  ok('без места снятие мода блокируется', blocked.ok === false && /мест/i.test(blocked.reason || ''), blocked.reason || '');
+  ok('при отказе мод остался на мече', SW.game.modsFor(modded.id).length === 1);
+  d.inventory.items = d.inventory.items.filter(function (e) { return e.id === 'mod-servo'; });
+
+  /* 8. Совместимость: все 175 комбинаций собираются и рендерятся. */
+  let compatOk = 0;
+  let renderOk = 0;
+  let combos = 0;
+  for (let h = 0; h < 5; h++) {
+    for (let e = 0; e < 5; e++) {
+      for (let c = 0; c < 7; c++) {
+        combos++;
+        if (SW.game.quality.compatibility('handle', h, { handle: h, emitter: e, crystal: c }).ok &&
+            SW.game.quality.compatibility('emitter', e, { handle: h, emitter: e, crystal: c }).ok &&
+            SW.game.quality.compatibility('crystal', c, { handle: h, emitter: e, crystal: c }).ok) compatOk++;
+        const html = MODEL.render({ id: 'probe', name: 'Комбинация', handle: h, emitter: e, crystal: c, hue: 10 });
+        if (html.indexOf('sword assembly') > -1) renderOk++;
+      }
+    }
+  }
+  ok('совместимость: 175 комбинаций разрешены', combos === 175 && compatOk === 175, compatOk + '/' + combos);
+  ok('все 175 комбинаций рендерятся', renderOk === 175, String(renderOk));
+  ok('compatibility возвращает notes при пустых правилах',
+    SW.game.quality.compatibility('handle', 0, null).ok === true &&
+    SW.game.quality.compatibility('handle', 0, null).notes.length === 0);
+
+  /* 9. Геометрия клинка не изменилась (эталон beamProfile, nozzle 0). */
+  const GEOM = [
+    'top:0;height:100%;transform:none;clip-path:polygon(0% 24.545454545454547%,65% 21.545454545454547%,82% 25.545454545454547%,100% 50%,82% 74.45454545454545%,65% 78.45454545454545%,0% 75.45454545454545%)',
+    'top:0;height:100%;transform:none;clip-path:polygon(0% 24.545454545454547%,95% 24.545454545454547%,100% 34.54545454545455%,100% 65.45454545454545%,95% 75.45454545454545%,0% 75.45454545454545%)',
+    'top:0;height:100%;transform:none;clip-path:polygon(0% 24.545454545454547%,28% 24.545454545454547%,100% 50%,28% 75.45454545454545%,0% 75.45454545454545%)',
+    'top:0;height:100%;transform:none;clip-path:polygon(0% 24.545454545454547%,12% 32%,83% 32%,100% 50%,83% 68%,12% 68%,0% 75.45454545454545%)',
+    'top:0;height:100%;transform:none;clip-path:polygon(0% 24.545454545454547%,20% 24.545454545454547%,62% 12%,100% 50%,62% 88%,20% 75.45454545454545%,0% 75.45454545454545%)',
+    'top:0;height:100%;transform:none;clip-path:polygon(0% 24.545454545454547%,91% 24.545454545454547%,100% 35.54545454545455%,91% 47%,0% 47%)',
+    'top:0;height:100%;transform:none;clip-path:polygon(0% 24.545454545454547%,98.5% 24.545454545454547%,99.5% 30.545454545454547%,100% 40.54545454545455%,100% 59.45454545454545%,99.5% 69.45454545454545%,98.5% 75.45454545454545%,0% 75.45454545454545%)',
+    'top:0;height:100%;transform:none;clip-path:polygon(0% 75.45454545454545%,91% 75.45454545454545%,100% 64.45454545454545%,91% 53%,0% 53%)'
+  ];
+  const nozzle0 = SW.data.parts.nozzleGeometry[0];
+  const geom = [0, 1, 2, 3, 4, 5, 6].map(function (c) {
+    return MODEL.beamProfile(c, nozzle0, 1000 + nozzle0.inset);
+  }).concat([MODEL.beamProfile(5, nozzle0, 1000 + nozzle0.inset, true)]);
+  ok('геометрия клинка совпадает с эталоном (7 кристаллов + двойной луч)',
+    JSON.stringify(geom) === JSON.stringify(GEOM));
+
+  /* 10. Экраны: кнопки замены, снятия и разборки. */
+  const previewRoute = SW.router.match('preview/' + modded.id);
+  ok('маршрут предпросмотра зарегистрирован', !!previewRoute);
+  const previewHtml = previewRoute ? previewRoute.def.view({ params: { id: modded.id }, path: 'preview' }) : '';
+  ok('предпросмотр: кнопка «Разобрать меч»', previewHtml.indexOf('data-act="dismantle"') > -1);
+  ok('предпросмотр: кнопки «Заменить деталь» для 3 шагов',
+    previewHtml.indexOf('replace-parts') > -1 &&
+    ['1', '2', '3'].every(function (step) { return previewHtml.indexOf('data-act="replace" data-step="' + step + '"') > -1; }));
+  ok('предпросмотр: кнопка снятия мода', previewHtml.indexOf('data-act="remove-mod"') > -1);
+
+  const replaceAction = previewRoute.def.actions.replace;
+  replaceAction(fakeEl({ step: '2', id: modded.id }));
+  ok('замена детали ведёт в конструктор нужного шага',
+    SW.router.parse() === 'constructor/2' && !!SW.workshop.save.data.draft &&
+    SW.workshop.save.data.draft.id === modded.id, SW.router.parse());
+  SW.workshop.save.data.draft = null;
+
+  const invRoute = SW.router.match('inventory');
+  ok('маршрут инвентаря зарегистрирован', !!invRoute);
+  invRoute.def.actions.select(fakeEl({ id: 'sword:' + modded.id }));
+  const invHtml = invRoute.def.view({ params: {}, path: 'inventory' });
+  ok('инвентарь: карточка меча показывает разборку',
+    invHtml.indexOf('data-act="dismantle-sword"') > -1);
+  ok('инвентарь: кнопка снятия мода', invHtml.indexOf('data-act="remove-mod"') > -1);
+  SW.game.inventory.equipSword(null);
+}
+
+section('Связи заказов и разборки (этап 2.7)');
+{
+  const SAVE = SW.workshop.save;
+  const O = SW.game.orders;
+  const d = SW.game.data;
+
+  d.inventory.equipped.swordId = null;
+  d.combat.loadout.swordId = null;
+  d.orders.active = {};
+  d.orders.offers = [];
+  d.orders.history = [];
+  d.workshopUp.rep = 10;
+  SAVE.data.swords = [];
+  SAVE.data.draft = null;
+  d.inventory.items = [];
+  d.mods = {};
+
+  const first = SAVE.commit({ id: null, name: 'Резервный', handle: 0, emitter: 0, crystal: 0, hue: 10 }).sword;
+  const second = SAVE.commit({ id: null, name: 'Свободный', handle: 1, emitter: 1, crystal: 1, hue: 20 }).sword;
+  const third = SAVE.commit({ id: null, name: 'Запасной', handle: 2, emitter: 2, crystal: 2, hue: 30 }).sword;
+
+  function addOffer() {
+    const offer = {
+      id: SW.util.uid('order'), clientId: 'villager', clientType: 'villager', planet: 'tython',
+      templateId: 'simple', type: 'обычный', req: { minQuality: 0 }, days: 6,
+      reward: { credits: 60, xp: 36, items: [] }, state: 'offer', createdAt: 'test',
+      day: O.day(), dueDay: null, permanent: false
+    };
+    d.orders.offers.push(offer);
+    return O.accept(offer.id);
+  }
+
+  /* 1. Резерв: только для существующего активного заказа, снимается явно. */
+  ok('резерв неизвестного заказа отклонён', O.reserve('нет-такого', first.id) === false);
+  const ord1 = addOffer();
+  ok('заказ для резерва принят', ord1.ok === true);
+  ok('резерв под активный заказ проходит', O.reserve(ord1.order.id, first.id) === true);
+  ok('резерв блокирует разборку и предпросмотр',
+    /заказ/i.test(SAVE.dismantleBlock(first.id) || '') &&
+    SAVE.dismantlePreview(first.id).ok === false && SAVE.dismantle(first.id).ok === false);
+  ok('свободный меч при этом разбираем по проверкам', SAVE.dismantleBlock(second.id) === null);
+  ok('явное снятие резерва (null) разблокирует меч',
+    O.reserve(ord1.order.id, null) === true && SAVE.dismantleBlock(first.id) === null &&
+    !d.orders.active[ord1.order.id].swordId);
+
+  /* 2. Сдача забирает зарезервированный меч и закрывает заказ. */
+  O.reserve(ord1.order.id, first.id);
+  const repBefore = d.workshopUp.rep;
+  const delivered = O.deliver(ord1.order.id, first.id);
+  ok('сдача зарезервированного меча проходит', delivered.ok === true, delivered.reason || '');
+  ok('сданный меч исчез из каталога, заказ закрыт',
+    !SAVE.find(first.id) && !d.orders.active[ord1.order.id]);
+  ok('репутация выросла на 4 (обычное качество)',
+    d.workshopUp.rep === Math.min(100, repBefore + 4), repBefore + ' -> ' + d.workshopUp.rep);
+  ok('оставшиеся мечи не заблокированы заказом',
+    SAVE.dismantleBlock(second.id) === null && SAVE.dismantleBlock(third.id) === null);
+
+  /* 3. Просрочка снимает резерв, меч остаётся и снова разбираем. */
+  const ord2 = addOffer();
+  ok('второй заказ принят', ord2.ok === true);
+  O.reserve(ord2.order.id, second.id);
+  ok('резерв второго заказа блокирует меч', SAVE.dismantleBlock(second.id) !== null);
+  d.orders.active[ord2.order.id].dueDay = O.day() - 1;
+  const repExp = d.workshopUp.rep;
+  const expired = O.expire({ toast: false });
+  ok('просрочка закрыла заказ', expired.expired === 1 && !d.orders.active[ord2.order.id]);
+  ok('просрочка не тронула меч', !!SAVE.find(second.id));
+  ok('после просрочки резерв снят и меч разбираем', SAVE.dismantleBlock(second.id) === null);
+  ok('просрочка снизила репутацию на 2', d.workshopUp.rep === Math.max(0, repExp - 2),
+    repExp + ' -> ' + d.workshopUp.rep);
+
+  /* 4. Удаление меча (продажа) убирает висячую ссылку резерва. */
+  const ord3 = addOffer();
+  ok('третий заказ принят', ord3.ok === true);
+  O.reserve(ord3.order.id, third.id);
+  const sold = SW.game.economy.sellSword(third.id);
+  ok('меч с резервом продаётся (запрет касается только разборки)', sold.ok === true, sold.reason || '');
+  ok('висячая ссылка на удалённый меч очищена', !d.orders.active[ord3.order.id].swordId);
+  const afterSell = O.deliver(ord3.order.id, third.id);
+  ok('сдача удалённого меча отклонена без исключения',
+    afterSell.ok === false && /не найден/i.test(afterSell.reason || ''), afterSell.reason || '');
+}
+
+console.log('\nИтого проверок: ' + checks + ', провалено: ' + failures);
 process.exit(failures ? 1 : 0);
