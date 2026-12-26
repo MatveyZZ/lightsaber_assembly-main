@@ -4,11 +4,14 @@
   const SW = window.SW;
 
   const audio = SW.audio = {
-    settings: { music: 70, sound: 70, lastMusic: 70, lastSound: 70 },
+    settings: { music: 70, sound: 70, ambient: 70, lastMusic: 70, lastSound: 70, lastAmbient: 70 },
     onChange: null,
     ctx: null,
     musicGain: null,
     soundGain: null,
+    ambientGain: null,
+    /* Этап 9: музыкальные темы экранов (меню, мастерская, планета, бой). */
+    currentTheme: 'menu',
     /* hum() is the control function; humOsc/humGain hold the running nodes. */
     humOsc: null,
     humGain: null,
@@ -18,8 +21,40 @@
     melodyBeat: 0
   };
 
+  /* Темы фоновой музыки: одна сетка битов, разные мелодии и темп.
+     Переключение темы происходит на следующей доле — переход плавный. */
+  const THEMES = {
+    menu: {
+      tune: [76, null, 79, 83, 81, null, 79, 76, 74, null, 76, 79, 78, null, 74, null, 72, null, 76, 79, 83, null, 81, 79, 74, null, 78, 81, 79, 78, 76, null],
+      chords: [[48, 55, 60, 64], [45, 52, 57, 60], [41, 48, 53, 57], [43, 50, 55, 59]],
+      bpm: 72
+    },
+    workshop: {
+      tune: [69, null, 72, 76, 74, 72, null, 69, 67, null, 69, 72, 71, null, 67, null, 64, null, 67, 71, 74, null, 72, 71, 67, null, 71, 74, 72, 71, 69, null],
+      chords: [[45, 52, 57, 60], [43, 50, 55, 59], [40, 47, 52, 55], [41, 48, 53, 57]],
+      bpm: 84
+    },
+    planet: {
+      tune: [74, null, null, 71, 69, null, 71, null, 74, null, null, 76, 74, null, null, null, 69, null, 71, null, 74, null, 71, null, 67, null, null, 69, 71, null, null, null],
+      chords: [[42, 49, 54, 57], [40, 47, 52, 55], [38, 45, 50, 53], [43, 50, 55, 59]],
+      bpm: 60
+    },
+    battle: {
+      tune: [64, 64, null, 67, 64, null, 71, 69, 67, null, 64, 62, 64, null, 67, null, 69, 69, null, 72, 69, null, 76, 74, 72, null, 69, 67, 69, null, 64, null],
+      chords: [[40, 47, 52, 55], [40, 47, 52, 56], [38, 45, 50, 53], [39, 46, 51, 54]],
+      bpm: 108
+    }
+  };
+
+  audio.THEMES = THEMES;
+
+  /* Переключение темы музыки; неизвестные имена игнорируются. */
+  audio.theme = function (name) {
+    if (THEMES[name]) audio.currentTheme = name;
+  };
+
   audio.load = function (settings) {
-    audio.settings = Object.assign({ music: 70, sound: 70, lastMusic: 70, lastSound: 70 }, settings || {});
+    audio.settings = Object.assign({ music: 70, sound: 70, ambient: 70, lastMusic: 70, lastSound: 70, lastAmbient: 70 }, settings || {});
   };
 
   audio.init = function () {
@@ -34,6 +69,9 @@
       audio.ctx = new Ctx();
       audio.musicGain = audio.ctx.createGain();
       audio.musicGain.connect(audio.ctx.destination);
+      /* Отдельная шина атмосферы: громкость фоновой музыки отдельно от прочей музыки. */
+      audio.ambientGain = audio.ctx.createGain();
+      audio.ambientGain.connect(audio.musicGain);
       audio.soundGain = audio.ctx.createGain();
       audio.soundGain.connect(audio.ctx.destination);
       startMelody();
@@ -53,7 +91,7 @@
     gain.gain.linearRampToValueAtTime(level, time + 0.045);
     gain.gain.exponentialRampToValueAtTime(0.0001, time + length);
     osc.connect(gain);
-    gain.connect(audio.musicGain);
+    gain.connect(audio.ambientGain || audio.musicGain);
     osc.start(time);
     osc.stop(time + length + 0.05);
     osc.onended = function () {
@@ -62,17 +100,17 @@
   }
 
   function startMelody() {
-    const tune = [76, null, 79, 83, 81, null, 79, 76, 74, null, 76, 79, 78, null, 74, null, 72, null, 76, 79, 83, null, 81, 79, 74, null, 78, 81, 79, 78, 76, null];
-    const chords = [[48, 55, 60, 64], [45, 52, 57, 60], [41, 48, 53, 57], [43, 50, 55, 59]];
     audio.nextBeat = audio.ctx.currentTime + 0.1;
     function schedule() {
       if (!audio.ctx) return;
+      /* Тема читается на каждой доле: переключение меню→бой плавное, без щелчков. */
+      const theme = THEMES[audio.currentTheme] || THEMES.menu;
       while (audio.nextBeat < audio.ctx.currentTime + 0.25) {
         const i = audio.melodyBeat % 32;
-        const chord = chords[Math.floor(i / 8)];
-        if (tune[i] !== null) note(tune[i], audio.nextBeat, 1.8, 0.18);
+        const chord = theme.chords[Math.floor(i / 8)];
+        if (theme.tune[i] !== null) note(theme.tune[i], audio.nextBeat, 1.8, 0.18);
         if (i % 2 === 0) note(chord[(i / 2) % 4], audio.nextBeat, 2.4, 0.12);
-        audio.nextBeat += 60 / 72 / 2;
+        audio.nextBeat += 60 / theme.bpm / 2;
         audio.melodyBeat++;
       }
     }
@@ -86,6 +124,9 @@
     const now = audio.ctx.currentTime;
     audio.musicGain.gain.setValueAtTime(audio.settings.music / 100 * 0.2, now);
     audio.soundGain.gain.setValueAtTime(audio.settings.sound / 100 * 0.2, now);
+    if (audio.ambientGain) {
+      audio.ambientGain.gain.setValueAtTime((audio.settings.ambient == null ? 70 : audio.settings.ambient) / 100, now);
+    }
   };
 
   audio.click = function () {
@@ -263,10 +304,14 @@
   };
 
   audio.setVolume = function (key, value) {
-    if (key !== 'music' && key !== 'sound') return audio.settings[key];
+    if (key !== 'music' && key !== 'sound' && key !== 'ambient') return audio.settings[key];
     const v = Math.round(Math.max(0, Math.min(100, Number(value) || 0)));
     audio.settings[key] = v;
-    if (v > 0) audio.settings[key === 'music' ? 'lastMusic' : 'lastSound'] = v;
+    if (v > 0) {
+      if (key === 'music') audio.settings.lastMusic = v;
+      else if (key === 'sound') audio.settings.lastSound = v;
+      else audio.settings.lastAmbient = v;
+    }
     audio.apply();
     if (typeof audio.onChange === 'function') audio.onChange(audio.settings);
     return v;
@@ -274,7 +319,8 @@
 
   audio.toggleMute = function (key) {
     const current = audio.settings[key];
-    const last = audio.settings[key === 'music' ? 'lastMusic' : 'lastSound'] || 70;
+    const lastKey = key === 'music' ? 'lastMusic' : key === 'sound' ? 'lastSound' : 'lastAmbient';
+    const last = audio.settings[lastKey] || 70;
     return audio.setVolume(key, current ? 0 : last);
   };
 

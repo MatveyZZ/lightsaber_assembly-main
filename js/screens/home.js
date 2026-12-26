@@ -37,11 +37,16 @@
         { nav: 'planet/' + d.galaxy.current, icon: 'planet', title: 'Продолжить', text: planet ? planet.name + ' · ' + planet.type : 'В пути', cls: 'wide' },
         { nav: 'profile', icon: 'user', title: 'Персонаж', text: 'Ур. ' + p.level + ' · ' + U.esc(d.player.name) },
         { nav: 'galaxy', icon: 'galaxy', title: 'Галактика', text: d.galaxy.unlocked.length + ' маршрутов открыто' },
+        { nav: 'ship', icon: 'compass', title: 'Корабль', text: 'Системы: ' + SW.game.ship.summary().map(function (r) { return r.level; }).join('/') },
+        { nav: 'crew', icon: 'talk', title: 'Экипаж', text: d.story.companion ? 'Спутник: ' + ((SW.data.story.companion(d.story.companion) || {}).name || '') : 'Без спутника' },
         { nav: 'inventory', icon: 'bag', title: 'Инвентарь', text: SW.game.inventory.used() + '/' + SW.game.inventory.capacity() + ' занято' },
         { nav: 'catalog', icon: 'sword', title: 'Мастерская', text: SW.workshop.save.list().length + ' мечей в каталоге' },
         { nav: 'craft', icon: 'hammer', title: 'Крафт', text: SW.game.crafting.known().length + ' рецептов изучено' },
         { nav: 'skills', icon: 'star', title: 'Навыки', text: p.skillPoints + ' очков доступно' },
         { nav: 'quests', icon: 'scroll', title: 'Задания', text: active.length + ' активных' },
+        { nav: 'codex', icon: 'eye', title: 'Кодекс', text: Object.keys(d.codex.records).length + ' записей' },
+        { nav: 'activities', icon: 'grid', title: 'Активности', text: 'Мини-игры · выживание · испытания' },
+        { nav: 'guide', icon: 'flame', title: 'Советы', text: 'Новых: ' + SW.game.guide.unseenCount() },
         { nav: 'achievements', icon: 'trophy', title: 'Достижения', text: Object.keys(d.achievements.unlocked).length + ' открыто' },
         { nav: 'collections', icon: 'grid', title: 'Коллекции', text: 'Мечи, детали, враги' }
       ];

@@ -189,18 +189,22 @@
 
   /* ---------- Game shell (HUD + dock) ---------- */
 
+  /* Навигация сгруппирована по игровым разделам. group — подпись группы,
+     primary — пункт, который остаётся в доке на узких экранах; остальные
+     уходят в меню «Ещё». Порядок пунктов и маршруты не менялись. */
   const NAV = [
-    { id: 'home', icon: 'home', label: 'Хаб', nav: 'home' },
-    { id: 'galaxy', icon: 'galaxy', label: 'Галактика', nav: 'galaxy' },
-    { id: 'planet', icon: 'planet', label: 'Планета', nav: 'planet' },
-    { id: 'inventory', icon: 'bag', label: 'Инвентарь', nav: 'inventory' },
-    { id: 'workshop', icon: 'sword', label: 'Мастерская', nav: 'catalog' },
-    { id: 'craft', icon: 'hammer', label: 'Крафт', nav: 'craft' },
-    { id: 'skills', icon: 'star', label: 'Навыки', nav: 'skills' },
-    { id: 'quests', icon: 'scroll', label: 'Задания', nav: 'quests' },
-    { id: 'achievements', icon: 'trophy', label: 'Достижения', nav: 'achievements' },
-    { id: 'collections', icon: 'grid', label: 'Коллекции', nav: 'collections' },
-    { id: 'settings', icon: 'gear', label: 'Настройки', nav: 'settings' }
+    { id: 'home', icon: 'home', label: 'Хаб', short: 'Хаб', nav: 'home', group: 'Игра', primary: true },
+    { id: 'galaxy', icon: 'galaxy', label: 'Галактика', short: 'Карта', nav: 'galaxy', group: 'Игра', primary: true },
+    { id: 'planet', icon: 'planet', label: 'Планета', short: 'Планета', nav: 'planet', group: 'Игра' },
+    { id: 'workshop', icon: 'sword', label: 'Мастерская', short: 'Мастер', nav: 'catalog', group: 'Мастерская', primary: true },
+    { id: 'craft', icon: 'hammer', label: 'Крафт', short: 'Крафт', nav: 'craft', group: 'Мастерская' },
+    { id: 'inventory', icon: 'bag', label: 'Инвентарь', short: 'Сумка', nav: 'inventory', group: 'Мастерская', primary: true },
+    { id: 'profile', icon: 'user', label: 'Персонаж', short: 'Герой', nav: 'profile', group: 'Персонаж' },
+    { id: 'skills', icon: 'star', label: 'Навыки', short: 'Навыки', nav: 'skills', group: 'Персонаж', primary: true },
+    { id: 'quests', icon: 'scroll', label: 'Задания', short: 'Задачи', nav: 'quests', group: 'Персонаж', primary: true },
+    { id: 'achievements', icon: 'trophy', label: 'Достижения', short: 'Награды', nav: 'achievements', group: 'Прогресс' },
+    { id: 'collections', icon: 'grid', label: 'Коллекции', short: 'Архив', nav: 'collections', group: 'Прогресс' },
+    { id: 'settings', icon: 'gear', label: 'Настройки', short: 'Опции', nav: 'settings', group: 'Система' }
   ];
 
   function isActive(item, path) {
@@ -211,6 +215,29 @@
       return path.indexOf('planet') === 0 || path === 'battle';
     }
     return path === item.nav || path.indexOf(item.nav + '/') === 0;
+  }
+
+  /* Причина блокировки пункта. Блокировка ровно та же, что и у экрана:
+     без персонажа раздел показывает «locked-panel», хаб и настройки
+     доступны всегда. Крафт не блокируется: базовый верстак работает,
+     а продвинутые рецепты ограничивает баннер на экране. */
+  function lockInfo(item, game) {
+    if (game) return '';
+    if (item.id === 'home' || item.id === 'settings') return '';
+    return 'Сначала создайте персонажа';
+  }
+
+  function dockButton(item, nav, locked, hint, active) {
+    const cls = 'dock-btn' + (active ? ' active' : '') + (locked ? ' locked' : '') + (item.primary ? ' primary' : '');
+    /* Заблокированный пункт остаётся кликабельным: нажатие объясняет причину,
+       поэтому aria-disabled не ставим — кнопка не «недоступная», а информативная. */
+    const attrs = locked
+      ? 'data-nav="' + nav + '" data-locked="' + U.esc(hint) + '" title="' + U.esc(hint) + '"' +
+        ' aria-label="' + U.esc(item.label) + ' — ' + U.esc(hint) + '"'
+      : 'data-nav="' + nav + '"' + (active ? ' aria-current="page"' : '');
+    return '<button class="' + cls + '" type="button" ' + attrs + '>' +
+      UI.icon(locked ? 'lock' : item.icon) +
+      '<span class="dock-label"><span class="dl-full">' + item.label + '</span><span class="dl-short">' + (item.short || item.label) + '</span></span></button>';
   }
 
   UI.shell = {
@@ -232,44 +259,113 @@
         const p = SW.game.derived.player();
         const planet = SW.data.world.planet(game.galaxy.current);
         hud.innerHTML =
-          '<button class="hud-avatar" data-nav="profile" aria-label="Профиль">' +
+          '<button class="hud-avatar" type="button" data-nav="profile" aria-label="Профиль: ' + U.esc(game.player.name) + '">' +
           '<img src="' + UI.portrait(game.player) + '" alt="">' +
           '<span class="hud-level">' + p.level + '</span></button>' +
           '<div class="hud-id"><b>' + U.esc(game.player.name) + '</b><small>' + U.esc(planet ? planet.name : 'В пути') + '</small></div>' +
           '<div class="hud-bars">' +
-          '<div class="hud-bar"><span class="hud-ico hp">' + UI.icon('heart') + '</span>' + UI.bar(p.hp, p.hpMax, 'hp') + '</div>' +
-          '<div class="hud-bar"><span class="hud-ico en">' + UI.icon('energy') + '</span>' + UI.bar(p.energy, p.energyMax, 'en') + '</div>' +
+          '<div class="hud-bar"><span class="hud-ico hp" aria-hidden="true">' + UI.icon('heart') + '</span>' + UI.bar(p.hp, p.hpMax, 'hp') + '</div>' +
+          '<div class="hud-bar"><span class="hud-ico en" aria-hidden="true">' + UI.icon('energy') + '</span>' + UI.bar(p.energy, p.energyMax, 'en') + '</div>' +
           '</div>' +
+          '<div class="hud-xp" aria-label="Опыт">' + UI.bar(p.xp, p.xpNext, 'xp', 'Опыт ' + p.xp + ' / ' + p.xpNext) + '</div>' +
           '<div class="hud-meta">' +
-          '<span class="hud-credit">' + UI.icon('coin') + U.fmt(game.player.credits) + '</span>' +
-          '<span class="hud-xp">' + UI.icon('star') + p.xp + '/' + p.xpNext + '</span>' +
-          '</div>';
+          '<span class="hud-credit" title="Кредиты">' + UI.icon('coin') + '<b>' + U.fmt(game.player.credits) + '</b></span>' +
+          '</div>' +
+          '<button class="hud-back" type="button" data-ui="back" aria-label="Назад">' + UI.icon('left') + '<span>Назад</span></button>';
       } else {
-        hud.innerHTML = '<div class="hud-id"><b>SABER WORKSHOP</b><small>Мастерская и галактика</small></div><div class="hud-meta"><button class="hud-cta" data-nav="create">Новый персонаж</button></div>';
+        hud.innerHTML = '<div class="hud-id"><b>SABER WORKSHOP</b><small>Мастерская и галактика</small></div><div class="hud-meta"><button class="hud-cta" type="button" data-nav="create">Новый персонаж</button></div>';
       }
 
       const currentPlanet = game ? game.galaxy.current : null;
-      dock.innerHTML = NAV.map(function (item) {
-        let locked = false;
-        let hint = '';
-        if (item.id === 'planet' && !currentPlanet) { locked = true; hint = 'Сначала создайте персонажа'; }
-        if (item.id === 'craft' && game && !game.flags.craftUnlocked) { locked = true; hint = 'Найдите мастера на Тайтоне'; }
-        if ((item.id === 'skills' || item.id === 'quests' || item.id === 'inventory') && !game) { locked = true; hint = 'Сначала создайте персонажа'; }
+      const rows = NAV.map(function (item) {
+        const hint = lockInfo(item, game);
         const nav = item.id === 'planet' && currentPlanet ? 'planet/' + currentPlanet : item.nav;
-        return '<button class="dock-btn ' + (isActive(item, path) ? 'active' : '') + ' ' + (locked ? 'locked' : '') + '" ' +
-          (locked ? 'aria-disabled="true" title="' + U.esc(hint) + '"' : 'data-nav="' + nav + '"') + '>' +
-          UI.icon(locked ? 'lock' : item.icon) + '<span>' + item.label + '</span></button>';
+        return { item: item, nav: nav, hint: hint, active: isActive(item, path) };
+      });
+      /* Группы в порядке объявления разделов. */
+      const groups = [];
+      rows.forEach(function (row) {
+        const found = groups.filter(function (g) { return g.name === row.item.group; })[0];
+        if (found) found.rows.push(row);
+        else groups.push({ name: row.item.group, rows: [row] });
+      });
+      const groupsHtml = groups.map(function (g) {
+        return '<div class="dock-group" data-group="' + U.esc(g.name) + '">' +
+          '<span class="dock-group-label" aria-hidden="true">' + U.esc(g.name) + '</span>' +
+          '<div class="dock-group-row">' +
+          g.rows.map(function (row) { return dockButton(row.item, row.nav, !!row.hint, row.hint, row.active); }).join('') +
+          '</div></div>';
       }).join('');
+      const extra = rows.filter(function (row) { return !row.item.primary; });
+      dock.innerHTML = '<div class="dock-groups">' + groupsHtml + '</div>' +
+        '<button class="dock-more" type="button" data-ui="dock-more" aria-expanded="false" aria-controls="dock-sheet">' +
+        UI.icon('grid') + '<span>Ещё</span></button>' +
+        '<div class="dock-sheet" id="dock-sheet" hidden>' +
+        '<span class="dock-sheet-title">Все разделы</span>' +
+        extra.map(function (row) { return dockButton(row.item, row.nav, !!row.hint, row.hint, row.active); }).join('') +
+        '</div>';
+      dock.classList.remove('more-open');
     }
+  };
+
+  /* Меню «Ещё» в доке (узкие экраны). */
+  UI.dockSheet = function (force) {
+    const dock = document.getElementById('dock');
+    if (!dock) return;
+    const open = typeof force === 'boolean' ? force : !dock.classList.contains('more-open');
+    dock.classList.toggle('more-open', open);
+    const btn = dock.querySelector('.dock-more');
+    if (btn) btn.setAttribute('aria-expanded', String(open));
+    const sheet = dock.querySelector('.dock-sheet');
+    if (sheet) sheet.hidden = !open;
+  };
+
+  /* Куда ведёт «Назад»: из вложенного экрана — в его раздел, а не по
+     истории браузера (история не совпадает с игровой иерархией). */
+  function parentPath(path) {
+    if (path.indexOf('constructor') === 0 || path.indexOf('preview') === 0) return 'catalog';
+    if (path === 'upgrades' || path === 'orders') return 'catalog';
+    if (path.indexOf('battle') === 0) {
+      const id = SW.game && SW.game.state && SW.game.state.data ? SW.game.state.data.galaxy.current : null;
+      return id ? 'planet/' + id : 'galaxy';
+    }
+    if (path.indexOf('dialogue') === 0 || path.indexOf('shop') === 0) return 'galaxy';
+    if (path.indexOf('planet') === 0) return 'galaxy';
+    if (path === 'create') return 'home';
+    return 'home';
+  }
+
+  UI.back = function () {
+    const path = (SW.router && SW.router.current && SW.router.current.path) || 'home';
+    const target = parentPath(path);
+    if (target === path) return;
+    /* Выход из черновика конструктора требует подтверждения — тот же guard,
+       что и у маршрутизации. */
+    if (path.indexOf('constructor') === 0 && SW.workshop && typeof SW.workshop.guard === 'function') {
+      if (SW.workshop.guard(target) === false) return;
+    }
+    SW.router.navigate(target);
   };
 
   /* ---------- Global delegated events ---------- */
 
   UI.init = function () {
     document.addEventListener('click', function (event) {
+      const uiBtn = event.target.closest('[data-ui]');
+      if (uiBtn) {
+        const ui = uiBtn.dataset.ui;
+        if (ui === 'back') { event.preventDefault(); UI.back(); return; }
+        if (ui === 'dock-more') { event.preventDefault(); UI.dockSheet(); return; }
+      }
       const nav = event.target.closest('[data-nav]');
       if (nav) {
         event.preventDefault();
+        /* Заблокированный раздел: вместо тихого игнора показываем причину. */
+        if (nav.dataset.locked) {
+          UI.toast(nav.dataset.locked, 'danger', 3200);
+          return;
+        }
+        UI.dockSheet(false);
         SW.router.navigate(nav.dataset.nav);
         return;
       }
@@ -317,6 +413,14 @@
         if (typeof cb === 'function') cb();
       });
     }
+
+    /* Меню «Ещё» закрывается кликом вне дока и клавишей Escape. */
+    document.addEventListener('click', function (event) {
+      if (!event.target.closest('#dock')) UI.dockSheet(false);
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') UI.dockSheet(false);
+    });
 
     document.addEventListener('pointerdown', function once() {
       if (SW.audio) SW.audio.init();

@@ -54,6 +54,19 @@
       else SW.audio.resume();
     });
 
+    /* Этап 9: музыкальная тема по экрану (меню/мастерская/планета/бой).
+       Переиспользует существующий аудиодвижок: тема меняется на следующей доле. */
+    function applyAudioTheme() {
+      const route = (location.hash.slice(1) || 'home').split('/')[0];
+      let theme = 'menu';
+      if (route === 'battle') theme = 'battle';
+      else if (route === 'workshop' || route === 'craft' || route === 'catalog' || route === 'upgrades' || route === 'orders') theme = 'workshop';
+      else if (route === 'planet' || route === 'galaxy' || route === 'ship' || route === 'dungeon' || route === 'crew') theme = 'planet';
+      SW.audio.theme(theme);
+    }
+    window.addEventListener('hashchange', applyAudioTheme);
+    applyAudioTheme();
+
     /* Global error guard so a broken screen does not freeze the shell. */
     window.addEventListener('error', function (event) {
       console.error('[SW] runtime error', event.error || event.message);

@@ -48,16 +48,56 @@
 
   /* ---------- State ---------- */
 
+  /* Этап 5: создание противника вынесено, чтобы группа врагов могла
+     подставлять следующего бойца без пересборки всего боя. */
+  function makeEnemy(def, scale) {
+    const enemyHpMax = Math.round(def.hp * scale);
+    const fighter = P.createFighter({
+      id: def.id, side: -1, x: 660,
+      hp: enemyHpMax, hpMax: enemyHpMax,
+      energy: def.energy, energyMax: def.energy,
+      energyRegen: 5,
+      params: P.makeParams({ speed: def.speed, agility: Math.round(def.speed), stability: 50 + def.def * 3, strength: 6 })
+    });
+    /* Combat metadata lives on the fighter so abilities and AI can read it. */
+    Object.assign(fighter, {
+      name: def.name,
+      cls: def.cls,
+      level: def.level,
+      boss: !!def.boss,
+      desc: def.desc,
+      atk: Math.round(def.atk * scale),
+      baseAtk: Math.round(def.atk * scale),
+      def: def.def,
+      speed: def.speed,
+      baseSpeed: def.speed,
+      xp: Math.round(def.xp * scale),
+      credits: Math.round(def.credits * scale),
+      drops: def.drops || [],
+      abilities: (def.abilities || ['slash']).slice()
+    });
+    return fighter;
+  }
+
+  function makeAI(def, fighter, playerLevel, options) {
+    return SW.combatAI.create({
+      def: def,
+      fighter: fighter,
+      playerLevel: playerLevel,
+      rng: SW.combatAI.mulberry(options.seed != null ? options.seed : (def.id.length * 7919 + 13)),
+      debug: !!options.debug
+    });
+  }
+
   function buildState(enemyId, options) {
     const def = SW.data.world.enemy(enemyId);
     const d = SW.game.data;
     const stats = SW.game.derived.combatStats();
     const levelDiff = Math.max(0, d.progression.level - def.level);
-    const scale = 1 + Math.min(levelDiff, 6) * 0.06;
+    /* Этап 7: масштаб волны в режиме выживания. */
+    const scale = (options.waveScale || 1) * (1 + Math.min(levelDiff, 6) * 0.06);
     const strength = d.progression.stats.strength || 5;
     const agility = d.progression.stats.agility || 5;
-
-    const enemyHpMax = Math.round(def.hp * scale);
 
     const player = P.createFighter({
       id: 'player', side: 1, x: 300,
@@ -68,36 +108,14 @@
     });
     player.energy = d.vitals.energy;
 
-    const enemyFighter = P.createFighter({
-      id: def.id, side: -1, x: 660,
-      hp: enemyHpMax, hpMax: enemyHpMax,
-      energy: def.energy, energyMax: def.energy,
-      energyRegen: 5,
-      params: P.makeParams({ speed: def.speed, agility: Math.round(def.speed), stability: 50 + def.def * 3, strength: 6 })
-    });
-    /* Combat metadata lives on the fighter so abilities and AI can read it. */
-    Object.assign(enemyFighter, {
-      name: def.name,
-      cls: def.cls,
-      level: def.level,
-      boss: !!def.boss,
-      desc: def.desc,
-      atk: Math.round(def.atk * scale),
-      def: def.def,
-      speed: def.speed,
-      xp: Math.round(def.xp * scale),
-      credits: Math.round(def.credits * scale),
-      drops: def.drops || [],
-      abilities: (def.abilities || ['slash']).slice()
-    });
+    const enemyFighter = makeEnemy(def, scale);
+    const ai = makeAI(def, enemyFighter, d.progression.level, options);
 
-    const ai = SW.combatAI.create({
-      def: def,
-      fighter: enemyFighter,
-      playerLevel: d.progression.level,
-      rng: SW.combatAI.mulberry(options.seed != null ? options.seed : (def.id.length * 7919 + 13)),
-      debug: !!options.debug
-    });
+    /* Этап 5: стойка, очередь группы, спутник, фазы босса. */
+    const stanceId = SW.combatStances && options.stance && SW.combatStances.get(options.stance)
+      ? options.stance : SW.combatStances.defaultId;
+    const queue = (def.group || options.group || []).slice(1);
+    const companion = SW.game.story && SW.game.story.activeCompanion ? SW.game.story.activeCompanion() : null;
 
     const state = {
       id: 'battle-' + Date.now().toString(36),
@@ -125,10 +143,22 @@
       poisonT: 0.5,
       clashes: 0,
       abilitiesUsed: 0,
-      lastLog: ''
+      lastLog: '',
+      stanceId: stanceId,
+      queue: queue,
+      companion: companion,
+      companionT: 5,
+      bossPhase: 0,
+      defeated: 0
     };
 
     state.log.push({ text: 'Бой начался: ' + def.name + ' (ур. ' + def.level + ').', kind: 'system', at: 0 });
+    if (queue.length) {
+      state.log.push({ text: 'Групповой бой: противников — ' + (queue.length + 1) + '.', kind: 'system', at: 0 });
+    }
+    if (companion) {
+      state.log.push({ text: 'Спутник в бою: ' + companion.name + '.', kind: 'good', at: 0 });
+    }
     return state;
   }
 
@@ -136,6 +166,12 @@
 
   function mitigation(defense) {
     return 100 / (100 + Math.max(0, defense));
+  }
+
+  /* Этап 5: активная стойка игрока. */
+  function stanceOf(s) {
+    if (!SW.combatStances) return { damageMult: 1, defenseMult: 1, blockBonus: 0, regenBonus: 0 };
+    return SW.combatStances.get(s.stanceId);
   }
 
   function logLine(text, kind) {
@@ -157,7 +193,7 @@
     const crit = Math.random() < stats.crit;
     const pierce = clamp((stats.pierce || 0) + (opts.pierce || 0), 0, 0.95);
     const variance = 0.9 + Math.random() * 0.2;
-    let raw = stats.damage * swing * (mult || 1) * strength;
+    let raw = stats.damage * swing * (mult || 1) * strength * stanceOf(s).damageMult;
     if (crit) raw *= 1.6;
     let damage = raw * variance * mitigation(s.enemy.def * (1 - pierce));
     damage = Math.max(1, Math.round(damage));
@@ -183,8 +219,9 @@
     let damage = Math.max(1, Math.round(amount));
 
     if (s.player.barrier > 0) damage *= 0.55;
-    if (s.blocking) damage *= (1 - (s.stats.block || 0) * 0.6);
-    damage *= (1 + (s.stats.damageTaken || 0));
+    const stance = stanceOf(s);
+    if (s.blocking) damage *= (1 - ((s.stats.block || 0) + stance.blockBonus) * 0.6);
+    damage *= (1 + (s.stats.damageTaken || 0)) * stance.defenseMult;
     damage = Math.max(1, Math.round(damage));
 
     s.player.hp = Math.max(0, s.player.hp - damage);
@@ -249,6 +286,12 @@
     s.enemy.energy = Math.max(0, s.enemy.energy - (meta.cost || 0));
     s.enemy.cooldowns[pick] = meta.cd || 1;
 
+    /* Этап 5: телеграф дальнобойных атак — игрок видит угрозу заранее. */
+    if (meta.telegraph) {
+      logLine(s.enemy.name + ' целится: «' + meta.name + '»!', 'bad');
+      if (session.fx) session.fx.spawnRing(s.enemy.x, s.enemy.y - 110, 220, 350, 0.5, 3);
+    }
+
     if (meta.heal) {
       const heal = Math.round(s.enemy.hpMax * meta.heal);
       s.enemy.hp = Math.min(s.enemy.hpMax, s.enemy.hp + heal);
@@ -282,6 +325,11 @@
       s.player.poison = 2;
       logLine('Вы отравлены!', 'bad');
     }
+    /* Этап 5: силовой толчок — оглушение вместо яда. */
+    if (meta.effect === 'push' && total > 0) {
+      s.player.stagger = Math.max(s.player.stagger, 0.5);
+      logLine('Толчок Силой сбивает вас с ног!', 'bad');
+    }
     if (meta.drain && total > 0) {
       s.enemy.hp = Math.min(s.enemy.hpMax, s.enemy.hp + Math.round(total * meta.drain));
     }
@@ -292,6 +340,52 @@
   }
 
   /* ---------- Resolution ---------- */
+
+  /* Этап 5: фазы боссов — пороги HP меняют характеристики и телеграфируют. */
+  function checkBossPhase(s) {
+    if (!s.def.boss || !s.def.phases || !s.def.phases.length) return;
+    const ratio = s.enemy.hp / s.enemy.hpMax;
+    while (s.bossPhase < s.def.phases.length && ratio <= s.def.phases[s.bossPhase].at) {
+      const phase = s.def.phases[s.bossPhase];
+      s.bossPhase++;
+      s.enemy.atk = Math.round(s.enemy.baseAtk * phase.atkMult);
+      s.enemy.speed = Math.round(s.enemy.baseSpeed * phase.speedMult);
+      s.enemy.params.speed = s.enemy.speed;
+      logLine('Фаза босса «' + phase.name + '»: ' + phase.telegraph, 'bad');
+      if (session.fx) {
+        session.fx.spawnRing(s.enemy.x, s.enemy.y - 110, 320, 350, 0.7, 5);
+        session.fx.flashScreen(0.6);
+        session.fx.kick(6);
+      }
+      if (session.audio) session.audio.hit('crit');
+    }
+  }
+
+  /* Этап 5: поддержка спутника — периодические действия, не отнимающие
+     управление у игрока. Силы и типы описаны в SW.data.story.companions. */
+  function companionSupport(s, dt) {
+    if (!s.companion) return;
+    s.companionT -= dt;
+    if (s.companionT > 0) return;
+    s.companionT = 6 + Math.random() * 3;
+    const support = s.companion.combat || {};
+    const power = support.power || 5;
+    if (support.support === 'shield') {
+      s.player.barrier = Math.max(s.player.barrier, 2.5);
+      logLine(s.companion.name + ' восстанавливает щит.', 'good');
+    } else if (support.support === 'strike') {
+      if (!s.enemy.dead) damageEnemy(0.55, { label: s.companion.name + ' стреляет', flat: true });
+    } else if (support.support === 'control') {
+      if (!s.enemy.dead) {
+        s.enemy.stagger = Math.max(s.enemy.stagger, 0.7);
+        if (s.ai && s.ai.notifyStagger) s.ai.notifyStagger(0.7);
+        logLine(s.companion.name + ' оглушает противника импульсом Силы.', 'good');
+      }
+    } else if (support.support === 'heal') {
+      const healed = healPlayer(Math.round(power * 1.5));
+      if (healed > 0) logLine(s.companion.name + ' лечит вас: +' + healed + ' HP.', 'good');
+    }
+  }
 
   function finish(kind) {
     const s = session && session.state;
@@ -305,6 +399,29 @@
     if (kind === 'victory') {
       if (session.fx) session.fx.flashScreen(1);
       SW.combatRewards.settleVictory(s, s.def, logLine);
+      s.defeated = (s.defeated || 0) + 1;
+      /* Этап 5: групповой бой — на арену выходит следующий противник. */
+      if (s.queue && s.queue.length) {
+        const nextId = s.queue.shift();
+        const nextDef = SW.data.world.enemy(nextId);
+        if (nextDef) {
+          const level = SW.game.data.progression.level;
+          const scale = 1 + Math.min(Math.max(0, level - nextDef.level), 6) * 0.06;
+          s.def = nextDef;
+          s.enemyId = nextDef.id;
+          s.enemy = makeEnemy(nextDef, scale);
+          s.ai = makeAI(nextDef, s.enemy, level, s.options || {});
+          s.phase = 'intro';
+          s.introT = 0;
+          s.bossPhase = 0;
+          s.enemyAbilityT = 1.2;
+          s.rewards = null;
+          s.settled = false;
+          logLine('Следующий противник: ' + nextDef.name + '!', 'system');
+          pushHud(true);
+          return;
+        }
+      }
       if (session.audio) session.audio.victory();
     } else if (kind === 'defeat') {
       SW.combatRewards.settleDefeat(s, s.def, logLine);
@@ -351,8 +468,8 @@
       return;
     }
 
-    /* Energy regeneration from derived stats. */
-    s.player.energy = Math.min(s.player.energyMax, s.player.energy + (1.4 + (s.stats.energyRegen || 0)) * dt);
+    /* Energy regeneration from derived stats; стойка «Поток» добавляет реген. */
+    s.player.energy = Math.min(s.player.energyMax, s.player.energy + (1.4 + (s.stats.energyRegen || 0) + stanceOf(s).regenBonus) * dt);
     s.enemy.energy = Math.min(s.enemy.energyMax, s.enemy.energy + 2 * dt);
 
     /* Poison ticks a small amount of damage every half second. */
@@ -460,6 +577,8 @@
     }
 
     tryEnemyAbility(s, dt);
+    checkBossPhase(s);
+    companionSupport(s, dt);
 
     if (s.player.hp <= 0) finish('defeat');
     else if (s.enemy.hp <= 0) finish('victory');
@@ -791,7 +910,21 @@
       log: s.log.slice(-6),
       rewards: s.rewards,
       time: s.time,
-      settled: s.settled
+      settled: s.settled,
+      /* Этап 5: стойка, спутник, группа, фазы босса. */
+      stance: (function () {
+        const st = stanceOf(s);
+        return { id: st.id, name: st.name, desc: st.desc, color: st.color };
+      })(),
+      companion: s.companion ? {
+        name: s.companion.name,
+        support: (s.companion.combat || {}).support,
+        desc: (s.companion.combat || {}).desc
+      } : null,
+      groupSize: s.queue ? s.queue.length + 1 : 1,
+      defeated: s.defeated || 0,
+      bossPhaseName: s.def.boss && s.def.phases && s.bossPhase > 0
+        ? s.def.phases[s.bossPhase - 1].name : null
     };
   }
 
@@ -935,7 +1068,8 @@
       onUp: function () { release(); },
       onAbility: function (index) { RT.useAbilityAt(index); },
       onPause: function () { RT.togglePause(); },
-      onBlock: function (on) { RT.setBlock(on); }
+      onBlock: function (on) { RT.setBlock(on); },
+      onStance: function (id) { RT.setStance(id); }
     });
   }
 
@@ -999,6 +1133,20 @@
     const s = session.state;
     s.blocking = !!on && s.phase === 'duel' && s.player.stagger <= 0;
     s.player.blocking = s.blocking;
+  };
+
+  /* Этап 5: переключение боевой стойки (клавиши 1–3 или кнопки HUD). */
+  RT.setStance = function (id) {
+    if (!session || !SW.combatStances) return { ok: false, reason: 'Стойки недоступны.' };
+    const s = session.state;
+    if (s.phase !== 'duel' && s.phase !== 'intro') return { ok: false, reason: 'Сейчас нельзя.' };
+    const stance = SW.combatStances.get(id);
+    if (!stance) return { ok: false, reason: 'Стойка не найдена.' };
+    if (s.stanceId === stance.id) return { ok: true, stance: stance, same: true };
+    s.stanceId = stance.id;
+    logLine('Стойка: ' + stance.name + '.', 'system');
+    pushHud(true);
+    return { ok: true, stance: stance };
   };
 
   RT.useAbility = function (id) {

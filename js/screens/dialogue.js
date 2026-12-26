@@ -9,6 +9,8 @@
   let node = 'root';
   let shopTab = 'buy';
 
+  function npcOf() { return SW.data.world.npc(SW.router.params.npcId); }
+
   function handleAction(option, npc) {
     const action = option.action || '';
     if (!action) return true;
@@ -59,6 +61,19 @@
         '</div></div></aside>' +
         '<section class="dialogue-box">' +
         '<div class="dialogue-text"><p>' + U.esc(current.text) + '</p></div>' +
+        /* Сюжетные решения (этап 4): доступны, когда активен этап задания с целью story-choice. */
+        (function () {
+          const choices = SW.game.story.availableChoices();
+          if (!choices.length) return '';
+          return '<div class="story-choices">' + choices.map(function (row) {
+            return '<div class="story-choice" data-choice="' + row.id + '">' +
+              '<p class="story-prompt">' + UI.icon('star') + U.esc(row.choice.prompt) + '</p>' +
+              '<div class="dialogue-options">' + row.choice.options.map(function (opt) {
+                return '<button class="dialogue-option" data-act="story-choice" data-id="' + row.id + '" data-opt="' + opt.id + '">' +
+                  UI.icon('arrow') + '<span>' + U.esc(opt.text) + '</span></button>';
+              }).join('') + '</div></div>';
+          }).join('') + '</div>';
+        })() +
         '<div class="dialogue-options">' + (current.options || []).map(function (option, index) {
           return '<button class="dialogue-option" data-act="option" data-index="' + index + '">' + UI.icon('arrow') + '<span>' + U.esc(option.text) + '</span></button>';
         }).join('') + '</div>' +
@@ -84,6 +99,16 @@
       node = 'root';
     },
     actions: {
+      'story-choice': function (el) {
+        const result = SW.game.story.choose(el.dataset.id, el.dataset.opt);
+        if (!result.ok) { SW.ui.toast(result.reason, 'danger', 3200); return; }
+        SW.ui.toast('Решение принято. Мир запомнит его.', 'reward', 3200);
+        /* Выбор может открыть реплику в диалоге NPC (option.next). */
+        const opt = result.option;
+        const dialogue = npcOf().dialogue || {};
+        if (opt && opt.next && dialogue[opt.next]) node = opt.next;
+        SW.router.rerender();
+      },
       option: function (el) {
         const npc = SW.data.world.npc(SW.router.params.npcId);
         if (!npc) return;

@@ -46,6 +46,19 @@
       orders: { offers: [], active: {}, history: [], clients: {}, offersDay: 0, supply: { day: 0, items: [] } },
       workshopUp: { levels: {}, rep: 0, delivered: 0, declined: 0, expired: 0 },
       calendar: { day: 1 },
+      /* Этап 3: аддитивные секции мира и исследования. Старые сохранения
+         их не содержат — заполняются нормализаторами при загрузке. */
+      poi: {},
+      dungeons: {},
+      ship: { upgrades: { engine: 0, shields: 0, nav: 0, cargo: 0, weapon: 0 }, trips: 0 },
+      journey: { lastEventDay: 0, log: [] },
+      /* Этапы 4–7: аддитивные секции сюжета, кодекса, активностей. */
+      story: { act: 1, side: 0, choices: {}, companion: null, companions: [], ending: null, blueprints: 0 },
+      codex: { records: {} },
+      minigames: { best: {}, plays: 0, day: 0, count: 0 },
+      survival: { best: 0, runs: 0 },
+      challenges: { done: {} },
+      guide: { seen: {} },
       flags: {},
       ledger: []
     };
@@ -107,6 +120,186 @@
   function normalizeCalendar(raw) {
     const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
     return { day: Math.max(1, U.int(src.day, 1, 999999)) };
+  }
+
+  /* ---------- Этап 3: нормализация секций мира (аддитивные, без side effects) ---------- */
+
+  const KEY_RE = /^[a-z0-9-]{1,64}$/i;
+  const SHIP_UPGRADE_KEYS = ['engine', 'shields', 'nav', 'cargo', 'weapon'];
+
+  /* Точки интереса: poi[locationId][poiId] = { at, done, count }.
+     Загрузка не выдаёт награды и не запускает исследование — только чистит данные. */
+  function normalizePoi(raw) {
+    const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+    const out = {};
+    Object.keys(src).forEach(function (locId) {
+      if (!KEY_RE.test(locId)) return;
+      const loc = src[locId];
+      if (!loc || typeof loc !== 'object' || Array.isArray(loc)) return;
+      const entry = {};
+      Object.keys(loc).forEach(function (poiId) {
+        if (!KEY_RE.test(poiId)) return;
+        const rec = loc[poiId];
+        if (!rec || typeof rec !== 'object' || Array.isArray(rec)) return;
+        entry[poiId] = {
+          at: typeof rec.at === 'string' ? rec.at : '',
+          done: !!rec.done,
+          count: Math.max(0, U.int(rec.count, 0, 99999))
+        };
+      });
+      if (Object.keys(entry).length) out[locId] = entry;
+    });
+    return out;
+  }
+
+  /* Подземелья: dungeons[dungeonId] = { entered, room, cleared[], completed, at }. */
+  function normalizeDungeons(raw) {
+    const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+    const out = {};
+    Object.keys(src).forEach(function (key) {
+      if (!KEY_RE.test(key)) return;
+      const rec = src[key];
+      if (!rec || typeof rec !== 'object' || Array.isArray(rec)) return;
+      const cleared = Array.isArray(rec.cleared)
+        ? rec.cleared.filter(function (id) { return typeof id === 'string' && id; }).slice(0, 64)
+        : [];
+      out[key] = {
+        entered: Math.max(0, U.int(rec.entered, 0, 99999)),
+        room: Math.max(0, U.int(rec.room, 0, 64)),
+        cleared: cleared,
+        completed: !!rec.completed,
+        at: typeof rec.at === 'string' ? rec.at : ''
+      };
+    });
+    return out;
+  }
+
+  /* Корабль: уровни улучшений 0–3 и счётчик перелётов. */
+  function normalizeShip(raw) {
+    const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+    const up = src.upgrades && typeof src.upgrades === 'object' && !Array.isArray(src.upgrades) ? src.upgrades : {};
+    const upgrades = {};
+    SHIP_UPGRADE_KEYS.forEach(function (key) {
+      upgrades[key] = U.int(up[key], 0, 3);
+    });
+    return { upgrades: upgrades, trips: Math.max(0, U.int(src.trips, 0, 99999)) };
+  }
+
+  /* События путешествий: журнал ограничен 20 записями, день — целым. */
+  function normalizeJourney(raw) {
+    const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+    const log = Array.isArray(src.log)
+      ? src.log.filter(function (entry) {
+          return entry && typeof entry === 'object' && typeof entry.text === 'string';
+        }).slice(-20).map(function (entry) {
+          return { day: Math.max(0, U.int(entry.day, 0, 999999)), text: entry.text.slice(0, 200) };
+        })
+      : [];
+    return { lastEventDay: Math.max(0, U.int(src.lastEventDay, 0, 999999)), log: log };
+  }
+
+  /* ---------- Этапы 4–7: нормализация новых секций (чистые функции) ---------- */
+
+  /* Сюжет: act 1..5, side -100..100, choices — словарь «id выбора: true»,
+     companions — список открытых спутников, ending — id концовки или null. */
+  function normalizeStory(raw) {
+    const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+    const choices = {};
+    if (src.choices && typeof src.choices === 'object' && !Array.isArray(src.choices)) {
+      Object.keys(src.choices).forEach(function (key) {
+        if (!KEY_RE.test(key)) return;
+        choices[key] = true;
+      });
+    }
+    const companions = [];
+    if (Array.isArray(src.companions)) {
+      src.companions.forEach(function (id) {
+        if (typeof id === 'string' && /^comp-[a-z0-9-]{1,32}$/i.test(id) && companions.indexOf(id) < 0) companions.push(id);
+      });
+    }
+    let companion = null;
+    if (typeof src.companion === 'string' && /^comp-[a-z0-9-]{1,32}$/i.test(src.companion) && companions.indexOf(src.companion) > -1) {
+      companion = src.companion;
+    }
+    let ending = null;
+    if (typeof src.ending === 'string' && /^ending-[a-z]{1,16}$/i.test(src.ending)) ending = src.ending;
+    return {
+      act: U.clamp(U.int(src.act, 1, 5), 1, 5),
+      side: U.clamp(U.int(src.side, -100, 100), -100, 100),
+      choices: choices,
+      companion: companion,
+      companions: companions,
+      ending: ending,
+      blueprints: U.clamp(U.int(src.blueprints, 0, 99), 0, 99)
+    };
+  }
+
+  /* Кодекс: records[id] = { at, kind }. kind — строка из белого списка. */
+  const CODEX_KINDS = ['place', 'enemy', 'artifact', 'lore', 'planet', 'poi', 'dungeon', 'companion', 'ending'];
+
+  function normalizeCodex(raw) {
+    const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+    const records = {};
+    const source = src.records && typeof src.records === 'object' ? src.records : src;
+    Object.keys(source).forEach(function (key) {
+      if (!KEY_RE.test(key)) return;
+      const rec = source[key];
+      const kind = rec && typeof rec === 'object' ? rec.kind : null;
+      records[key] = {
+        at: rec && typeof rec.at === 'string' ? rec.at : '',
+        kind: CODEX_KINDS.indexOf(kind) > -1 ? kind : 'lore'
+      };
+    });
+    return { records: records };
+  }
+
+  /* Мини-игры: best[id] — лучший результат (целое), plays — счётчик. */
+  function normalizeMinigames(raw) {
+    const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+    const best = {};
+    if (src.best && typeof src.best === 'object' && !Array.isArray(src.best)) {
+      Object.keys(src.best).forEach(function (key) {
+        if (!/^[a-z0-9-]{1,32}$/i.test(key)) return;
+        best[key] = Math.max(0, U.int(src.best[key], 0, 9999999));
+      });
+    }
+    return {
+      best: best,
+      plays: Math.max(0, U.int(src.plays, 0, 999999)),
+      /* Дневной лимит наград мини-игр (этап 7). */
+      day: Math.max(0, U.int(src.day, 0, 999999)),
+      count: Math.max(0, U.int(src.count, 0, 99))
+    };
+  }
+
+  function normalizeSurvival(raw) {
+    const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+    return {
+      best: Math.max(0, U.int(src.best, 0, 99999)),
+      runs: Math.max(0, U.int(src.runs, 0, 999999))
+    };
+  }
+
+  function normalizeChallenges(raw) {
+    const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+    const done = {};
+    const source = src.done && typeof src.done === 'object' ? src.done : src;
+    Object.keys(source).forEach(function (key) {
+      if (!KEY_RE.test(key)) return;
+      done[key] = true;
+    });
+    return { done: done };
+  }
+
+  function normalizeGuide(raw) {
+    const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+    const seen = {};
+    const source = src.seen && typeof src.seen === 'object' ? src.seen : src;
+    Object.keys(source).forEach(function (key) {
+      if (!/^[a-z0-9-]{1,64}$/i.test(key)) return;
+      seen[key] = true;
+    });
+    return { seen: seen };
   }
 
   const game = SW.game = {
@@ -171,6 +364,21 @@
     base.orders = normalizeOrders(saved.orders);
     base.workshopUp = normalizeWorkshopUp(saved.workshopUp);
     base.calendar = normalizeCalendar(saved.calendar);
+
+    /* Аддитивные разделы этапа 3 (мир и исследование). Нормализация чистая:
+       не выдаёт наград, не меняет прогресс, не запускает исследование. */
+    base.poi = normalizePoi(saved.poi);
+    base.dungeons = normalizeDungeons(saved.dungeons);
+    base.ship = normalizeShip(saved.ship);
+    base.journey = normalizeJourney(saved.journey);
+
+    /* Аддитивные разделы этапов 4–7. Также чистая нормализация. */
+    base.story = normalizeStory(saved.story);
+    base.codex = normalizeCodex(saved.codex);
+    base.minigames = normalizeMinigames(saved.minigames);
+    base.survival = normalizeSurvival(saved.survival);
+    base.challenges = normalizeChallenges(saved.challenges);
+    base.guide = normalizeGuide(saved.guide);
 
     game.set(base);
     return { ok: true, data: base };
@@ -292,7 +500,19 @@
     orders: normalizeOrders,
     workshopUp: normalizeWorkshopUp,
     calendar: normalizeCalendar,
-    quality: SW.storage.qualityFields
+    quality: SW.storage.qualityFields,
+    /* Этап 3: нормализаторы мира доступны тестам миграции. */
+    poi: normalizePoi,
+    dungeons: normalizeDungeons,
+    ship: normalizeShip,
+    journey: normalizeJourney,
+    /* Этапы 4–7: нормализаторы новых секций. */
+    story: normalizeStory,
+    codex: normalizeCodex,
+    minigames: normalizeMinigames,
+    survival: normalizeSurvival,
+    challenges: normalizeChallenges,
+    guide: normalizeGuide
   };
 
   game.addCredits = function (amount, reason) {

@@ -6,7 +6,7 @@ import re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 css_text = ""
-for name in ("styles.css", "game.css", "redesign.css"):
+for name in ("styles.css", "game.css", "redesign.css", "design-system.css"):
     path = os.path.join(ROOT, "css", name)
     with open(path, encoding="utf-8") as handle:
         css_text += handle.read()
@@ -20,6 +20,9 @@ STRUCTURAL = {
     "galaxy-screen", "hub-screen", "inventory-screen", "orders-screen", "planet-screen", "profile-screen",
     "quests-screen", "settings-screen", "shop-screen", "skills-screen", "upgrades-screen",
     "beam-one", "enemy-fighter", "player-fighter", "enemy-sprite",
+    # Этапы 3–9: экраны оформляются базовым классом .screen.
+    "activities-screen", "codex-screen", "crew-screen", "dungeon-screen", "guide-screen", "ship-screen",
+    "outcome",
 }
 
 used = set()

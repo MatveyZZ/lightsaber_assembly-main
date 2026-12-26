@@ -19,6 +19,7 @@
     mixed: { aggression: 0.66, defense: 0.35, reaction: 0.27, windup: 0.40, strike: 0.15, recover: 0.50, preferred: 300, speed: 1.0, parry: 0.22, combo: 2, label: 'Универсал' },
     counter: { aggression: 0.46, defense: 0.60, reaction: 0.26, windup: 0.35, strike: 0.15, recover: 0.45, preferred: 270, speed: 1.05, parry: 0.36, combo: 2, label: 'Контратака' },
     tank: { aggression: 0.52, defense: 0.82, reaction: 0.40, windup: 0.60, strike: 0.20, recover: 0.70, preferred: 320, speed: 0.6, parry: 0.16, combo: 1, label: 'Броня' },
+    ranged: { aggression: 0.38, defense: 0.40, reaction: 0.22, windup: 0.42, strike: 0.16, recover: 0.52, preferred: 380, speed: 0.8, parry: 0.10, combo: 1, label: 'Дальнобойный' },
     boss: { aggression: 0.80, defense: 0.58, reaction: 0.21, windup: 0.34, strike: 0.15, recover: 0.40, preferred: 290, speed: 1.12, parry: 0.30, combo: 2, label: 'Босс' }
   };
 
@@ -31,6 +32,12 @@
     'sith-acolyte': 'mixed',
     'bounty-hunter': 'counter',
     'war-droid': 'tank',
+    /* Этап 5: новые архетипы противников. */
+    'swift-stalker': 'fast',
+    'siege-droid': 'heavy',
+    'aegis-frame': 'guardian',
+    'sniper-droid': 'ranged',
+    'force-adept': 'mixed',
     'boss-inquisitor': 'boss',
     'boss-warlord': 'heavy',
     'boss-guardian': 'guardian',

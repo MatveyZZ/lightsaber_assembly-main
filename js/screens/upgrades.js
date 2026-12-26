@@ -51,15 +51,18 @@
         '<div class="up-grid">' + summary.entries.map(function (entry) {
           const check = entry.canBuy;
           return '<article class="up-card ' + (entry.level >= entry.max ? 'maxed' : '') + '">' +
+            '<div class="up-main">' +
             '<div class="up-head">' + UI.icon(entry.icon) + '<b>' + U.esc(entry.name) + '</b>' + pips(entry.level, entry.max) + '</div>' +
             '<p class="up-desc">' + U.esc(SW.data.workshop.upgrade(entry.id).desc) + '</p>' +
+            '<div class="up-effects">' +
             '<div class="up-effect"><small>Сейчас</small><b>' + U.esc(entry.effect) + '</b></div>' +
             (entry.next ? '<div class="up-effect up-next"><small>Следующий уровень</small><b>' + U.esc(entry.next) + '</b></div>' : '') +
-            costLine(entry.cost) +
+            '</div></div>' +
+            '<div class="up-side">' + costLine(entry.cost) +
             '<div class="up-foot"><span class="up-level">Уровень ' + entry.level + '/' + entry.max + '</span>' +
             '<button class="metal primary" data-act="buy" data-id="' + entry.id + '" ' +
             (check.ok ? '' : 'disabled title="' + U.esc(check.reason || '') + '"') + '>' +
-            (entry.level >= entry.max ? 'Максимум' : 'Улучшить') + '</button></div>' +
+            (entry.level >= entry.max ? 'Максимум' : 'Улучшить') + '</button></div></div>' +
             '</article>';
         }).join('') + '</div>' +
         '<div class="up-foot-bar">' +

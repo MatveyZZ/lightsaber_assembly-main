@@ -8,7 +8,11 @@
 
   function data() { return SW.game.data; }
 
-  quests.def = function (id) { return SW.data.progress.quest(id); };
+  /* Кампания (этап 4) хранится в SW.data.story и ищется как резерв. */
+  quests.def = function (id) {
+    return SW.data.progress.quest(id) ||
+      (SW.data.story ? SW.data.story.campaignQuest(id) : null);
+  };
 
   quests.isActive = function (id) { return !!(data() && data().quests.active[id]); };
 
@@ -160,7 +164,9 @@
   };
 
   quests.availableFor = function (npcId) {
-    return SW.data.progress.quests.filter(function (quest) {
+    const campaign = SW.data.story ? SW.data.story.campaign : [];
+    const all = SW.data.progress.quests.concat(campaign);
+    return all.filter(function (quest) {
       if (quest.giver !== npcId) return false;
       if (quests.status(quest.id) !== 'available') return false;
       return quests.requirements(quest).length === 0;

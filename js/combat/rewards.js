@@ -36,6 +36,8 @@
 
     SW.game.recordBattle(true, enemy.id, enemy.boss);
     SW.game.quests.progress('kill', enemy.id, 1);
+    /* Этап 6: кодекс — побеждённые противники. */
+    if (SW.game.codex) SW.game.codex.add('enemy:' + enemy.id, 'enemy', enemy.name);
 
     state.rewards = result;
     if (typeof log === 'function') {

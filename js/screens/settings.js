@@ -50,7 +50,8 @@
         '<header class="screen-head"><span class="eyebrow">Система</span><h1>Настройки</h1></header>' +
         '<div class="settings-layout">' +
         '<section class="gpanel"><h2 class="gpanel-title">Звук</h2>' + soundRow('music', 'Громкость музыки') + soundRow('sound', 'Громкость звуков') +
-        '<p class="muted">Настройки сохраняются в ключе мастерской и совместимы со старой версией.</p></section>' +
+        soundRow('ambient', 'Громкость атмосферы') +
+        '<p class="muted">Настройки сохраняются в ключе мастерской и совместимы со старой версией. Музыка меняется по экранам: меню, мастерская, планета, бой.</p></section>' +
 
         '<section class="gpanel"><h2 class="gpanel-title">Интерфейс</h2>' +
         '<label class="switch-row"><span>Уменьшить анимации</span><input type="checkbox" ' + (prefs.reducedMotion ? 'checked' : '') + ' data-act="reduced"></label>' +

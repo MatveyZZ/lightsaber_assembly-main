@@ -22,7 +22,7 @@
     if (!check.ok) return { ok: false, reason: check.reason };
     if (check.unlock) SW.game.unlockPlanet(planetId);
 
-    const travelCost = 10 + planet.danger * 5;
+    const travelCost = Math.max(1, Math.round((10 + planet.danger * 5) * (1 - SW.game.ship.travelDiscount())));
     if (!SW.game.addCredits(-travelCost, 'Перелёт: ' + planet.name)) {
       return { ok: false, reason: 'Не хватает кредитов на топливо (' + travelCost + ').' };
     }
@@ -30,7 +30,12 @@
     /* Перелёт тратит игровой день (STAGE-2-PLAN §4.1.1). */
     SW.game.day.next();
     SW.ui.toast('Прибытие: ' + planet.name, 'success', 3000);
-    return { ok: true, planet: planet, cost: travelCost };
+    /* Этап 3: событие в пути (не чаще раза в игровой день). */
+    const journey = SW.game.ship.travelEvent();
+    if (journey && journey.encounter) {
+      return { ok: true, planet: planet, cost: travelCost, journey: journey, encounter: journey.encounter };
+    }
+    return { ok: true, planet: planet, cost: travelCost, journey: journey };
   };
 
   world.locations = function (planetId) {
@@ -70,17 +75,22 @@
     if (!d.collections.locations[locationId]) {
       d.collections.locations[locationId] = { at: U.now(), name: location.name };
     }
+    /* Этап 6: кодекс — посещённые места. */
+    SW.game.codex.add('place:' + locationId, 'place', location.name);
 
     const outcomes = [];
     const eq = SW.game.derived.equipmentBonus();
-    const exploreBonus = 1 + SW.game.derived.skillEffect('explore') + SW.game.derived.raceBonus('explore') + eq.explore * 0.01;
+    const env = SW.game.explore.envMods();
+    const exploreBonus = 1 + SW.game.derived.skillEffect('explore') + SW.game.derived.raceBonus('explore') + eq.explore * 0.01 + SW.game.story.companionBonus('explore');
+    /* Этап 3: погода и время суток влияют на добычу. */
+    const lootMult = 1 + Math.max(0, env.loot) + SW.game.ship.cargoBonus();
 
     /* Resources: 1-2 finds. */
     const finds = U.rand(1, 2);
     for (let i = 0; i < finds; i++) {
       const resourceId = rollResource(location);
       if (!resourceId) continue;
-      const qty = U.rand(1, 2);
+      const qty = Math.max(1, Math.round(U.rand(1, 2) * lootMult));
       SW.game.inventory.add(resourceId, qty, { silent: true });
       const item = SW.data.item(resourceId);
       outcomes.push({ type: 'item', id: resourceId, qty: qty, text: 'Найдено: ' + (item ? item.name : resourceId) + (qty > 1 ? ' ×' + qty : '') });
@@ -112,9 +122,9 @@
     SW.game.changed('explore');
     SW.game.progress.checkAchievements();
 
-    /* Encounter chance grows with danger. */
+    /* Encounter chance grows with danger; погода и время суток модифицируют. */
     let encounter = null;
-    const battleChance = Math.min(0.7, 0.18 + location.danger * 0.07);
+    const battleChance = Math.min(0.85, Math.max(0.05, 0.18 + location.danger * 0.07 + env.encounter));
     if (!options.noBattle && location.enemies.length && U.chance(battleChance)) {
       encounter = U.pick(location.enemies);
     }

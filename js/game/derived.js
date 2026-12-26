@@ -235,6 +235,10 @@
     const p = derived.player();
     const sword = derived.equippedStats();
     const eq = derived.equipmentBonus();
+    /* Этапы 3–4: щиты и орудия корабля, бонус спутника. */
+    const shipShield = SW.game.ship ? SW.game.ship.shieldBonus() : 0;
+    const shipWeapon = SW.game.ship ? SW.game.ship.weaponBonus() : 0;
+    const compShield = SW.game.story ? SW.game.story.companionBonus('shield') : 0;
     const power = sword ? sword.damage : Math.round(p.attack * 0.6);
     return {
       hp: p.hp,
@@ -242,7 +246,7 @@
       energy: p.energy,
       energyMax: p.energyMax,
       attack: Math.round(p.attack + power * 0.5),
-      damage: sword ? sword.damage : 8,
+      damage: Math.round((sword ? sword.damage : 8) * (1 + shipWeapon)),
       speed: (sword ? sword.speed : 10) + eq.speed,
       crit: U.clamp(p.crit + (sword ? sword.crit : 0) + eq.crit * 0.01, 0, 0.85),
       pierce: U.clamp(p.pierceBonus + (sword ? sword.pierce : 0), 0, 0.95),
@@ -250,7 +254,7 @@
       dodge: U.clamp(p.dodge + eq.dodge * 0.01, 0, 0.6),
       block: p.block,
       energyRegen: p.energyRegen,
-      damageTaken: p.damageTaken,
+      damageTaken: U.clamp(p.damageTaken - shipShield - compShield, -0.6, 1),
       energyCost: sword ? sword.energy : 5,
       stability: sword ? sword.stability : 50,
       sword: sword

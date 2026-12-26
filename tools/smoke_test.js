@@ -217,6 +217,9 @@ const scripts = [
   'js/data/workshop.js',
   'js/data/world.js',
   'js/data/progress.js',
+  'js/data/explore.js',
+  'js/data/story.js',
+  'js/data/activities.js',
   'js/game/state.js',
   'js/game/quality.js',
   'js/game/upgrades.js',
@@ -229,6 +232,14 @@ const scripts = [
   'js/game/quests.js',
   'js/game/progress.js',
   'js/game/world.js',
+  'js/game/explore.js',
+  'js/game/ship.js',
+  'js/game/codex.js',
+  'js/game/story.js',
+  'js/game/minigames.js',
+  'js/game/survival.js',
+  'js/game/challenges.js',
+  'js/game/guide.js',
   'js/workshop/model.js',
   'js/workshop/save.js',
   'js/combat/combat.js',
@@ -236,6 +247,7 @@ const scripts = [
   'js/combat/effects.js',
   'js/combat/ai.js',
   'js/combat/abilities.js',
+  'js/combat/stances.js',
   'js/combat/rewards.js',
   'js/combat/tutorial.js',
   'js/combat/input.js',
@@ -255,6 +267,12 @@ const scripts = [
   'js/screens/achievements.js',
   'js/screens/settings.js',
   'js/screens/dialogue.js',
+  'js/screens/ship.js',
+  'js/screens/dungeon.js',
+  'js/screens/codex.js',
+  'js/screens/activities.js',
+  'js/screens/crew.js',
+  'js/screens/guide.js',
   'js/screens/battle.js',
   'js/main.js'
 ];
@@ -294,7 +312,8 @@ ok('SW создан', !!SW);
 ok('данные деталей', SW.data.parts.handles.length === 5 && SW.data.parts.crystals.length === 7);
 ok('данные предметов', SW.data.items.list.length > 30);
 ok('рецепты', SW.data.items.recipes.length > 10);
-ok('мир', SW.data.world.planets.length === 6 && SW.data.world.enemies.length === 12);
+/* Этап 5 расширил ростер противников (новые архетипы) — проверяем не меньше исходных 12. */
+ok('мир', SW.data.world.planets.length === 6 && SW.data.world.enemies.length >= 12, 'врагов: ' + SW.data.world.enemies.length);
 ok('прогресс', SW.data.progress.achievements.length > 15 && SW.data.progress.skills.length > 15);
 ok('маршруты зарегистрированы', SW.router.routes.length > 15, String(SW.router.routes.length));
 

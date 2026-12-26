@@ -13,8 +13,15 @@
     Numpad1: 0, Numpad2: 1, Numpad3: 2, Numpad4: 3
   };
 
+  /* Этап 5: Q/W/E — переключение стоек (Атака/Защита/Поток). */
+  const STANCE_KEYS = {
+    KeyQ: 'strike',
+    KeyW: 'guard',
+    KeyE: 'flow'
+  };
+
   /*
-   * attach({ canvas, toArena, onMove, onDown, onUp, onAbility, onPause, onBlock })
+   * attach({ canvas, toArena, onMove, onDown, onUp, onAbility, onPause, onBlock, onStance })
    */
   input.attach = function (options) {
     options = options || {};
@@ -26,7 +33,8 @@
       onUp: options.onUp || function () {},
       onAbility: options.onAbility || function () {},
       onPause: options.onPause || function () {},
-      onBlock: options.onBlock || function () {}
+      onBlock: options.onBlock || function () {},
+      onStance: options.onStance || function () {}
     };
 
     const state = {
@@ -115,6 +123,11 @@
       if (code in KEY_ACTIONS) {
         if (event.preventDefault) event.preventDefault();
         handlers.onAbility(KEY_ACTIONS[code]);
+        return;
+      }
+      if (code in STANCE_KEYS) {
+        if (event.preventDefault) event.preventDefault();
+        handlers.onStance(STANCE_KEYS[code]);
       }
     }
 
@@ -180,4 +193,5 @@
   };
 
   input.KEY_ACTIONS = KEY_ACTIONS;
+  input.STANCE_KEYS = STANCE_KEYS;
 })();
