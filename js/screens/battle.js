@@ -146,11 +146,14 @@
       '<div class="arena-mid">' +
       '<span class="arena-kind">' + (enemy.boss ? 'Босс' : enemy.cls === 'elite' ? 'Элита' : 'Противник') + ' · ур. ' + enemy.level + '</span>' +
       '<b class="arena-name">' + U.esc(enemy.name) + '</b>' +
+      '<span class="arena-group" data-arena-group hidden></span>' +
       '<span class="arena-ai" aria-live="polite">Наблюдает</span>' +
       '</div>' +
 
       '<div class="arena-side enemy">' +
-      '<div class="arena-who"><div class="arena-id right"><b>' + U.esc(enemy.name) + '</b><small data-enemy-phase>Обычный противник</small></div>' +
+      /* Имя врага уже показано в верхней панели (.arena-name) — здесь только
+         фаза/состояние и бары, чтобы не дублировать текст. */
+      '<div class="arena-who"><div class="arena-id right"><small data-enemy-phase>Обычный противник</small></div>' +
       '<img class="arena-avatar" src="' + UI.enemySprite(enemy.id) + '" alt=""></div>' +
       bar('hp', 'HP') +
       bar('en', 'Энергия') +
@@ -161,6 +164,12 @@
 
       '<div class="arena-bottom">' +
       '<div class="arena-abilities" role="group" aria-label="Способности"></div>' +
+      '<div class="arena-stances" role="group" aria-label="Стойки">' +
+      (SW.combatStances ? SW.combatStances.list.map(function (st) {
+        return '<button class="arena-stance" type="button" data-act="stance" data-id="' + st.id + '" data-stance="' + st.id + '" title="' + U.esc(st.desc) + '">' +
+          '<span>' + U.esc(st.name) + '</span><kbd>' + st.key + '</kbd></button>';
+      }).join('') : '') +
+      '</div>' +
       '<div class="arena-controls">' +
       '<button class="arena-btn" data-act="block" type="button" aria-pressed="false">' + UI.icon('shield') + '<span>Блок</span></button>' +
       '<button class="arena-btn" data-act="pause" type="button">' + UI.icon('gear') + '<span>Пауза</span></button>' +
@@ -197,10 +206,13 @@
       hint: find(root, '.arena-hint'),
       coach: find(root, '.arena-coach'),
       blockBtn: find(root, '[data-act="block"]'),
+      stances: root.querySelectorAll ? root.querySelectorAll('.arena-stance') : [],
+      group: find(root, '[data-arena-group]'),
       phase: null,
       logKey: '',
       abilityKey: '',
       overlayKey: '',
+      stanceKey: '',
       coachKey: '',
       tutorial: null
     };
@@ -291,7 +303,7 @@
       hud.overlay.className = 'arena-overlay paused';
       hud.overlay.innerHTML = '<div class="arena-result">' +
         '<h2>Пауза</h2>' +
-        '<p class="muted">Клинок следует за курсором или пальцем. Shift или K — блок, 1–4 — способности, Esc или P — пауза.</p>' +
+        '<p class="muted">Клинок следует за курсором или пальцем. Shift или K — блок, 1–4 — способности, Q/W/E — стойки, Esc или P — пауза.</p>' +
         '<div class="result-actions">' +
         '<button class="metal primary" data-act="resume" type="button">Продолжить</button>' +
         '<button class="metal" data-act="flee" type="button">Отступить</button>' +
@@ -332,8 +344,32 @@
   }
 
   function phaseLabel(snapshot) {
+    if (snapshot.bossPhaseName) return 'Фаза: ' + snapshot.bossPhaseName;
     if (!snapshot.boss) return 'Обычный противник';
     return 'Фаза ' + Math.max(1, Number(snapshot.enemyPhase) || 1);
+  }
+
+  /* Этап 5: подсветка активной стойки и индикатор группы/спутника. */
+  function renderStances(snapshot) {
+    if (!hud || !hud.stances || !snapshot.stance) return;
+    const key = snapshot.stance.id;
+    if (key === hud.stanceKey) return;
+    hud.stanceKey = key;
+    hud.stances.forEach(function (btn) {
+      const active = btn.dataset && btn.dataset.stance === key;
+      if (btn.classList) btn.classList.toggle('active', !!active);
+      if (btn.setAttribute) btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+  }
+
+  function renderGroup(snapshot) {
+    if (!hud || !hud.group) return;
+    const parts = [];
+    if (snapshot.groupSize > 1) parts.push('Противников: ' + snapshot.groupSize + (snapshot.defeated ? ' · повержено: ' + snapshot.defeated : ''));
+    if (snapshot.companion) parts.push('Спутник: ' + snapshot.companion.name);
+    const text = parts.join(' · ');
+    if (hud.group.textContent !== text) hud.group.textContent = text;
+    if (hud.group.hidden === (text === '')) hud.group.hidden = text === '';
   }
 
   function onHud(snapshot) {
@@ -355,6 +391,8 @@
     if (hud.blockBtn && hud.blockBtn.setAttribute) hud.blockBtn.setAttribute('aria-pressed', snapshot.blocking ? 'true' : 'false');
     renderLog(snapshot.log || []);
     renderAbilities(snapshot.abilities || []);
+    renderStances(snapshot);
+    renderGroup(snapshot);
     renderOverlay(snapshot);
 
     /* Интерактивное обучение: продвигается только по реальным действиям. */
@@ -374,6 +412,29 @@
       hudTimer = null;
       if (SW.ui && SW.ui.shell) SW.ui.shell.render();
     }, 400);
+  }
+
+  /* Этапы 3/7: завершить бой из подземелья или выживания и вернуть игрока.
+     Возвращает true, если бой был «внешним» (не обычная арена). */
+  function settleExternalBattle() {
+    const rt = SW.combat.realtime;
+    const st = rt.state();
+    const won = !!(st && st.phase === 'victory');
+    const pending = SW.game.explore.getPendingDungeon ? SW.game.explore.getPendingDungeon() : null;
+    SW.combat.close();
+    if (pending) {
+      if (won) SW.game.explore.clearCombatRoom(pending.dungeonId, pending.enemyId);
+      SW.game.explore.clearPendingDungeon();
+      SW.router.navigate('dungeon/' + pending.dungeonId);
+      return true;
+    }
+    if (SW.game.survival && SW.game.survival.active()) {
+      if (won) SW.game.survival.onVictory();
+      else SW.game.survival.onDefeat();
+      SW.router.navigate('survival');
+      return true;
+    }
+    return false;
   }
 
   /* ---------- Route ---------- */
@@ -398,10 +459,12 @@
           try { hasCtx = !!canvas.getContext('2d'); } catch (e) { hasCtx = false; }
         }
         if (hasCtx && bindHud()) {
-          const result = SW.combat.realtime.start(enemyId, {
-            canvas: hud.canvas,
-            onUpdate: onHud
-          });
+          /* Этап 7: в режиме выживания бой масштабируется волной. */
+          const startOptions = { canvas: hud.canvas, onUpdate: onHud };
+          if (SW.game.survival && SW.game.survival.active()) {
+            startOptions.waveScale = SW.game.survival.waveScale();
+          }
+          const result = SW.combat.realtime.start(enemyId, startOptions);
           if (result.ok) {
             if (SW.audio) SW.audio.hum(true);
             hud.tutorial = SW.combatTutorial.create(SW.combat.realtime.state());
@@ -488,6 +551,7 @@
         SW.router.rerender();
       },
       again: function () {
+        if (settleExternalBattle()) return;
         const running = SW.combat.realtime.state();
         if (running) {
           const id = running.enemyId;
@@ -501,13 +565,17 @@
         SW.router.navigate('battle/' + id, { force: true });
       },
       continue: function () {
-        SW.combat.close();
+        if (settleExternalBattle()) return;
         SW.router.navigate(planetRoute());
       },
 
       /* --- только арена --- */
       pause: function () { SW.combat.realtime.togglePause(); },
       resume: function () { SW.combat.realtime.resume(); },
+      stance: function (el) {
+        const result = SW.combat.realtime.setStance(el.dataset.id);
+        if (!result.ok && result.reason) SW.ui.toast(result.reason, 'danger', 2000);
+      },
       'tutorial-skip': function () {
         if (!hud || !hud.tutorial) return;
         hud.tutorial.skip();

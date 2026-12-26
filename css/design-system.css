@@ -1,0 +1,3684 @@
+/* SABER WORKSHOP — ДИЗАЙН-СИСТЕМА (ЭТАП A)
+   Подключается после styles.css, game.css и redesign.css.
+
+   Назначение: единый визуальный язык HD Pixel Art RPG «Орбитальная кузница» —
+   токены, типографика, кнопки, панели, карточки, вкладки, бейджи, полосы,
+   модальные окна, уведомления, поля ввода, анимации и доступность.
+
+   Границы: только оформление. Игровая логика, маршруты, обработчики, сохранения,
+   экономика, бой, конструктор и его геометрия не затрагиваются. Слой не применяет
+   правил к .workbench (оригинальная мастерская) кроме явно указанных случаев.
+
+   Содержание:
+     1. Токены
+     2. База и доступность
+     3. Типографика
+     4. Кнопки
+     5. Панели
+     6. Карточки и состояния
+     7. Вкладки
+     8. Бейджи, теги, чипы
+     9. Полосы, характеристики, KPI
+    10. Модальные окна
+    11. Уведомления, баннеры, пустые состояния
+    12. Поля ввода и подсказки
+    13. Анимации и reduced-motion
+    14. Адаптация и big-ui
+   ========================================================================== */
+
+/* ==========================================================================
+   1. ТОКЕНЫ
+   ========================================================================== */
+
+:root {
+  color-scheme: dark;
+
+  /* --- Цвет: поверхности --- */
+  --ds-bg-0: #05080f;
+  --ds-bg-1: #0a1120;
+  --ds-bg-2: #0e1729;
+  --ds-surface-1: linear-gradient(180deg, rgba(20, 31, 54, 0.86), rgba(11, 18, 34, 0.92));
+  --ds-surface-2: linear-gradient(180deg, rgba(27, 41, 69, 0.94), rgba(14, 23, 42, 0.96));
+  --ds-surface-3: linear-gradient(180deg, #16233d, #0c1528);
+  --ds-surface-inset: rgba(4, 8, 16, 0.55);
+  --ds-surface-hover: rgba(34, 52, 86, 0.72);
+
+  /* --- Цвет: линии --- */
+  --ds-line-1: rgba(126, 158, 177, 0.14);
+  --ds-line-2: rgba(126, 158, 177, 0.26);
+  --ds-line-3: rgba(126, 158, 177, 0.42);
+  --ds-line-hi: rgba(255, 255, 255, 0.07);
+
+  /* --- Цвет: текст --- */
+  --ds-text-1: #eaf3ff;
+  --ds-text-2: #a9bcd8;
+  --ds-text-3: #7f92b2;
+
+  /* --- Цвет: акценты и семантика --- */
+  --ds-accent: #5fe8ff;
+  --ds-accent-hi: #9df6ff;
+  --ds-accent-deep: #1aa6c6;
+  --ds-gold: #ffd166;
+  --ds-good: #6cff9e;
+  --ds-bad: #ff6b7d;
+  --ds-warn: #ffcf6b;
+  --ds-info: #7db8ff;
+  --ds-on-accent: #06202b;
+
+  /* --- Редкость --- */
+  --ds-r-common: #c3d0e4;
+  --ds-r-uncommon: #6cff9e;
+  --ds-r-rare: #5fe8ff;
+  --ds-r-epic: #c86bff;
+  --ds-r-legendary: #ffb84d;
+
+  /* --- Типографика --- */
+  --ds-fs-caption: 13px;
+  --ds-fs-sm: 14px;
+  --ds-fs-body: 15px;
+  --ds-fs-body-lg: 16px;
+  --ds-fs-h4: 17px;
+  --ds-fs-h3: 18px;
+  --ds-fs-h2: 20px;
+  --ds-fs-h1: clamp(24px, 2.2vw, 30px);
+  --ds-fs-kpi: clamp(20px, 1.8vw, 28px);
+  --ds-fs-display: clamp(32px, 4vw, 56px);
+  --ds-font-head: Ithaca, sans-serif;
+  --ds-font-text: Epilepsy, sans-serif;
+
+  /* --- Пространство --- */
+  --ds-space-1: 4px;
+  --ds-space-2: 8px;
+  --ds-space-3: 12px;
+  --ds-space-4: 16px;
+  --ds-space-5: 20px;
+  --ds-space-6: 24px;
+  --ds-space-7: 32px;
+
+  /* --- Радиусы --- */
+  --ds-r-xs: 4px;
+  --ds-r-sm: 8px;
+  --ds-r-md: 12px;
+  --ds-r-lg: 16px;
+  --ds-r-pill: 999px;
+
+  /* --- Управление --- */
+  --ds-tap: 44px;
+  --ds-tap-touch: 48px;
+  --ds-control-h: 44px;
+
+  /* --- Тени и свечения --- */
+  --ds-elev-1: inset 0 1px 0 var(--ds-line-hi), 0 6px 18px rgba(2, 6, 14, 0.35);
+  --ds-elev-2: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 10px 26px rgba(2, 6, 14, 0.45);
+  --ds-elev-3: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 18px 48px rgba(0, 0, 0, 0.6);
+  --ds-glow-accent: 0 0 0 1px rgba(95, 232, 255, 0.35), 0 0 18px rgba(95, 232, 255, 0.18);
+  --ds-glow-danger: 0 0 0 1px rgba(255, 107, 125, 0.4), 0 0 16px rgba(255, 107, 125, 0.16);
+
+  /* --- Анимации --- */
+  --ds-dur-1: 120ms;
+  --ds-dur-2: 180ms;
+  --ds-dur-3: 260ms;
+  --ds-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ds-ease-out: cubic-bezier(0.16, 0.85, 0.2, 1);
+}
+
+/* Крупный интерфейс: шкала растёт на 2 px, заголовки ограничены clamp(). */
+body.big-ui {
+  --ds-fs-caption: 15px;
+  --ds-fs-sm: 16px;
+  --ds-fs-body: 17px;
+  --ds-fs-body-lg: 18px;
+  --ds-fs-h4: 19px;
+  --ds-fs-h3: 20px;
+  --ds-fs-h2: 22px;
+  --ds-tap: 48px;
+}
+
+/* ==========================================================================
+   2. БАЗА И ДОСТУПНОСТЬ
+   ========================================================================== */
+
+body {
+  font-family: var(--ds-font-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+.game-app:not(.workbench) {
+  color: var(--ds-text-1);
+}
+
+.game-app:not(.workbench) ::selection {
+  background: rgba(95, 232, 255, 0.3);
+  color: #fff;
+}
+
+/* Фокус: одно кольцо на весь интерфейс, не перекрывается панелями. */
+.game-app:not(.workbench) :focus-visible,
+dialog.game-dialog :focus-visible {
+  outline: 2px solid var(--ds-accent-hi);
+  outline-offset: 2px;
+  border-radius: var(--ds-r-sm);
+}
+
+/* Скроллбар рабочей области — тонкий, в цвете акцента. */
+.screen-body,
+.inv-detail {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(95, 232, 255, 0.28) transparent;
+}
+
+/* ==========================================================================
+   3. ТИПОГРАФИКА
+   Шкала: 13 / 14 / 15 / 16 / 17 / 18 / 20 / 24–30 / 20–28.
+   ========================================================================== */
+
+/* --- Заголовки экранов: 24–30 px --- */
+.game-app:not(.workbench) .screen-head h1,
+.hub-banner-info h1,
+.profile-main h1,
+.planet-head-info h1 {
+  font-size: var(--ds-fs-h1);
+  line-height: 1.14;
+  letter-spacing: 0.01em;
+  color: var(--ds-text-1);
+}
+
+/* Стартовый экран без персонажа сохраняет крупный заголовок (96 px) —
+   это титульный экран, а не игровой, шкала h1 к нему не применяется. */
+
+/* --- Надзаголовок: 13 px, акцентная риска --- */
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  font-family: var(--ds-font-text);
+  font-size: var(--ds-fs-caption);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ds-accent);
+}
+
+.eyebrow::before {
+  content: '';
+  width: 14px;
+  height: 2px;
+  flex: none;
+  background: var(--ds-accent);
+  box-shadow: 0 0 8px rgba(95, 232, 255, 0.55);
+}
+
+/* --- Заголовки панелей и блоков: 18–20 px --- */
+.gpanel-title {
+  font-size: var(--ds-fs-h2);
+  letter-spacing: 0.05em;
+  color: var(--ds-text-1);
+  line-height: 1.25;
+  position: relative;
+  padding-left: 12px;
+}
+
+.gpanel-title::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.22em;
+  bottom: 0.22em;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--ds-accent);
+  box-shadow: 0 0 8px rgba(95, 232, 255, 0.45);
+}
+
+.hub-panel h3,
+.preview-stats h3 {
+  font-size: var(--ds-fs-h3);
+  letter-spacing: 0.04em;
+  color: var(--ds-text-1);
+  line-height: 1.3;
+}
+
+.detail-card h2 {
+  font-size: var(--ds-fs-h1);
+  line-height: 1.16;
+}
+
+/* --- Основной текст --- */
+.game-app:not(.workbench) p,
+.game-app:not(.workbench) li {
+  line-height: 1.55;
+}
+
+/* --- Ключевые числа: 20–28 px, табличные цифры --- */
+.stat-grid b,
+.derived-grid b,
+.ach-stat b {
+  font-size: var(--ds-fs-kpi);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ds-text-1);
+}
+
+.ord-r b,
+.hud-meta b {
+  font-variant-numeric: tabular-nums;
+}
+
+.ord-r b {
+  font-size: var(--ds-fs-h3);
+  line-height: 1.2;
+}
+
+.stat-grid span,
+.derived-grid span,
+.stats-grid span {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   4. КНОПКИ
+   Варианты: secondary (по умолчанию), primary, danger, ghost.
+   Высота ≥ 44 px, на тач-устройствах ≥ 48 px.
+   ========================================================================== */
+
+.game-app:not(.workbench) .metal {
+  min-height: var(--ds-tap);
+  padding: 10px 18px;
+  border-radius: var(--ds-r-sm);
+  border: 1px solid var(--ds-line-2);
+  background: linear-gradient(180deg, rgba(32, 48, 80, 0.95), rgba(15, 24, 44, 0.96));
+  color: var(--ds-text-1);
+  font-size: var(--ds-fs-body);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-shadow: none;
+  box-shadow: inset 0 1px 0 var(--ds-line-hi), 0 2px 0 rgba(0, 0, 0, 0.32);
+  transition: transform var(--ds-dur-1) var(--ds-ease),
+    border-color var(--ds-dur-1) var(--ds-ease),
+    background-color var(--ds-dur-1) var(--ds-ease),
+    box-shadow var(--ds-dur-1) var(--ds-ease);
+}
+
+.game-app:not(.workbench) .metal:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: var(--ds-line-3);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 4px 14px rgba(2, 6, 14, 0.5);
+}
+
+.game-app:not(.workbench) .metal:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+
+.game-app:not(.workbench) .metal:disabled,
+.game-app:not(.workbench) .metal[aria-disabled="true"] {
+  opacity: 0.45;
+  transform: none;
+  box-shadow: none;
+  cursor: default;
+}
+
+/* Основное действие: циановая плашка, тёмный текст. */
+.game-app:not(.workbench) .metal.primary {
+  background: linear-gradient(180deg, var(--ds-accent-hi), var(--ds-accent) 45%, var(--ds-accent-deep));
+  border-color: rgba(255, 255, 255, 0.28);
+  color: var(--ds-on-accent);
+  text-shadow: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 6px 18px rgba(95, 232, 255, 0.22);
+}
+
+.game-app:not(.workbench) .metal.primary:hover:not(:disabled) {
+  border-color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 8px 24px rgba(95, 232, 255, 0.34);
+}
+
+/* Опасное действие. */
+.game-app:not(.workbench) .metal.danger {
+  background: linear-gradient(180deg, rgba(128, 36, 52, 0.95), rgba(72, 18, 30, 0.96));
+  border-color: rgba(255, 107, 125, 0.45);
+  color: #ffe9ec;
+}
+
+.game-app:not(.workbench) .metal.danger:hover:not(:disabled) {
+  border-color: var(--ds-bad);
+  box-shadow: var(--ds-glow-danger);
+}
+
+/* Второстепенная кнопка-ссылка. */
+.game-app:not(.workbench) .metal.ghost {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--ds-text-2);
+}
+
+.game-app:not(.workbench) .metal.ghost:hover:not(:disabled) {
+  color: var(--ds-text-1);
+  background: rgba(95, 232, 255, 0.08);
+  border-color: var(--ds-line-1);
+}
+
+.game-app:not(.workbench) .metal.wide {
+  width: 100%;
+}
+
+/* Компактная кнопка: размеры зоны нажатия задаёт слой 1B, здесь — только вид. */
+.game-app:not(.workbench) .mini-btn {
+  background: var(--ds-surface-inset);
+  border: 1px solid var(--ds-line-2);
+  border-radius: var(--ds-r-sm);
+  color: var(--ds-text-1);
+  font-weight: 600;
+  transition: border-color var(--ds-dur-1) var(--ds-ease),
+    background-color var(--ds-dur-1) var(--ds-ease);
+}
+
+.game-app:not(.workbench) .mini-btn:hover:not(:disabled) {
+  border-color: var(--ds-accent);
+  background: rgba(95, 232, 255, 0.1);
+}
+
+/* Кнопки-иконки вне мастерской. */
+.game-app:not(.workbench) .icon {
+  border-radius: var(--ds-r-sm);
+  transition: background-color var(--ds-dur-1) var(--ds-ease), transform var(--ds-dur-1) var(--ds-ease);
+}
+
+.game-app:not(.workbench) .icon:hover:not(:disabled) {
+  background: rgba(95, 232, 255, 0.1);
+  transform: translateY(-1px);
+}
+
+/* ==========================================================================
+   5. ПАНЕЛИ
+   Уровень 1: поверхность + верхний блик, без жёсткой рамки.
+   ========================================================================== */
+
+.gpanel,
+.hub-panel,
+.hub-banner,
+.detail-card,
+.profile-hero,
+.empty-panel,
+.locked-panel,
+.detail-empty,
+.dialogue-box,
+.dialogue-portrait {
+  background: var(--ds-surface-1);
+  border: 1px solid var(--ds-line-1);
+  border-radius: var(--ds-r-md);
+  box-shadow: var(--ds-elev-1);
+}
+
+/* Панель с заголовком: шапка отделена деликатной линией. */
+.gpanel {
+  padding: var(--ds-space-4);
+  gap: var(--ds-space-3);
+}
+
+.gpanel > .gpanel-title {
+  padding-bottom: var(--ds-space-3);
+  border-bottom: 1px solid var(--ds-line-1);
+}
+
+/* Вложенные «углубления» внутри панелей: списки и сетки без лишних рамок. */
+.stat-row,
+.equip-row,
+.rep-row,
+.derived-grid span,
+.stats-grid span,
+.stat-grid span {
+  background: var(--ds-surface-inset);
+  border: 1px solid transparent;
+  border-radius: var(--ds-r-sm);
+}
+
+.derived-grid span,
+.stats-grid span,
+.stat-grid span {
+  padding: 8px 10px;
+}
+
+/* Заголовок экрана: компактнее, без лишнего воздуха. */
+.game-app:not(.workbench) .screen-head {
+  gap: 6px;
+}
+
+.game-app:not(.workbench) .screen-head p {
+  margin: 0;
+  max-width: 78ch;
+}
+
+/* ==========================================================================
+   6. КАРТОЧКИ И СОСТОЯНИЯ
+   Базовые правила намеренно без повышенной специфичности: варианты
+   .locked / .current / .maxed / .selected из предыдущих слоёв сохраняются.
+   ========================================================================== */
+
+.hub-card,
+.planet-card,
+.inv-cell,
+.ord-card,
+.up-card,
+.ach-card,
+.col-card,
+.shop-card,
+.recipe-card,
+.loc-card,
+.quest-card,
+.race-card,
+.spec-card,
+.skill-card,
+.npc-card,
+.quest-mini,
+.loc-mini-card {
+  background: var(--ds-surface-2);
+  border: 1px solid var(--ds-line-2);
+  border-radius: var(--ds-r-md);
+  box-shadow: inset 0 1px 0 var(--ds-line-hi);
+  transition: transform var(--ds-dur-1) var(--ds-ease),
+    border-color var(--ds-dur-1) var(--ds-ease),
+    box-shadow var(--ds-dur-1) var(--ds-ease),
+    background-color var(--ds-dur-1) var(--ds-ease);
+}
+
+.hub-card:hover,
+.planet-card:hover,
+.inv-cell:hover,
+.ord-card:hover,
+.up-card:hover,
+.ach-card:hover,
+.col-card:hover,
+.shop-card:hover,
+.recipe-card:hover,
+.loc-card:hover,
+.quest-card:hover,
+.race-card:hover,
+.spec-card:hover,
+.skill-card:hover,
+.npc-card:hover,
+.quest-mini:hover,
+.loc-mini-card:hover {
+  border-color: var(--ds-line-3);
+  box-shadow: var(--ds-elev-2);
+}
+
+/* Выбрано: акцентная риска слева + циановая подсветка. */
+.inv-cell.selected,
+.race-card.selected,
+.spec-card.selected {
+  border-color: rgba(95, 232, 255, 0.55);
+  background: linear-gradient(180deg, rgba(28, 60, 82, 0.9), rgba(13, 30, 48, 0.94));
+  box-shadow: inset 3px 0 0 var(--ds-accent), var(--ds-glow-accent);
+}
+
+/* Недоступно / заблокировано: приглушённо и без подъёма. */
+.up-card.is-locked,
+.ord-card.is-locked,
+.inv-cell.is-locked {
+  opacity: 0.55;
+  border-style: dashed;
+  box-shadow: none;
+}
+
+.planet-card.locked:hover,
+.skill-card.locked:hover,
+.quest-card.completed:hover,
+.col-card.unknown:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+/* Ошибка и успех: единый язык для любых карточек. */
+.hub-card.is-error,
+.planet-card.is-error,
+.inv-cell.is-error,
+.ord-card.is-error,
+.up-card.is-error,
+.recipe-card.is-error,
+.quest-card.is-error,
+.shop-card.is-error {
+  border-color: rgba(255, 107, 125, 0.65);
+  box-shadow: inset 0 1px 0 var(--ds-line-hi), var(--ds-glow-danger);
+}
+
+.hub-card.is-success,
+.planet-card.is-success,
+.inv-cell.is-success,
+.ord-card.is-success,
+.up-card.is-success,
+.recipe-card.is-success,
+.quest-card.is-success,
+.shop-card.is-success {
+  border-color: rgba(108, 255, 158, 0.55);
+  box-shadow: inset 0 1px 0 var(--ds-line-hi), 0 0 16px rgba(108, 255, 158, 0.12);
+}
+
+/* Карточка предмета с редкостью: цветная риска слева. */
+.inv-cell[class*="r-"] {
+  position: relative;
+}
+
+.inv-cell.r-common { border-color: rgba(195, 208, 228, 0.32); }
+.inv-cell.r-uncommon { border-color: rgba(108, 255, 158, 0.4); }
+.inv-cell.r-rare { border-color: rgba(95, 232, 255, 0.45); }
+.inv-cell.r-epic { border-color: rgba(200, 107, 255, 0.5); }
+.inv-cell.r-legendary { border-color: rgba(255, 184, 77, 0.55); }
+
+/* Текущая планета: акцентная кромка без «двойной» рамки. */
+.planet-card.current {
+  border-color: var(--ds-accent);
+  box-shadow: inset 0 1px 0 var(--ds-line-hi), var(--ds-glow-accent);
+}
+
+/* Название карточки — 17 px. */
+.hub-card b,
+.inv-name,
+.ord-head b,
+.up-head b,
+.ach-body b,
+.shop-card b,
+.col-card b {
+  line-height: 1.3;
+}
+
+/* ==========================================================================
+   7. ВКЛАДКИ
+   Активная вкладка различима цветом текста, подложкой и нижней полосой.
+   ========================================================================== */
+
+.inv-tab {
+  min-height: var(--ds-tap);
+  padding: 8px 16px;
+  border-radius: var(--ds-r-pill);
+  border: 1px solid var(--ds-line-1);
+  background: var(--ds-surface-inset);
+  color: var(--ds-text-2);
+  font-size: var(--ds-fs-sm);
+  font-weight: 600;
+  transition: color var(--ds-dur-1) var(--ds-ease),
+    border-color var(--ds-dur-1) var(--ds-ease),
+    background-color var(--ds-dur-1) var(--ds-ease);
+}
+
+.inv-tab:hover:not(.active) {
+  color: var(--ds-text-1);
+  border-color: var(--ds-line-3);
+  background: rgba(95, 232, 255, 0.06);
+}
+
+.inv-tab.active,
+.inv-tab[aria-selected="true"] {
+  color: var(--ds-text-1);
+  background: rgba(95, 232, 255, 0.14);
+  border-color: var(--ds-accent);
+  box-shadow: inset 0 -2px 0 var(--ds-accent), 0 0 14px rgba(95, 232, 255, 0.12);
+}
+
+.inv-tab:disabled,
+.inv-tab[aria-disabled="true"] {
+  opacity: 0.45;
+  border-color: var(--ds-line-1);
+}
+
+/* ==========================================================================
+   8. БЕЙДЖИ, ТЕГИ, ЧИПЫ
+   ========================================================================== */
+
+.tag,
+.gchip,
+.rarity,
+.ord-type,
+.ord-planet,
+.danger-badge,
+.here,
+.lock-reason {
+  border-radius: var(--ds-r-pill);
+  font-weight: 600;
+}
+
+.tag,
+.gchip {
+  background: var(--ds-surface-inset);
+  border: 1px solid var(--ds-line-1);
+  color: var(--ds-text-2);
+}
+
+.tag b,
+.gchip b {
+  color: var(--ds-text-1);
+}
+
+.tag.active-tag {
+  color: var(--ds-good);
+  border-color: rgba(108, 255, 158, 0.4);
+  background: rgba(108, 255, 158, 0.08);
+}
+
+.tag.danger {
+  color: var(--ds-bad);
+  border-color: rgba(255, 107, 125, 0.4);
+  background: rgba(255, 107, 125, 0.08);
+}
+
+/* Плашки поверх карточек: светлый текст на плотной подложке —
+   контраст ≥ 4.5:1 (полупрозрачный красный текст на розовом фоне давал 2.86). */
+.danger-badge {
+  color: #ffdbe0;
+  background: rgba(104, 24, 38, 0.88);
+  border-color: rgba(255, 107, 125, 0.55);
+}
+
+.here {
+  color: #d8fcff;
+  background: rgba(10, 50, 66, 0.88);
+  border-color: rgba(95, 232, 255, 0.55);
+}
+
+/* ==========================================================================
+   9. ПОЛОСЫ, ХАРАКТЕРИСТИКИ, KPI
+   ========================================================================== */
+
+/* Высоту 20 px задаёт redesign.css: 13 px подпись внутри полосы не обрезается. */
+.gbar {
+  background: var(--ds-surface-inset);
+  border: 1px solid var(--ds-line-1);
+  overflow: hidden;
+}
+
+.gbar span {
+  font-size: var(--ds-fs-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Углублённая сетка характеристик: ячейки разделены, а не обведены. */
+.stat-grid {
+  gap: 6px;
+}
+
+.effect-line {
+  background: var(--ds-surface-inset);
+  border: 1px solid var(--ds-line-1);
+  border-radius: var(--ds-r-sm);
+  padding: 10px 12px;
+}
+
+.detail-meta {
+  color: var(--ds-text-2);
+}
+
+/* ==========================================================================
+   10. МОДАЛЬНЫЕ ОКНА
+   Без backdrop-filter: только затемнение и масштабирование панели.
+   ========================================================================== */
+
+dialog::backdrop {
+  background: rgba(3, 6, 14, 0.72);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+dialog.game-dialog {
+  animation: ds-scale-in var(--ds-dur-3) var(--ds-ease-out);
+}
+
+dialog.game-dialog .dialog-content {
+  background: var(--ds-surface-3);
+  border: 1px solid var(--ds-line-2);
+  border-top: 2px solid var(--ds-accent);
+  border-radius: var(--ds-r-lg);
+  box-shadow: var(--ds-elev-3);
+  gap: var(--ds-space-3);
+  padding: var(--ds-space-5);
+}
+
+dialog.game-dialog .dialog-content h2 {
+  font-size: var(--ds-fs-h1);
+  line-height: 1.18;
+  color: var(--ds-text-1);
+}
+
+dialog.game-dialog .gd-body {
+  gap: var(--ds-space-2);
+}
+
+dialog.game-dialog .gd-body p,
+dialog.game-dialog .gd-body li,
+dialog.game-dialog .plain-list {
+  font-size: var(--ds-fs-sm);
+  color: var(--ds-text-2);
+}
+
+dialog.game-dialog .gd-body h3 {
+  font-size: var(--ds-fs-caption);
+  letter-spacing: 0.12em;
+  color: var(--ds-accent);
+}
+
+dialog.game-dialog .dialog-actions {
+  gap: var(--ds-space-2);
+  margin-top: var(--ds-space-2);
+}
+
+dialog.game-dialog .dialog-actions .metal {
+  min-height: var(--ds-tap);
+  padding: 10px 18px;
+  border-radius: var(--ds-r-sm);
+  border: 1px solid var(--ds-line-2);
+  background: linear-gradient(180deg, rgba(32, 48, 80, 0.95), rgba(15, 24, 44, 0.96));
+  color: var(--ds-text-1);
+  font-size: var(--ds-fs-sm);
+  font-weight: 600;
+  text-shadow: none;
+  box-shadow: inset 0 1px 0 var(--ds-line-hi), 0 2px 0 rgba(0, 0, 0, 0.32);
+  transition: transform var(--ds-dur-1) var(--ds-ease),
+    border-color var(--ds-dur-1) var(--ds-ease),
+    box-shadow var(--ds-dur-1) var(--ds-ease);
+}
+
+dialog.game-dialog .dialog-actions .metal:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: var(--ds-line-3);
+}
+
+dialog.game-dialog .dialog-actions .metal.primary {
+  background: linear-gradient(180deg, var(--ds-accent-hi), var(--ds-accent) 45%, var(--ds-accent-deep));
+  border-color: rgba(255, 255, 255, 0.28);
+  color: var(--ds-on-accent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 6px 18px rgba(95, 232, 255, 0.22);
+}
+
+dialog.game-dialog .dialog-actions .metal.danger {
+  background: linear-gradient(180deg, rgba(128, 36, 52, 0.95), rgba(72, 18, 30, 0.96));
+  border-color: rgba(255, 107, 125, 0.45);
+  color: #ffe9ec;
+}
+
+dialog.game-dialog .dialog-actions .metal.danger:hover:not(:disabled) {
+  border-color: var(--ds-bad);
+  box-shadow: var(--ds-glow-danger);
+}
+
+dialog.game-dialog .dlg-error {
+  color: var(--ds-bad);
+  font-size: var(--ds-fs-caption);
+}
+
+/* ==========================================================================
+   11. УВЕДОМЛЕНИЯ, БАННЕРЫ, ПУСТЫЕ СОСТОЯНИЯ
+   ========================================================================== */
+
+.gtoast {
+  padding: 11px 14px;
+  border-radius: var(--ds-r-sm);
+  border: 1px solid var(--ds-line-2);
+  border-left-width: 3px;
+  background: var(--ds-surface-3);
+  color: var(--ds-text-1);
+  font-size: var(--ds-fs-sm);
+  box-shadow: var(--ds-elev-2);
+  animation: ds-toast-in var(--ds-dur-2) var(--ds-ease-out);
+}
+
+.gtoast .px-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.gtoast.success { border-left-color: var(--ds-good); color: var(--ds-text-1); }
+.gtoast.success .px-icon { color: var(--ds-good); }
+.gtoast.danger { border-left-color: var(--ds-bad); color: var(--ds-text-1); }
+.gtoast.danger .px-icon { color: var(--ds-bad); }
+.gtoast.reward { border-left-color: var(--ds-gold); color: var(--ds-text-1); }
+.gtoast.reward .px-icon { color: var(--ds-gold); }
+
+.notice-banner {
+  background: var(--ds-surface-inset);
+  border: 1px solid var(--ds-line-1);
+  border-left: 3px solid var(--ds-warn);
+  border-radius: var(--ds-r-sm);
+  color: var(--ds-text-2);
+}
+
+.empty-panel,
+.locked-panel,
+.detail-empty {
+  background: var(--ds-surface-inset);
+  border: 1px dashed var(--ds-line-2);
+  box-shadow: none;
+  color: var(--ds-text-2);
+}
+
+.empty-panel b,
+.locked-panel h2 {
+  color: var(--ds-text-1);
+}
+
+.locked-panel .px-icon {
+  color: var(--ds-warn);
+}
+
+.lock-note {
+  background: var(--ds-surface-inset);
+  border: 1px dashed var(--ds-line-2);
+  border-radius: var(--ds-r-sm);
+  color: var(--ds-text-2);
+}
+
+/* ==========================================================================
+   12. ПОЛЯ ВВОДА И ПОДСКАЗКИ
+   ========================================================================== */
+
+.game-app:not(.workbench) input[type="search"],
+.game-app:not(.workbench) input[type="text"],
+.game-app:not(.workbench) input:not([type]),
+.game-app:not(.workbench) select,
+.game-app:not(.workbench) textarea {
+  background: var(--ds-surface-inset);
+  border: 1px solid var(--ds-line-2);
+  border-radius: var(--ds-r-sm);
+  color: var(--ds-text-1);
+  transition: border-color var(--ds-dur-1) var(--ds-ease),
+    box-shadow var(--ds-dur-1) var(--ds-ease);
+}
+
+.game-app:not(.workbench) input[type="search"]:focus,
+.game-app:not(.workbench) input[type="text"]:focus,
+.game-app:not(.workbench) input:not([type]):focus,
+.game-app:not(.workbench) select:focus,
+.game-app:not(.workbench) textarea:focus {
+  border-color: var(--ds-accent);
+  box-shadow: 0 0 0 3px rgba(95, 232, 255, 0.14);
+  outline: none;
+}
+
+.game-app:not(.workbench) ::placeholder {
+  color: var(--ds-text-3);
+  opacity: 1;
+}
+
+[data-tip]::after {
+  background: var(--ds-surface-3);
+  border: 1px solid var(--ds-line-2);
+  border-radius: var(--ds-r-sm);
+  box-shadow: var(--ds-elev-2);
+  color: var(--ds-text-1);
+  font-size: var(--ds-fs-caption);
+  padding: 8px 11px;
+}
+
+/* ==========================================================================
+   13. АНИМАЦИИ И REDUCED-MOTION
+   ========================================================================== */
+
+@keyframes ds-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes ds-scale-in {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes ds-tab-in {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes ds-toast-in {
+  from { opacity: 0; transform: translateX(14px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+/* Настройка «уменьшить движение»: глушим все анимации слоя. */
+body.reduce-motion .gtoast,
+body.reduce-motion dialog.game-dialog,
+body.reduce-motion .inv-tab,
+body.reduce-motion .hub-card,
+body.reduce-motion .planet-card,
+body.reduce-motion .inv-cell,
+body.reduce-motion .ord-card,
+body.reduce-motion .up-card,
+body.reduce-motion .ach-card,
+body.reduce-motion .col-card,
+body.reduce-motion .shop-card,
+body.reduce-motion .recipe-card,
+body.reduce-motion .loc-card,
+body.reduce-motion .quest-card,
+body.reduce-motion .race-card,
+body.reduce-motion .spec-card,
+body.reduce-motion .skill-card,
+body.reduce-motion .npc-card,
+body.reduce-motion .quest-mini,
+body.reduce-motion .loc-mini-card,
+body.reduce-motion .metal,
+body.reduce-motion .mini-btn,
+body.reduce-motion .icon {
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gtoast,
+  dialog.game-dialog,
+  .inv-tab,
+  .hub-card,
+  .planet-card,
+  .inv-cell,
+  .ord-card,
+  .up-card,
+  .ach-card,
+  .col-card,
+  .shop-card,
+  .recipe-card,
+  .loc-card,
+  .quest-card,
+  .race-card,
+  .spec-card,
+  .skill-card,
+  .npc-card,
+  .quest-mini,
+  .loc-mini-card,
+  .metal,
+  .mini-btn,
+  .icon {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+/* ==========================================================================
+   14. АДАПТАЦИЯ И BIG-UI
+   ========================================================================== */
+
+@media (pointer: coarse), (max-width: 620px) {
+  :root {
+    --ds-tap: var(--ds-tap-touch);
+  }
+}
+
+@media (max-width: 620px) {
+  .game-app:not(.workbench) .screen-head h1,
+  .hub-banner-info h1,
+  .profile-main h1,
+  .planet-head-info h1 {
+    font-size: 24px;
+  }
+
+  .gpanel {
+    padding: var(--ds-space-3);
+  }
+
+  dialog.game-dialog .dialog-content {
+    padding: var(--ds-space-4);
+  }
+
+  dialog.game-dialog .dialog-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  dialog.game-dialog .dialog-actions .metal {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+@media (max-height: 480px) {
+  .game-app:not(.workbench) .screen-head h1,
+  .hub-banner-info h1,
+  .profile-main h1,
+  .planet-head-info h1 {
+    font-size: 24px;
+  }
+}
+
+body.big-ui .stat-grid b,
+body.big-ui .derived-grid b,
+body.big-ui .ach-stat b {
+  font-size: var(--ds-fs-kpi);
+}
+
+/* ==========================================================================
+   15. ЭТАП B. HUD И НАВИГАЦИЯ
+   HUD: одна компактная строка 64 px — персонаж, здоровье, энергия, опыт,
+   кредиты, возврат. Док: разделы сгруппированы по смыслу; на узких экранах
+   остаются шесть основных пунктов и меню «Ещё» (без горизонтальной прокрутки).
+   ========================================================================== */
+
+/* --- HUD --- */
+
+.hud {
+  gap: 14px;
+  padding: 0 16px;
+  background: linear-gradient(180deg, rgba(7, 12, 24, 0.98), rgba(8, 13, 26, 0.9));
+  border-bottom: 1px solid var(--ds-line-2);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.42);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.hud::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(95, 232, 255, 0.5), transparent);
+}
+
+.hud-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--ds-r-md);
+  border: 1px solid var(--ds-line-3);
+  box-shadow: var(--ds-elev-1);
+  transition: border-color var(--ds-dur-1) var(--ds-ease), transform var(--ds-dur-1) var(--ds-ease);
+}
+
+.hud-avatar:hover {
+  border-color: var(--ds-accent);
+  transform: translateY(-1px);
+}
+
+.hud-level {
+  font-size: var(--ds-fs-caption);
+  font-weight: 700;
+  padding: 0 5px;
+  border-radius: 5px;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+
+.hud-id {
+  gap: 1px;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 220px;
+}
+
+.hud-id b {
+  font-size: 15px;
+  line-height: 1.2;
+}
+
+.hud-id small {
+  font-size: 12px;
+  line-height: 1.2;
+  color: var(--ds-text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hud-bars {
+  flex: 0 1 clamp(160px, 20vw, 300px);
+  min-width: 130px;
+  max-width: 300px;
+  gap: 4px;
+}
+
+.hud .gbar {
+  height: 20px;
+  border-radius: 6px;
+}
+
+.hud-xp {
+  flex: 0 1 clamp(110px, 13vw, 190px);
+  min-width: 96px;
+  display: flex;
+  align-items: center;
+  /* Полоса опыта встаёт между блоком персонажа и кредитами. */
+  margin-left: auto;
+}
+
+.hud-meta {
+  gap: 10px;
+  margin-left: auto;
+  font-size: 14px;
+}
+
+.hud-credit {
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ds-gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-credit .px-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.hud-back {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: var(--ds-tap);
+  min-height: var(--ds-tap);
+  padding: 0 14px;
+  border-radius: var(--ds-r-sm);
+  border: 1px solid var(--ds-line-2);
+  background: var(--ds-surface-inset);
+  color: var(--ds-text-2);
+  font-size: var(--ds-fs-sm);
+  font-weight: 600;
+  transition: color var(--ds-dur-1) var(--ds-ease),
+    border-color var(--ds-dur-1) var(--ds-ease),
+    background-color var(--ds-dur-1) var(--ds-ease);
+}
+
+.hud-back:hover {
+  color: var(--ds-text-1);
+  border-color: var(--ds-line-3);
+  background: rgba(95, 232, 255, 0.08);
+}
+
+.hud-back .px-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.hud-cta {
+  min-height: var(--ds-tap);
+  padding: 0 16px;
+  border-radius: var(--ds-r-sm);
+  background: linear-gradient(180deg, var(--ds-accent-hi), var(--ds-accent) 45%, var(--ds-accent-deep));
+  color: var(--ds-on-accent);
+  font-size: var(--ds-fs-sm);
+  font-weight: 700;
+}
+
+/* --- Док: группы разделов --- */
+
+.dock {
+  height: var(--sw-dock-h);
+  padding: 6px 12px;
+  gap: 0;
+  justify-content: center;
+  align-items: stretch;
+  overflow: visible;
+  background: linear-gradient(180deg, rgba(8, 13, 26, 0.94), rgba(5, 9, 18, 0.99));
+  border-top: 1px solid var(--ds-line-2);
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.42);
+}
+
+.dock-groups {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.dock-group {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 0 10px;
+}
+
+.dock-group + .dock-group::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 16%;
+  bottom: 16%;
+  width: 1px;
+  background: linear-gradient(180deg, transparent, var(--ds-line-2), transparent);
+}
+
+.dock-group-label {
+  padding-left: 6px;
+  font-size: 11px;
+  line-height: 1;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ds-text-3);
+}
+
+.dock-group-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.dock-btn {
+  position: relative;
+  flex: none;
+  min-width: 74px;
+  min-height: 44px;
+  padding: 4px 8px;
+  gap: 3px;
+  border: 1px solid transparent;
+  border-radius: var(--ds-r-sm);
+  background: none;
+  color: var(--ds-text-2);
+  font-size: 13px;
+  line-height: 1.1;
+  transition: color var(--ds-dur-1) var(--ds-ease),
+    background-color var(--ds-dur-1) var(--ds-ease),
+    border-color var(--ds-dur-1) var(--ds-ease);
+}
+
+.dock-btn .px-icon {
+  width: 18px;
+  height: 18px;
+}
+
+/* Подпись пункта: не даёт длинному названию расширить кнопку. */
+.dock-btn .dock-label {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.dock-btn:hover {
+  color: var(--ds-text-1);
+  background: rgba(95, 232, 255, 0.08);
+}
+
+.dock-btn.active {
+  color: var(--ds-accent);
+  background: rgba(95, 232, 255, 0.12);
+  border-color: rgba(95, 232, 255, 0.4);
+  box-shadow: inset 0 2px 0 var(--ds-accent);
+}
+
+.dock-btn.locked {
+  opacity: 0.5;
+  color: var(--ds-text-3);
+}
+
+.dock-btn.locked:hover {
+  opacity: 0.75;
+  background: rgba(255, 207, 107, 0.08);
+  color: var(--ds-warn);
+}
+
+.dl-short {
+  display: none;
+}
+
+/* «Ещё» и меню разделов — только для узких экранов. */
+.dock-more,
+.dock-sheet {
+  display: none;
+}
+
+.dock-sheet[hidden] {
+  display: none;
+}
+
+/* --- Адаптация HUD --- */
+
+@media (max-width: 1200px) {
+  .hud {
+    gap: 10px;
+    padding: 0 12px;
+  }
+
+  .hud-id {
+    max-width: 150px;
+  }
+}
+
+@media (max-width: 900px) {
+  .hud-back {
+    padding: 0 10px;
+  }
+
+  .hud-back span {
+    display: none;
+  }
+
+  .hud-xp {
+    display: none;
+  }
+
+  .dock {
+    justify-content: flex-start;
+    gap: 6px;
+    padding: 6px 8px;
+    overflow: visible;
+  }
+
+  .dock-groups {
+    flex: 1 1 auto;
+    justify-content: space-between;
+    min-width: 0;
+  }
+
+  .dock-group {
+    flex: 1 1 0;
+    padding: 0;
+    min-width: 0;
+  }
+
+  .dock-group + .dock-group::before,
+  .dock-group-label {
+    display: none;
+  }
+
+  .dock-group-row {
+    justify-content: space-between;
+    gap: 2px;
+  }
+
+  .dock-group .dock-btn:not(.primary) {
+    display: none;
+  }
+
+  .dock-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 4px 2px;
+    font-size: 12px;
+  }
+
+  .dl-full {
+    display: none;
+  }
+
+  .dl-short {
+    display: inline;
+  }
+
+  .dock-more {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-width: 56px;
+    min-height: 48px;
+    padding: 4px 8px;
+    border: 1px solid var(--ds-line-2);
+    border-radius: var(--ds-r-sm);
+    background: var(--ds-surface-inset);
+    color: var(--ds-text-2);
+    font-size: 12px;
+    line-height: 1.1;
+  }
+
+  .dock-more .px-icon {
+    width: 18px;
+    height: 18px;
+  }
+
+  .dock-more[aria-expanded="true"] {
+    color: var(--ds-accent);
+    border-color: rgba(95, 232, 255, 0.45);
+    background: rgba(95, 232, 255, 0.12);
+  }
+
+  .dock-sheet {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    bottom: calc(100% + 8px);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 12px;
+    border: 1px solid var(--ds-line-2);
+    border-top: 2px solid var(--ds-accent);
+    border-radius: var(--ds-r-lg);
+    background: var(--ds-surface-3);
+    box-shadow: var(--ds-elev-3);
+    animation: ds-rise var(--ds-dur-2) var(--ds-ease-out);
+  }
+
+  .dock-sheet-title {
+    grid-column: 1 / -1;
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ds-text-3);
+  }
+
+  .dock-sheet .dock-btn {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 10px;
+    min-height: 48px;
+    padding: 0 12px;
+    border: 1px solid var(--ds-line-1);
+    background: var(--ds-surface-inset);
+    font-size: 14px;
+  }
+
+  .dock-sheet .dl-full {
+    display: inline;
+  }
+
+  .dock-sheet .dl-short {
+    display: none;
+  }
+}
+
+@media (max-width: 620px) {
+  .hud {
+    gap: 8px;
+    padding: 0 10px;
+  }
+
+  /* Здоровье и энергия остаются на мобильном: полосы компактные, но видны. */
+  .hud .hud-bars {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 96px;
+    max-width: none;
+  }
+
+  .hud .hud-id {
+    display: none;
+  }
+
+  .hud .hud-credit {
+    font-size: 14px;
+  }
+
+  .hud-avatar {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+@media (max-width: 420px) {
+  .hud .gbar span {
+    font-size: 12px;
+  }
+}
+
+/* ==========================================================================
+   16. ЭТАП C. МАСТЕРСКАЯ
+   Мастерская — workbench-сцена: HUD и док скрыты, всю навигацию и
+   персональные показатели держит собственная панель .ws-bar.
+   ========================================================================== */
+
+.ws-bar {
+  border-bottom: 1px solid var(--ds-line-2);
+  background: linear-gradient(180deg, rgba(7, 12, 24, 0.96), rgba(8, 13, 26, 0.86));
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.ws-btn {
+  min-height: var(--ds-tap);
+  padding: 0 14px;
+  border-radius: var(--ds-r-sm);
+  border: 1px solid var(--ds-line-2);
+  background: linear-gradient(180deg, rgba(32, 48, 80, 0.92), rgba(15, 24, 44, 0.94));
+  color: var(--ds-text-1);
+  font-size: var(--ds-fs-sm);
+  font-weight: 600;
+  text-shadow: none;
+  box-shadow: inset 0 1px 0 var(--ds-line-hi);
+  transition: transform var(--ds-dur-1) var(--ds-ease),
+    border-color var(--ds-dur-1) var(--ds-ease),
+    background-color var(--ds-dur-1) var(--ds-ease);
+}
+
+.ws-btn:hover {
+  transform: translateY(-1px);
+  border-color: var(--ds-line-3);
+}
+
+.ws-btn.accent {
+  background: linear-gradient(180deg, var(--ds-accent-hi), var(--ds-accent) 45%, var(--ds-accent-deep));
+  border-color: rgba(255, 255, 255, 0.28);
+  color: var(--ds-on-accent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 6px 18px rgba(95, 232, 255, 0.2);
+}
+
+.ws-btn .px-icon {
+  width: 16px;
+  height: 16px;
+}
+
+/* Компактная строка персонажа в мастерской: те же показатели, что в HUD. */
+.ws-player {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 4px 10px;
+  border-radius: var(--ds-r-sm);
+  border: 1px solid var(--ds-line-1);
+  background: var(--ds-surface-inset);
+  font-size: var(--ds-fs-caption);
+  color: var(--ds-text-2);
+}
+
+.ws-player .ws-avatar {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: var(--ds-r-sm);
+  border: 1px solid var(--ds-line-2);
+  overflow: hidden;
+}
+
+.ws-player .ws-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+
+.ws-player .ws-lvl {
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: rgba(4, 8, 16, 0.82);
+  color: var(--ds-accent-hi);
+  font-size: var(--ds-fs-caption);
+  line-height: 1.2;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ws-player .ws-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 96px;
+  flex: 1 1 auto;
+}
+
+/* Высота 20 px — как в redesign.css: подпись 13 px не обрезается.
+   flex: none обязателен: базовое правило .gbar даёт flex: 1 1 0%, и в
+   вертикальной колонке полосы схлопывались в 2 px. */
+.ws-player .gbar {
+  flex: none;
+  height: 20px;
+  border-radius: 4px;
+}
+
+.ws-player .gbar span {
+  font-size: var(--ds-fs-caption);
+}
+
+.ws-player .ws-credit {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ds-gold);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ws-player .ws-credit .px-icon {
+  width: 14px;
+  height: 14px;
+}
+
+@media (max-width: 900px) {
+  .ws-player .ws-bars {
+    display: none;
+  }
+}
+
+@media (max-width: 620px) {
+  .ws-btn {
+    padding: 0 10px;
+    font-size: var(--ds-fs-caption);
+  }
+}
+
+/* --- Конструктор: сцена, панель свойств, итоговые показатели ---
+   Сцена сужается под боковую панель, чтобы модель не уходила под неё.
+   Имя меча уходит под панель мастерской и не заходит под панель свойств. */
+.game-app.workbench .work-area {
+  left: 4%;
+  width: 64%;
+}
+
+.game-app.workbench .editor-name {
+  top: 72px;
+  left: 4%;
+  right: 32%;
+}
+
+.editor-side {
+  position: absolute;
+  right: 3%;
+  top: 15%;
+  bottom: 37%;
+  z-index: 5;
+  width: 27%;
+  min-width: 260px;
+  max-width: 380px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  padding: 12px;
+  border-radius: var(--ds-r-md);
+  border: 1px solid var(--ds-line-2);
+  background: linear-gradient(180deg, rgba(11, 18, 34, 0.94), rgba(6, 11, 22, 0.96));
+  box-shadow: var(--ds-elev-2);
+}
+
+.editor-side .side-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.editor-side .side-block + .side-block {
+  padding-top: 10px;
+  border-top: 1px solid var(--ds-line-1);
+}
+
+.editor-side .eyebrow {
+  font-size: var(--ds-fs-caption);
+}
+
+.editor-side h3 {
+  margin: 0;
+  font-size: var(--ds-fs-h3);
+  line-height: 1.2;
+  color: var(--ds-text-1);
+}
+
+.part-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.part-stat {
+  display: grid;
+  grid-template-columns: 1fr 84px 28px;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--ds-fs-caption);
+  color: var(--ds-text-2);
+}
+
+.part-stat em {
+  font-style: normal;
+  text-align: right;
+  color: var(--ds-text-1);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.part-meter {
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--ds-surface-inset);
+  border: 1px solid var(--ds-line-1);
+  overflow: hidden;
+}
+
+.part-meter b {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--ds-accent-deep), var(--ds-accent));
+}
+
+.side-effect {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--ds-r-sm);
+  border-left: 3px solid var(--ds-accent);
+  background: var(--ds-surface-inset);
+  font-size: var(--ds-fs-caption);
+  color: var(--ds-text-2);
+  line-height: 1.4;
+}
+
+.side-effect b {
+  display: block;
+  color: var(--ds-accent-hi);
+}
+
+.side-note {
+  margin: 0;
+  font-size: var(--ds-fs-caption);
+  color: var(--ds-text-3);
+  line-height: 1.4;
+}
+
+.color-swatch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border-radius: var(--ds-r-sm);
+  border: 1px solid var(--ds-line-2);
+  background: var(--ds-surface-inset);
+  font-size: var(--ds-fs-sm);
+  color: var(--ds-text-1);
+}
+
+.color-swatch i {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--swatch, #6affff);
+  box-shadow: 0 0 14px var(--swatch, #6affff);
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.summary-grid span {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 7px 9px;
+  border-radius: var(--ds-r-sm);
+  background: var(--ds-surface-inset);
+  border: 1px solid var(--ds-line-1);
+  font-size: var(--ds-fs-caption);
+  color: var(--ds-text-2);
+}
+
+.summary-grid b {
+  font-size: var(--ds-fs-h3);
+  line-height: 1.1;
+  color: var(--ds-text-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.editor-side .q-forecast {
+  margin-top: 2px;
+}
+
+/* Узкие экраны: панель свойств уходит под сцену и становится горизонтальной
+   полосой — показатели не исчезают. */
+/* Планшет и ноутбук: панель свойств остаётся боковой, сцена ужимается. */
+@media (max-width: 1100px) and (min-aspect-ratio: 1/1) {
+  .game-app.workbench .work-area {
+    left: 3%;
+    width: 58%;
+  }
+
+  .editor-side {
+    right: 2%;
+    width: 34%;
+    min-width: 0;
+    top: 72px;
+    bottom: 37%;
+  }
+}
+
+/* Узкие экраны: панель свойств — лента под сценой, имя меча скрыто
+   (то же имя дублируется кнопкой в панели мастерской). */
+@media (max-width: 900px) and (max-aspect-ratio: 1/1) {
+  .game-app.workbench .editor-name {
+    display: none;
+  }
+
+  .game-app.workbench .work-area {
+    left: 4%;
+    width: 92%;
+  }
+
+  .editor-side {
+    left: 3%;
+    right: 3%;
+    width: auto;
+    max-width: none;
+    min-width: 0;
+    top: auto;
+    bottom: 37%;
+    max-height: 30%;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .editor-side .side-block {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .editor-side .side-block + .side-block {
+    padding-top: 0;
+    padding-left: 12px;
+    border-top: 0;
+    border-left: 1px solid var(--ds-line-1);
+  }
+
+  .part-stat {
+    grid-template-columns: 1fr 60px 26px;
+  }
+}
+
+/* Мобильный портрет: сцена выше, панель свойств — компактная лента
+   с итогами меча и прогнозом качества. */
+@media (max-width: 620px) and (max-aspect-ratio: 1/1) {
+  .game-app.workbench .work-area {
+    top: 22%;
+    height: 24%;
+  }
+
+  .editor-side .side-block:not(.side-summary) {
+    display: none;
+  }
+
+  .editor-side {
+    bottom: 36.5%;
+    max-height: 140px;
+    padding: 8px 10px;
+    gap: 6px;
+  }
+
+  .editor-side .side-summary {
+    gap: 5px;
+  }
+
+  .summary-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .summary-grid span {
+    padding: 5px 6px;
+  }
+
+  .summary-grid b {
+    font-size: var(--ds-fs-body);
+  }
+}
+
+/* Средние экраны: панель свойств компактнее, чтобы всё влезало без прокрутки. */
+@media (max-height: 800px) and (min-aspect-ratio: 1/1) {
+  .editor-side {
+    padding: 10px;
+    gap: 8px;
+  }
+
+  .editor-side h3 {
+    font-size: var(--ds-fs-h4);
+  }
+
+  .editor-side .eyebrow {
+    display: none;
+  }
+
+  .editor-side .side-block {
+    gap: 5px;
+  }
+
+  .part-stat {
+    grid-template-columns: 1fr 70px 26px;
+    gap: 4px;
+  }
+
+  .side-effect {
+    padding: 6px 8px;
+  }
+
+  .summary-grid {
+    gap: 4px;
+  }
+
+  .summary-grid span {
+    padding: 5px 7px;
+  }
+
+  .summary-grid b {
+    font-size: var(--ds-fs-body);
+  }
+}
+
+/* --- 17. Этап D: навыки, улучшения, инвентарь и журналы --- */
+
+/* Навыки: вкладки деревьев и карточки в две колонки — дерево влезает
+   в экран без обрезки. */
+.skill-tabs {
+  margin-top: 12px;
+  gap: 8px;
+}
+
+.skill-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.skill-tab .px-icon {
+  width: 16px;
+  height: 16px;
+  color: var(--tree, var(--ds-accent));
+}
+
+.skill-tab.active .px-icon {
+  color: var(--ds-accent-hi);
+}
+
+.skill-tab-count {
+  padding: 1px 7px;
+  border-radius: var(--ds-r-pill);
+  background: rgba(4, 8, 16, 0.45);
+  border: 1px solid var(--ds-line-1);
+  font-size: var(--ds-fs-caption);
+  font-variant-numeric: tabular-nums;
+  color: var(--ds-text-2);
+}
+
+.skill-tab.active .skill-tab-count {
+  color: var(--ds-accent-hi);
+  border-color: rgba(95, 232, 255, 0.4);
+}
+
+.skills-screen .skill-trees {
+  display: block;
+  margin-top: 12px;
+}
+
+.skills-screen .skill-tree {
+  padding: 14px;
+}
+
+.skills-screen .skill-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 10px;
+}
+
+.skills-screen .skill-card {
+  padding: 12px 14px;
+  gap: 7px;
+  border: 1px solid var(--ds-line-1);
+  background: var(--ds-surface-inset);
+}
+
+.skills-screen .skill-card p {
+  font-size: var(--ds-fs-caption);
+  line-height: 1.45;
+  color: var(--ds-text-2);
+}
+
+.skills-screen .skill-card .req {
+  font-size: var(--ds-fs-caption);
+  color: var(--ds-warn);
+}
+
+.skills-screen .skill-foot {
+  font-size: var(--ds-fs-caption);
+  color: var(--ds-text-3);
+}
+
+.skills-screen .rank-pips i {
+  width: 10px;
+  height: 10px;
+}
+
+/* Улучшения: карточка в две колонки — описание слева, цена и кнопка справа.
+   Высота карточки падает почти вдвое, сетка влезает в экран. */
+.upgrades-screen .up-grid {
+  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+@media (max-width: 1500px) {
+  .upgrades-screen .up-grid {
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  }
+}
+
+.upgrades-screen .up-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 12px;
+  padding: 11px 13px;
+}
+
+.upgrades-screen .up-main,
+.upgrades-screen .up-side {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.upgrades-screen .up-side {
+  justify-content: space-between;
+  padding-left: 12px;
+  border-left: 1px solid var(--ds-line-1);
+}
+
+.upgrades-screen .up-effects {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.upgrades-screen .up-effect {
+  padding: 5px 8px;
+}
+
+.upgrades-screen .up-foot {
+  margin-top: auto;
+}
+
+.upgrades-screen .up-foot-bar {
+  margin-top: 10px;
+}
+
+/* Мелкие подписи в панелях персонажа и достижений — не ниже 13 px. */
+.derived-grid span,
+.stats-grid span,
+.ach-stat small,
+.ach-body small {
+  font-size: var(--ds-fs-caption);
+}
+
+.derived-grid b,
+.stats-grid b {
+  font-size: var(--ds-fs-h4);
+}
+
+.ach-stat b {
+  font-size: var(--ds-fs-h3);
+}
+
+/* Низкие экраны: улучшения, навыки и профиль плотнее, чтобы всё влезало. */
+@media (max-height: 820px) and (min-aspect-ratio: 1/1) {
+  .upgrades-screen .up-grid {
+    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  /* Прогресс мастерской дублируется тегом «Уровень мастерской» в шапке. */
+  .upgrades-screen .up-master {
+    display: none;
+  }
+
+  .upgrades-screen .up-card {
+    gap: 8px;
+    padding: 9px 10px;
+  }
+
+  .upgrades-screen .up-side {
+    padding-left: 9px;
+  }
+
+  .skills-screen .skill-tree {
+    padding: 10px;
+  }
+
+  .skills-screen .skill-list {
+    gap: 8px;
+  }
+
+  .skills-screen .skill-card {
+    padding: 9px 10px;
+    gap: 5px;
+  }
+
+  .profile-screen .profile-grid {
+    gap: 8px;
+  }
+
+  .profile-screen .gpanel {
+    padding: 10px;
+  }
+
+  .profile-screen .stat-row {
+    padding: 4px 8px;
+  }
+}
+
+/* Достижения: на низких экранах сетка плотнее, а сводная статистика
+   (дублируется прогрессом каждого достижения) скрывается. */
+@media (max-height: 820px) {
+  .achievements-screen .ach-stats {
+    display: none;
+  }
+
+  .achievements-screen .ach-grid {
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 8px;
+  }
+
+  .achievements-screen .ach-card {
+    padding: 8px 10px;
+    gap: 8px;
+  }
+
+  .achievements-screen .ach-icon {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+/* Каталог на низких экранах: имя и бейдж качества переносятся на две строки,
+   чтобы качество не обрезалось. */
+@media (max-height: 480px) {
+  .game-app.workbench .catalog-panel .slot-name {
+    flex-wrap: wrap;
+    min-height: 0;
+    gap: 4px 8px;
+  }
+
+  .game-app.workbench .catalog-panel .slot-name span {
+    flex: 1 1 100%;
+    order: 2;
+  }
+
+  .game-app.workbench .catalog-panel .slot-name .q-badge {
+    margin-left: 0;
+    order: 3;
+  }
+}
+
+/* Мелкие подписи на экранах галактики и хаба — не ниже 13 px. */
+.hub-card small,
+.danger-badge,
+.here,
+.loc-mini-card span,
+.ach-pill {
+  font-size: var(--ds-fs-caption);
+}
+
+.hub-card b,
+.hub-panel h3 {
+  font-size: var(--ds-fs-sm);
+}
+
+/* --- 19. Этап E: хаб, создание, галактика, планета, бой, настройки --- */
+
+/* Низкие экраны: хаб, создание и карта плотнее, чтобы меньше прокрутки. */
+@media (max-height: 820px) and (min-aspect-ratio: 1/1) {
+  .hub-banner {
+    padding: 12px;
+    gap: 12px;
+  }
+
+  .hub-banner-info {
+    gap: 6px;
+  }
+
+  .hub-banner-info h1 {
+    font-size: clamp(24px, 3vw, 34px);
+  }
+
+  .hub-portrait {
+    width: 80px;
+    height: 80px;
+  }
+
+  .hub-portrait span {
+    font-size: var(--ds-fs-caption);
+  }
+
+  .hub-sword {
+    height: 52px;
+  }
+
+  .hub-side-stats {
+    font-size: var(--ds-fs-caption);
+    gap: 9px;
+  }
+
+  .hub-grid {
+    gap: 7px;
+  }
+
+  .hub-card {
+    padding: 7px 9px;
+    gap: 8px;
+  }
+
+  /* Зазор между секциями экрана — чуть меньше, чтобы хаб влезал целиком. */
+  .hub-screen .screen-body {
+    gap: 8px;
+  }
+
+  .hub-lower {
+    gap: 8px;
+  }
+
+  .hub-panel {
+    padding: 9px;
+    gap: 6px;
+  }
+
+  .loc-mini-card {
+    width: 84px;
+  }
+
+  .loc-mini-card img {
+    height: 44px;
+  }
+
+  .create-layout {
+    gap: 10px;
+  }
+
+  .create-preview,
+  .create-options {
+    padding: 10px;
+    gap: 7px;
+  }
+
+  .galaxy-map {
+    gap: 9px;
+  }
+
+  .planet-card {
+    border-radius: 11px;
+  }
+
+  .planet-art {
+    height: 84px;
+  }
+
+  .planet-art img {
+    width: 64px;
+    height: 64px;
+  }
+
+  .planet-section h2 {
+    font-size: var(--ds-fs-h4);
+    margin-bottom: 6px;
+  }
+
+  .loc-grid {
+    gap: 9px;
+  }
+
+  .loc-art {
+    height: 78px;
+  }
+
+  .loc-body {
+    padding: 8px 9px;
+    gap: 5px;
+  }
+
+  .planet-columns {
+    gap: 9px;
+  }
+
+  .planet-columns .gpanel {
+    padding: 10px;
+  }
+}
+
+/* --- 20. Этап C: каталог, предпросмотр, заказы --- */
+
+/* Каталог: заголовок и слоты читаются как игровая панель, а не как список. */
+.game-app.workbench .catalog-panel h1 {
+  letter-spacing: 0.16em;
+  text-shadow: 0 0 18px rgba(95, 232, 255, 0.35), 0 3px 0 #0b1020;
+}
+
+.game-app.workbench .catalog-panel .slot.filled .slot-frame {
+  border-color: rgba(95, 232, 255, 0.28);
+  box-shadow: inset 0 0 24px rgba(95, 232, 255, 0.12);
+}
+
+.game-app.workbench .catalog-panel .slot.empty .slot-frame {
+  opacity: 0.72;
+  filter: saturate(0.5);
+}
+
+.game-app.workbench .catalog-panel .slot.filled:hover .slot-frame {
+  border-color: rgba(95, 232, 255, 0.5);
+  box-shadow: inset 0 0 26px rgba(95, 232, 255, 0.2), 0 0 18px rgba(95, 232, 255, 0.16);
+}
+
+.game-app.workbench .catalog-panel .slot-name .q-badge {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+/* Предпросмотр: характеристики как KPI-панель, эффект — карточка. */
+.game-app.workbench .preview-stats h3 {
+  letter-spacing: 0.1em;
+  color: var(--ds-accent-hi);
+}
+
+.game-app.workbench .preview-stats .stat-grid span {
+  background: var(--ds-surface-inset);
+  border: 1px solid var(--ds-line-1);
+  border-radius: var(--ds-r-sm);
+  padding: 7px 9px;
+}
+
+.game-app.workbench .preview-stats .stat-grid b {
+  color: var(--ds-text-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.game-app.workbench .preview-stats .effect-line {
+  padding: 9px 11px;
+  border-radius: var(--ds-r-sm);
+  border-left: 3px solid var(--ds-accent);
+  background: var(--ds-surface-inset);
+}
+
+.game-app.workbench .preview-stats .effect-line b {
+  color: var(--ds-accent-hi);
+}
+
+.game-app.workbench .preview-controls .metal.primary {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 6px 20px rgba(95, 232, 255, 0.22);
+}
+
+/* Заказы: награда и срок — заметные акценты карточки. */
+.ord-reward .ord-r {
+  padding: 5px 9px;
+  border-radius: var(--ds-r-sm);
+  background: var(--ds-surface-inset);
+  border: 1px solid var(--ds-line-1);
+}
+
+.ord-reward .ord-r b {
+  color: var(--ds-accent-hi);
+  font-variant-numeric: tabular-nums;
+}
+
+.ord-card .ord-days b {
+  color: var(--ds-accent-hi);
+}
+
+.ord-due.ord-due-warn {
+  border-color: rgba(255, 107, 125, 0.55);
+  background: rgba(255, 107, 125, 0.12);
+  color: #ffd7dd;
+}
+
+.ord-card .ord-foot .metal.primary {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 6px 18px rgba(95, 232, 255, 0.2);
+}
+
+.ord-history {
+  border-radius: var(--ds-r-sm);
+  border: 1px solid var(--ds-line-1);
+  background: var(--ds-surface-inset);
+}
+
+/* Низкие экраны (мобильный ландшафт): остаётся только сводка меча. */
+@media (max-height: 480px) {
+  /* Имя меча дублируется кнопкой в панели мастерской — не занимаем место. */
+  .game-app.workbench .editor-name {
+    display: none;
+  }
+
+  .editor-side {
+    max-height: none;
+    top: 72px;
+    bottom: 36%;
+    padding: 8px 10px;
+    gap: 6px;
+  }
+
+  .editor-side .side-block:not(.side-summary) {
+    display: none;
+  }
+
+  .editor-side .side-block + .side-block {
+    padding-top: 0;
+    padding-left: 0;
+    border-top: 0;
+    border-left: 0;
+  }
+
+  .editor-side .eyebrow {
+    display: none;
+  }
+
+  .summary-grid {
+    gap: 4px;
+  }
+
+  .summary-grid span {
+    padding: 4px 6px;
+  }
+
+  .summary-grid b {
+    font-size: 15px;
+  }
+}
+
+/* ==========================================================================
+   21. ФИНАЛЬНАЯ ШЛИФОВКА
+   Единый проход по компоновке 1366/1440, мобильному ландшафту, воркбенчу,
+   типографике и анимациям. Только визуальный слой: механика, economy,
+   сохранения и маршруты не затрагиваются. Новые правила — в конце файла,
+   переопределения без !important.
+   ========================================================================== */
+
+/* --- 21.1 Мобильный ландшафт (844×390): компактные HUD и док ---
+   Было 64+74=138 px (35% высоты); стало 48+56=104 px — контенту остаётся
+   286 px вместо 224. */
+@media (max-height: 500px) and (orientation: landscape) {
+  :root {
+    --sw-hud-h: 48px;
+    --sw-dock-h: 56px;
+  }
+
+  .dock {
+    padding: 4px 8px;
+  }
+
+  .dock-group {
+    padding: 0 6px;
+  }
+
+  /* Подписи групп не умещаются в 56 px; сами кнопки остаются с подписями. */
+  .dock-group-label {
+    display: none;
+  }
+
+  .dock-btn {
+    min-height: 44px;
+    padding: 2px 6px;
+  }
+
+  .hud {
+    gap: 10px;
+    padding: 0 10px;
+  }
+
+  .hud-avatar {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+/* --- 21.2 Сетки: фиксированное число колонок на десктопе ---
+   auto-fill/minmax на 1366/1440 дропал колонки и ронял карточки во второй
+   ряд (galaxy 6→5, upgrades 4→3, achievements 6→5, orders). Фиксированное
+   число колонок держит один ряд там, где он помещается. */
+@media (min-width: 1200px) {
+  .galaxy-map {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .upgrades-screen .up-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .orders-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1400px) {
+  .achievements-screen .ach-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+/* Низкие десктопы: сетки плотнее, карточки компактнее. */
+@media (max-height: 920px) {
+  .achievements-screen .ach-grid {
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 8px;
+  }
+
+  .achievements-screen .ach-card {
+    padding: 8px 10px;
+    gap: 8px;
+  }
+
+  .achievements-screen .ach-icon {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+/* Карточки не должны распиаться строками стоимости/материалов (dx=25/28
+   на 1440/1366): колонкам разрешено сжиматься. */
+.upgrades-screen .up-card {
+  min-width: 0;
+}
+
+.upgrades-screen .up-grid > * {
+  min-width: 0;
+}
+
+.upgrades-screen .up-head,
+.upgrades-screen .up-desc,
+.upgrades-screen .up-effects,
+.upgrades-screen .up-foot {
+  min-width: 0;
+}
+
+.upgrades-screen .up-desc {
+  overflow-wrap: anywhere;
+}
+
+/* --- 21.3 Планета: сцена остаётся главной, но влезает в экран --- */
+@media (max-height: 920px) and (min-aspect-ratio: 1/1) {
+  .scene-art {
+    height: 240px;
+  }
+
+  .scene-bar {
+    padding: 9px 12px;
+  }
+
+  .planet-head {
+    padding: 10px 14px;
+    gap: 12px;
+  }
+
+  .planet-toolbar {
+    gap: 8px;
+  }
+
+  .env-row {
+    margin: 4px 0;
+    gap: 6px;
+  }
+
+  .loc-strip {
+    margin-bottom: 6px;
+    padding-bottom: 4px;
+  }
+}
+
+/* 1366×768: сцена компактнее, описание локации — две строки. */
+@media (max-height: 820px) and (min-aspect-ratio: 1/1) {
+  .scene-art {
+    height: 180px;
+  }
+
+  .scene-info p {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    margin-bottom: 4px;
+  }
+
+  .loc-chip {
+    padding: 4px 8px;
+    gap: 6px;
+  }
+
+  .loc-chip img {
+    width: 40px;
+    height: 40px;
+  }
+
+  .planet-head {
+    padding: 8px 12px;
+  }
+
+  .planet-toolbar .metal {
+    min-height: 40px;
+  }
+}
+
+/* --- 21.3b Улучшения: шапка и карточки на низких экранах ---
+   .up-master дублирует теги шапки (то же правило, что и max-height: 820). */
+@media (max-height: 920px) and (min-aspect-ratio: 1/1) {
+  .upgrades-screen .screen-head {
+    gap: 3px;
+    padding: 12px 0 6px;
+  }
+
+  .upgrades-screen .up-master {
+    display: none;
+  }
+
+  .upgrades-screen .up-card {
+    padding: 10px;
+    gap: 6px;
+  }
+}
+
+@media (max-height: 820px) and (min-aspect-ratio: 1/1) {
+  .upgrades-screen .up-desc {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .upgrades-screen .up-effect {
+    padding: 5px 7px;
+  }
+
+  .upgrades-screen .up-mats li {
+    padding: 1px 6px;
+  }
+}
+
+/* --- 21.3c Создание персонажа и профиль на 1366×768 --- */
+@media (max-height: 820px) and (min-aspect-ratio: 1/1) {
+  .create-layout {
+    grid-template-columns: 210px 1fr;
+    gap: 12px;
+  }
+
+  .create-preview {
+    padding: 10px;
+    gap: 8px;
+  }
+
+  .race-card img {
+    width: 44px;
+    height: 44px;
+  }
+
+  .race-card,
+  .spec-card {
+    padding: 8px;
+    gap: 8px;
+  }
+
+  .portrait-opt {
+    width: 52px;
+    height: 52px;
+  }
+
+  .profile-hero {
+    padding: 10px 12px;
+    gap: 12px;
+  }
+
+  .profile-hero .avatar-lg {
+    width: 64px;
+    height: 64px;
+  }
+
+  .profile-grid {
+    gap: 10px;
+  }
+
+  .profile-grid .gpanel {
+    padding: 10px;
+  }
+}
+
+/* --- 21.3d Шапка экрана на низких десктопах: компактнее без потери текста --- */
+@media (max-height: 820px) and (min-aspect-ratio: 1/1) {
+  .screen-head {
+    padding: 10px 0 4px;
+    gap: 3px;
+  }
+
+  .screen-head p {
+    font-size: 13px;
+  }
+}
+
+/* --- 21.4 Воркбенч: панель свойств на высоту до 920 px ---
+   constructor/3 на 1440×900 переполнялся на 16 px: те же компактные правила,
+   что и для max-height: 800, но с запасом до 920. */
+@media (max-height: 920px) and (min-aspect-ratio: 1/1) and (min-width: 901px) {
+  .editor-side {
+    padding: 10px;
+    gap: 8px;
+  }
+
+  .editor-side h3 {
+    font-size: var(--ds-fs-h4);
+  }
+
+  .editor-side .eyebrow {
+    display: none;
+  }
+
+  .editor-side .side-block {
+    gap: 5px;
+  }
+
+  .part-stat {
+    grid-template-columns: 1fr 70px 26px;
+    gap: 4px;
+  }
+
+  .side-effect {
+    padding: 6px 8px;
+  }
+
+  .summary-grid {
+    gap: 4px;
+  }
+
+  .summary-grid span {
+    padding: 5px 7px;
+  }
+
+  .summary-grid b {
+    font-size: var(--ds-fs-body);
+  }
+}
+
+/* Предпросмотр: панель характеристик шире на узких десктопах (1366),
+   чтобы не скроллить список статов. */
+@media (max-width: 1400px) and (min-aspect-ratio: 1/1) {
+  .game-app.workbench .preview-stats {
+    width: 30%;
+    min-width: 280px;
+  }
+}
+
+/* --- 21.5 Ленты вкладок на мобильном: snap и мягкие края --- */
+@media (max-width: 620px) {
+  .inv-tabs {
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+    overscroll-behavior-x: contain;
+  }
+
+  .inv-tabs .inv-tab {
+    scroll-snap-align: start;
+  }
+}
+
+/* --- 21.6 Бой на мобильном ландшафте: HUD не перекрывает арену --- */
+@media (max-height: 500px) and (orientation: landscape) {
+  .arena-top {
+    inset: 6px 6px auto;
+    gap: 6px;
+  }
+
+  .arena-side {
+    padding: 5px 8px;
+    gap: 3px;
+  }
+
+  .arena-avatar {
+    width: 24px;
+    height: 24px;
+  }
+
+  .arena-bar {
+    height: 10px;
+  }
+
+  .arena-mid {
+    padding: 4px 10px;
+  }
+
+  .arena-bottom {
+    inset: auto 6px 6px;
+    gap: 6px;
+  }
+
+  .arena-ability {
+    padding: 4px 3px;
+  }
+
+  .aa-ico {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+/* --- 21.7 Магазин, крафт, заказы на низких экранах --- */
+@media (max-height: 820px) and (min-aspect-ratio: 1/1) {
+  .shop-art {
+    height: 56px;
+  }
+
+  .shop-card {
+    padding: 10px;
+    gap: 6px;
+  }
+
+  .recipe-card {
+    padding: 10px;
+    gap: 7px;
+  }
+
+  .ord-card {
+    padding: 10px;
+    gap: 6px;
+  }
+
+  .orders-head .orders-meta {
+    margin-top: 6px;
+  }
+
+  .orders-rep {
+    margin-top: 6px;
+  }
+
+  .orders-rep .gbar {
+    max-width: 320px;
+  }
+}
+
+/* --- 21.8 Типографика: минимум 13 px для пользовательского текста ---
+   Наследуемые мелкие подписи игровых экранов подняты до --ds-fs-caption.
+   Исключение — микро-наложения на иконках (уровень на аватаре), они не
+   являются текстом контента. */
+.planet-body p,
+.lock-reason,
+.env-chip,
+.loc-chip,
+.poi-spot-label,
+.arena-id b,
+.arena-id small,
+.arena-log p,
+.arena-kind,
+.arena-ai,
+.plain-list,
+.dlg-error,
+.up-mats li,
+.up-level,
+.create-summary small,
+.race-card small,
+.spec-card small,
+.race-card em,
+.spec-card em,
+.create-name label,
+.color-line label,
+.dock-group-label {
+  font-size: var(--ds-fs-caption);
+}
+
+.arena-kind {
+  letter-spacing: 0.1em;
+}
+
+/* --- 21.9 Появление экранов: единая мягкая анимация ---
+   Карточки уже анимируются слоями A–F; добавляем единое появление
+   заголовка экрана без тяжёлых фильтров. */
+@keyframes ds-screen-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.game-app:not(.workbench) .screen > .screen-head {
+  animation: ds-screen-in var(--ds-dur-2) var(--ds-ease-out);
+}
+
+body.reduce-motion .game-app:not(.workbench) .screen > .screen-head {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-app:not(.workbench) .screen > .screen-head {
+    animation: none;
+  }
+}
+
+/* --- 21.10 Хаб: компактный баннер и сетка карточек на низких экранах ---
+   Раскрытие Stage E (max-height: 820) расширено до 920 для 1440×900,
+   плюс усиление для 1366×768. */
+@media (max-height: 920px) and (min-aspect-ratio: 1/1) {
+  .hub-banner {
+    padding: 12px;
+    gap: 12px;
+  }
+
+  .hub-banner-info {
+    gap: 6px;
+  }
+
+  .hub-banner-info h1 {
+    font-size: clamp(24px, 3vw, 34px);
+  }
+
+  .hub-portrait {
+    width: 80px;
+    height: 80px;
+  }
+
+  .hub-sword {
+    height: 52px;
+  }
+
+  .hub-grid {
+    gap: 7px;
+  }
+
+  .hub-card {
+    padding: 7px 9px;
+    gap: 8px;
+  }
+
+  .hub-screen .screen-body {
+    gap: 8px;
+  }
+
+  .hub-lower {
+    gap: 8px;
+  }
+
+  .hub-panel {
+    padding: 9px;
+    gap: 6px;
+  }
+}
+
+@media (max-height: 920px) and (min-aspect-ratio: 1/1) {
+  /* Карточка хаба в одну строку: подпись с ellipsis, без min-height 66. */
+  .hub-card {
+    min-height: 44px;
+    padding: 5px 8px;
+    gap: 6px;
+  }
+
+  .hub-card small {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .hub-card .px-icon {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+@media (max-height: 820px) and (min-aspect-ratio: 1/1) {
+  .hub-banner {
+    padding: 10px;
+    gap: 10px;
+  }
+
+  .hub-banner-info h1 {
+    font-size: 24px;
+  }
+
+  .hub-banner-info p {
+    font-size: var(--ds-fs-caption);
+  }
+
+  .hub-portrait {
+    width: 56px;
+    height: 56px;
+  }
+
+  .hub-sword {
+    height: 36px;
+  }
+
+  .hub-lower .hub-panel {
+    padding: 8px;
+    gap: 5px;
+  }
+
+  .loc-mini-card {
+    width: 64px;
+  }
+
+  .loc-mini-card img {
+    height: 32px;
+  }
+
+  .ach-pill {
+    padding: 2px 8px;
+  }
+}
+
+/* --- 21.11 Планета: сцена + боковая инфопанель на низких экранах ---
+   Сцена остаётся главным элементом (широкий арт с POI), а бар локации
+   становится боковой колонкой — экран перестаёт прокручиваться. */
+@media (max-height: 920px) and (min-aspect-ratio: 1/1) {
+  /* gap планета-экрана: специфичность как у базового правила redesign.css. */
+  .game-app.fixed-scene > .screen > .screen-body {
+    gap: 9px;
+  }
+
+  /* Шапка планеты: арт 96 px, заголовок 26 px, описание в одну строку. */
+  .planet-head {
+    grid-template-columns: 104px 1fr;
+    gap: 12px;
+    padding: 10px 14px;
+  }
+
+  .planet-head-art img {
+    width: 96px;
+    height: 96px;
+  }
+
+  .planet-head-info {
+    gap: 5px;
+  }
+
+  .planet-head-info h1 {
+    font-size: 26px;
+  }
+
+  .planet-head-info p {
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .scene-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    margin-bottom: 0;
+  }
+
+  .scene-art {
+    height: auto;
+    min-height: 196px;
+  }
+
+  /* Шапка и лента локаций плотнее: на 1920×1080 сцена остаётся главной,
+     но экран целиком влезает без прокрутки. */
+  .planet-screen .screen-head {
+    padding: 10px 0 4px;
+    gap: 4px;
+  }
+
+  .planet-screen .screen-head h1 {
+    font-size: 28px;
+  }
+
+  .planet-screen .screen-head p {
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .loc-chip img {
+    height: 44px;
+  }
+
+  .loc-strip {
+    margin-bottom: 4px;
+    padding-bottom: 2px;
+  }
+
+  .scene-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    border-top: 0;
+    border-left: 1px solid var(--sw-line);
+    overflow-y: auto;
+  }
+
+  .scene-actions {
+    justify-content: flex-start;
+  }
+
+  .planet-columns {
+    gap: 10px;
+  }
+
+  .planet-columns .gpanel {
+    padding: 10px 12px;
+  }
+
+  .npc-card {
+    padding: 6px 8px;
+    gap: 8px;
+  }
+
+  .npc-card img {
+    width: 36px;
+    height: 36px;
+  }
+
+  .quest-mini {
+    padding: 6px 8px;
+  }
+}
+
+/* 1920×1080: тот же боковой бар сцены, но сцена крупнее — экран влезает. */
+@media (min-height: 921px) and (min-aspect-ratio: 1/1) {
+  .scene-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    margin-bottom: 0;
+  }
+
+  .scene-art {
+    height: auto;
+    min-height: 300px;
+  }
+
+  .scene-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    border-top: 0;
+    border-left: 1px solid var(--sw-line);
+    overflow-y: auto;
+  }
+
+  .scene-actions {
+    justify-content: flex-start;
+  }
+
+  .loc-chip img {
+    height: 52px;
+  }
+
+  .loc-strip {
+    margin-bottom: 4px;
+    padding-bottom: 2px;
+  }
+
+  /* Шапка и боковая колонка — как на 1440×900, чтобы всё влезло. */
+  .planet-screen .screen-head {
+    padding: 10px 0 4px;
+    gap: 4px;
+  }
+
+  .planet-screen .screen-head h1 {
+    font-size: 28px;
+  }
+
+  .planet-screen .screen-head p {
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .planet-columns .gpanel {
+    padding: 10px 12px;
+  }
+
+  .npc-card {
+    padding: 6px 8px;
+    gap: 8px;
+  }
+
+  .npc-card img {
+    width: 36px;
+    height: 36px;
+  }
+
+  .quest-mini {
+    padding: 6px 8px;
+  }
+}
+
+@media (max-height: 820px) and (min-aspect-ratio: 1/1) {
+  .scene-art {
+    min-height: 140px;
+  }
+
+  .scene-bar {
+    padding: 8px 10px;
+  }
+
+  .scene-info p {
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+  }
+
+  /* Шапка планеты: арт меньше, описание в одну строку, теги в одну
+     строку с горизонтальной прокруткой — шапка влезает целиком. */
+  .planet-head {
+    grid-template-columns: 76px 1fr;
+    gap: 10px;
+    padding: 8px 12px;
+  }
+
+  .planet-head-art img {
+    width: 56px;
+    height: 56px;
+  }
+
+  .planet-head-info {
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .planet-head-info h1 {
+    font-size: 22px;
+  }
+
+  .planet-head-info p {
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .planet-head .tag-row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    gap: 5px;
+    padding-bottom: 2px;
+    scrollbar-width: thin;
+  }
+
+  .planet-head .tag {
+    flex: 0 0 auto;
+    padding: 1px 7px;
+  }
+
+  .env-row {
+    margin: 2px 0;
+    gap: 5px;
+  }
+
+  .env-chip {
+    padding: 3px 8px;
+  }
+
+  .loc-chip {
+    padding: 3px 6px;
+    gap: 3px;
+  }
+
+  .loc-chip img {
+    height: 32px;
+  }
+
+  .loc-strip {
+    margin-bottom: 4px;
+    padding-bottom: 2px;
+  }
+
+  .planet-columns .gpanel {
+    padding: 5px 8px;
+    gap: 4px;
+  }
+
+  .npc-card {
+    padding: 4px 7px;
+    gap: 7px;
+  }
+
+  .npc-card img {
+    width: 24px;
+    height: 24px;
+  }
+
+  .quest-mini {
+    padding: 4px 7px;
+  }
+
+  /* Планета 1366×768: плотнее зазоры и сцена; список NPC/заданий занимает
+     остаток высоты и прокручивается внутри — экран без прокрутки. */
+  .game-app.fixed-scene > .planet-screen > .screen-body {
+    gap: 6px;
+  }
+
+  .scene-art {
+    min-height: 120px;
+  }
+
+  .planet-screen .screen-body > .planet-columns {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .game-app.fixed-scene > .orders-screen > .screen-body {
+    gap: 6px;
+  }
+
+  .ord-card {
+    padding: 6px;
+  }
+
+  /* Список заказов — так же, как улучшения: сетка забирает остаток высоты. */
+  .orders-screen .screen-body > .orders-grid {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+}
+
+/* --- 21.14 Мобильная вертикаль (390×844): горизонтальные переполнения ---
+   .hub-lower и .loc-mini раскрываются шире экрана; кнопка улучшений
+   выдаётся за колонку цены. */
+@media (max-width: 620px) {
+  .hub-lower {
+    grid-template-columns: 1fr;
+    min-width: 0;
+  }
+
+  .hub-lower > * {
+    min-width: 0;
+  }
+
+  .hub-panel {
+    min-width: 0;
+  }
+
+  .loc-mini {
+    min-width: 0;
+  }
+
+  .upgrades-screen .up-card {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .upgrades-screen .up-side {
+    min-width: 0;
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .upgrades-screen .up-foot .metal {
+    margin-left: 0;
+    flex: 1 1 auto;
+  }
+}
+
+/* --- 21.12 Улучшения: кнопка не распирает карточку, ряды влезают ---
+   .up-level дублирует пипсы уровня в .up-head — на низких экранах скрыт,
+   чтобы кнопка «Улучшить» не выдавалась за колонку цены (dx=23/27). */
+@media (max-height: 920px) and (min-aspect-ratio: 1/1) {
+  .upgrades-screen .up-level {
+    display: none;
+  }
+
+  .upgrades-screen .up-grid {
+    margin-top: 6px;
+    gap: 8px;
+  }
+
+  .upgrades-screen .up-foot-bar {
+    margin-top: 6px;
+  }
+}
+
+@media (max-height: 820px) and (min-aspect-ratio: 1/1) {
+  /* 1366×768: три колонки по ~430 px, карточка остаётся двухколоночной
+     (описание слева, цена и кнопка справа) — три ряда вместо четырёх.
+     Шапка компактнее, «Сейчас/Следующий» — в одну строку. */
+  .upgrades-screen .screen-head {
+    padding: 8px 0 4px;
+    gap: 2px;
+  }
+
+  .upgrades-screen .screen-head h1 {
+    font-size: 24px;
+  }
+
+  .upgrades-screen .screen-head p {
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .upgrades-screen .up-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .upgrades-screen .up-card {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    padding: 8px 9px;
+    gap: 8px;
+  }
+
+  .upgrades-screen .up-side {
+    padding-left: 8px;
+  }
+
+  .upgrades-screen .up-desc {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  /* 318 px колонки: два эффекта не встают в ряд — держим их столбиком,
+     иначе перенос внутри каждого удваивает высоту блока. */
+  .upgrades-screen .up-effects {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  /* «Сейчас: +5%» — подпись и значение в одну строку. */
+  .upgrades-screen .up-effect {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 3px 7px;
+    flex: 0 0 auto;
+  }
+
+  .upgrades-screen .up-price {
+    gap: 5px;
+  }
+
+  .upgrades-screen .up-mats {
+    gap: 4px;
+  }
+
+  .upgrades-screen .up-mats li {
+    padding: 1px 6px;
+  }
+
+  .upgrades-screen .up-foot {
+    padding-top: 0;
+  }
+
+  .upgrades-screen .up-foot-bar {
+    margin-top: 4px;
+  }
+
+  /* 7 карточек — список: сетка занимает оставшуюся высоту и при
+     необходимости прокручивается внутри, а не тянет весь экран. */
+  .upgrades-screen .screen-body > .up-grid {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+}
+
+/* --- 21.13 Точечная компактизация 1366×768: настройки, заказы, лавка,
+   профиль, навыки, достижения. Без скрытия функций. --- */
+@media (max-height: 820px) and (min-aspect-ratio: 1/1) {
+  .settings-layout {
+    gap: 10px;
+  }
+
+  .settings-layout .gpanel {
+    gap: 6px;
+    padding: 10px 12px;
+  }
+
+  /* Ползунок звука: подпись слева, элементы управления справа —
+     панель «Звук» перестаёт быть самой высокой на экране. */
+  .sound-row {
+    display: grid;
+    grid-template-columns: 140px minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    padding: 4px 0;
+  }
+
+  .sound-row > label {
+    margin: 0;
+    align-self: center;
+    font-size: 13px;
+    line-height: 1.35;
+  }
+
+  .sound-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .sound-controls .sound-range {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .sound-controls .percent {
+    flex: 0 0 auto;
+  }
+
+  .switch-row {
+    min-height: 40px;
+    padding: 6px 10px;
+    gap: 8px;
+  }
+
+  .diag-list li {
+    padding: 4px 7px;
+  }
+
+  .danger-zone {
+    padding: 9px;
+    gap: 6px;
+  }
+
+  .orders-screen .screen-head p {
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .ord-card {
+    gap: 5px;
+    padding: 9px;
+  }
+
+  .ord-req li {
+    padding: 1px 0;
+  }
+
+  .shop-art {
+    height: 48px;
+  }
+
+  .shop-card {
+    gap: 5px;
+    padding: 9px;
+  }
+
+  .shop-screen .screen-head p {
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* Профиль: портрет 84 px вместо 130, плотная сетка панелей. */
+  .profile-hero {
+    grid-template-columns: 84px 1fr;
+    gap: 10px;
+    padding: 8px 12px;
+  }
+
+  .profile-portrait {
+    width: 84px;
+    height: 84px;
+  }
+
+  .profile-main {
+    gap: 5px;
+  }
+
+  .profile-main h1 {
+    font-size: 24px;
+  }
+
+  .profile-grid {
+    gap: 8px;
+  }
+
+  .profile-grid .gpanel {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+
+  .stat-list {
+    gap: 4px;
+  }
+
+  .skills-screen .skill-card {
+    padding: 8px 10px;
+  }
+
+  .skills-screen .skill-list {
+    gap: 7px;
+  }
+
+  .achievements-screen .ach-card {
+    padding: 7px 9px;
+  }
+
+  .achievements-screen .ach-grid {
+    gap: 6px;
+  }
+
+  .achievements-screen .ach-stats {
+    padding: 6px 8px;
+  }
+
+  .achievements-screen .screen-head {
+    padding: 8px 0 4px;
+  }
+
+  .achievements-screen .screen-head p {
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* Заказы и лавка: последние пиксели запаса. */
+  .ord-card {
+    padding: 7px;
+  }
+
+  .orders-grid {
+    margin-top: 6px;
+  }
+
+  .orders-head .orders-meta {
+    margin-top: 4px;
+  }
+
+  .orders-rep {
+    margin-top: 4px;
+  }
+
+  .shop-grid {
+    gap: 8px;
+  }
+
+  .shop-art {
+    height: 42px;
+  }
+}

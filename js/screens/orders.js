@@ -77,7 +77,6 @@
       '<ul class="ord-req">' + reqLines(offer.req).map(function (line) { return '<li>' + U.esc(line) + '</li>'; }).join('') + '</ul>' +
       '<div class="ord-days">Срок: <b>' + offer.days + '</b> игровых дней</div>' +
       '<div class="ord-reward">' + rewardLines(offer.reward).join('') + '</div>' +
-      '<p class="ord-note">Награда растёт на 25% за каждую ступень качества выше Обычного.</p>' +
       '<div class="ord-foot">' +
       '<button class="metal primary" data-act="accept" data-id="' + U.esc(offer.id) + '" ' +
       (canAccept ? '' : 'disabled title="' + U.esc(acceptHint) + '"') + '>Принять</button>' +
@@ -231,7 +230,10 @@
       '<div class="orders-foot"><p class="muted">' +
       (tab === 'supply'
         ? 'Покупка у поставщика не влияет на репутацию. Три NPC-магазина работают как раньше.'
-        : 'Отказ не снижает репутацию. Просрочка отнимает 2 очка репутации, но не забирает предметы и кредиты.') +
+        : tab === 'offers'
+          /* Правило качества указано один раз здесь, а не на каждой карточке. */
+          ? 'Награда растёт на 25% за каждую ступень качества выше Обычного. Отказ не снижает репутацию.'
+          : 'Отказ не снижает репутацию. Просрочка отнимает 2 очка репутации, но не забирает предметы и кредиты.') +
       '</p>' +
       '<button class="metal" data-nav="catalog">' + UI.icon('sword') + 'Каталог</button></div>';
   }

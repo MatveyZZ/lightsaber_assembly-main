@@ -13,12 +13,28 @@
     return Math.max(1, Math.ceil(SW.config.maxSwords / SW.config.slotsPerPage));
   }
 
+  /* Компактная строка персонажа: мастерская скрывает HUD и док, поэтому
+     уровень, здоровье, энергия и кредиты остаются в её собственной панели. */
+  function playerStrip() {
+    const data = SW.game && SW.game.state && SW.game.state.data;
+    if (!data || !data.player) return '';
+    const p = SW.game.derived.player();
+    return '<span class="ws-player" aria-label="Персонаж">' +
+      '<span class="ws-avatar"><img src="' + UI.portrait(data.player) + '" alt="">' +
+      '<span class="ws-lvl">' + p.level + '</span></span>' +
+      '<span class="ws-bars">' +
+      UI.bar(p.hp, p.hpMax, 'hp') + UI.bar(p.energy, p.energyMax, 'en') +
+      '</span>' +
+      '<span class="ws-credit">' + UI.icon('coin') + U.fmt(data.player.credits) + '</span>' +
+      '</span>';
+  }
+
   /* minimal: у каталога есть HUD и нижняя навигация, дублирующие «Каталог/Хаб». */
   function workshopBar(extra, minimal) {
     return '<nav class="ws-bar" aria-label="Мастерская">' +
       (minimal ? '' : '<button class="ws-btn" data-nav="catalog">' + UI.icon('left') + 'Каталог</button>' +
         '<button class="ws-btn" data-nav="home">' + UI.icon('home') + 'Хаб</button>') +
-      '<span class="ws-spacer"></span>' + (extra || '') + '</nav>';
+      '<span class="ws-spacer"></span>' + (minimal ? '' : playerStrip()) + (extra || '') + '</nav>';
   }
 
   function openRename(id) {
@@ -169,6 +185,80 @@
       UI.assetIcon(26, 'Следующие детали', 'carousel-next');
   }
 
+  /* Панель «выбранная деталь»: реальные характеристики детали из js/data/parts.js.
+     Только отображение — значения не меняются. */
+  function statRows(pairs, max) {
+    return '<div class="part-stats">' + pairs.map(function (p) {
+      const ratio = Math.max(0, Math.min(1, p[1] / max));
+      return '<div class="part-stat"><span>' + p[0] + '</span>' +
+        '<i class="part-meter"><b style="width:' + Math.round(ratio * 100) + '%"></b></i>' +
+        '<em>' + p[1] + '</em></div>';
+    }).join('') + '</div>';
+  }
+
+  function partInfo(step, draft) {
+    const parts = SW.data.parts;
+    if (step === 4) {
+      return '<aside class="editor-side" aria-label="Свойства">' +
+        '<section class="side-block"><span class="eyebrow">Выбранная деталь</span>' +
+        '<h3>Цвет клинка</h3>' +
+        '<div class="color-swatch" style="--swatch:hsl(' + draft.hue + ' 100% 65%)"><i></i>' +
+        '<span>Оттенок ' + draft.hue + '°</span></div>' +
+        '<p class="side-note">Цвет задаёт форму и свечение клинка. Он не влияет на характеристики.</p>' +
+        '</section>' + swordSummary(draft) + '</aside>';
+    }
+    if (step === 1) {
+      const idx = draft.handle;
+      const item = parts.handles[idx] || parts.handles[0];
+      const st = parts.handleStats[idx] || parts.handleStats[0];
+      return '<aside class="editor-side" aria-label="Свойства">' +
+        '<section class="side-block"><span class="eyebrow">Рукоять</span>' +
+        '<h3>' + U.esc(item.name) + '</h3>' +
+        statRows([['Мощность', st.power], ['Стабильность', st.stability], ['Защита', st.defense],
+          ['Скорость', st.speed], ['Энергия', st.energy]], 8) +
+        '</section>' + swordSummary(draft) + '</aside>';
+    }
+    if (step === 2) {
+      const idx = draft.emitter;
+      const item = parts.emitters[idx] || parts.emitters[0];
+      const st = parts.emitterStats[idx] || parts.emitterStats[0];
+      return '<aside class="editor-side" aria-label="Свойства">' +
+        '<section class="side-block"><span class="eyebrow">Эмиттер</span>' +
+        '<h3>' + U.esc(item.name) + '</h3>' +
+        statRows([['Мощность', st.power], ['Фокус', st.focus], ['Крит', st.crit],
+          ['Пробивание', st.pierce], ['Энергия', st.energy]], 8) +
+        '</section>' + swordSummary(draft) + '</aside>';
+    }
+    const idx = draft.crystal;
+    const item = parts.crystals[idx] || parts.crystals[0];
+    const st = parts.crystalStats[idx] || parts.crystalStats[0];
+    return '<aside class="editor-side" aria-label="Свойства">' +
+      '<section class="side-block"><span class="eyebrow">Кристалл</span>' +
+      '<h3>' + U.esc(item.name) + '</h3>' +
+      statRows([['Урон', st.damage], ['Скорость', st.speed], ['Крит', st.crit],
+        ['Пробивание', st.pierce], ['Энергия', st.energy], ['Стабильность', st.stability]], 10) +
+      '<p class="side-effect"><b>' + U.esc(st.effectName) + '</b>' + U.esc(st.desc) + '</p>' +
+      '</section>' + swordSummary(draft) + '</aside>';
+  }
+
+  /* Итоговые характеристики меча и прогноз качества. */
+  function swordSummary(draft) {
+    const stats = SW.game.derived.sword(draft);
+    if (!stats) return '';
+    return '<section class="side-block side-summary">' +
+      '<span class="eyebrow">Итоговый меч</span>' +
+      '<div class="summary-grid">' +
+      '<span>Урон<b>' + stats.damage + '</b></span>' +
+      '<span>Скорость<b>' + stats.speed + '</b></span>' +
+      '<span>Крит<b>' + Math.round(stats.crit * 100) + '%</b></span>' +
+      '<span>Пробивание<b>' + Math.round(stats.pierce * 100) + '%</b></span>' +
+      '<span>Энергия<b>' + stats.energy + '</b></span>' +
+      '<span>Стабильность<b>' + stats.stability + '</b></span>' +
+      '</div>' +
+      SW.game.quality.forecastLine(draft) +
+      '</section>';
+  }
+
   function colorSlider(draft) {
     return '<div class="color-control"><label for="hue">Цвет кристалла и клинка</label>' +
       '<div class="range-frame color-range"><input id="hue" type="range" min="0" max="360" value="' + draft.hue + '" aria-label="Цвет кристалла и клинка"></div>' +
@@ -186,22 +276,17 @@
 
       return workshopBar('<button class="ws-btn" data-act="rename">' + UI.icon('grid') + U.esc(draft.name) + '</button>' +
         '<button class="ws-btn accent" data-act="save">' + UI.icon('check') + 'Сохранить</button>') +
-        '<div class="editor-name"><button class="name-button" data-act="rename">' + U.esc(draft.name) + '</button>' +
-        UI.assetIcon(32, 'Переименовать меч', 'rename') + '</div>' +
+        /* Имя меча показано кнопкой в ws-bar; .editor-name дублировал его
+           и перекрывал сцену — удалён. */
         '<section class="work-area" aria-label="Собираемый меч">' + SW.workshop.model.render(draft, { stage: step }) + '</section>' +
+        partInfo(step, draft) +
         '<section class="editor-bottom"><div class="module-row">' +
         '<nav class="modules" aria-label="Этапы сборки">' + ['Рукоять', 'Эмиттер', 'Кристалл', 'Цвет'].map(function (label, i) {
           return '<button data-act="step" data-step="' + (i + 1) + '" aria-label="' + (i + 1) + '. ' + label + '" ' + (step === i + 1 ? 'aria-current="step"' : '') + '>' + (i + 1) + '</button>';
         }).join('') + '</nav>' +
         '<h2>' + ['Рукоять', 'Эмиттер', 'Форма кристалла', 'Цвет клинка'][step - 1] + '</h2>' +
         '<button class="metal" data-act="assemble">Собрать меч</button></div>' +
-        '<div class="parts-tray">' + (step === 4 ? colorSlider(draft) : carousel(step)) + '</div></section>' +
-        '<div class="ws-stats-strip">' +
-        '<span>Урон <b>' + stats.damage + '</b></span><span>Скорость <b>' + stats.speed + '</b></span>' +
-        '<span>Крит <b>' + Math.round(stats.crit * 100) + '%</b></span><span>Пробивание <b>' + Math.round(stats.pierce * 100) + '%</b></span>' +
-        '<span>Энергия <b>' + stats.energy + '</b></span><span>Стабильность <b>' + stats.stability + '</b></span>' +
-        '</div>' +
-        SW.game.quality.forecastLine(draft);
+        '<div class="parts-tray">' + (step === 4 ? colorSlider(draft) : carousel(step)) + '</div></section>';
     },
     enter: function () {
       if (SW.audio) SW.audio.hum(false);
