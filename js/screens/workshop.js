@@ -122,14 +122,14 @@
         '<button class="ws-btn" data-nav="orders" title="Заказы мастерской">' + UI.icon('scroll') + 'Заказы</button>' +
         '<button class="ws-btn" data-nav="upgrades" title="Улучшения мастерской">' + UI.icon('gear') + 'Улучшения</button>' +
         '<button class="ws-btn accent" data-act="new">' + UI.icon('plus') + 'Новый меч</button>', true) +
-        '<section class="catalog-panel"><h1>КАТАЛОГ</h1><div class="slots">' + slots + '</div>' +
+        '<section class="catalog-panel"><h1 class="catalog-title">КАТАЛОГ КЛИНКОВ</h1><div class="slots">' + slots + '</div>' +
         '<nav class="pagination" aria-label="Страницы каталога">' +
         UI.assetIcon(33, 'Предыдущая страница', 'page-prev', catalogPage === 0 ? 'disabled' : '') +
         '<output>' + (catalogPage + 1) + '/' + totalPages + '</output>' +
         UI.assetIcon(26, 'Следующая страница', 'page-next', catalogPage === totalPages - 1 ? 'disabled' : '') +
         '</nav></section>' +
         workshopPanel(upSummary) +
-        (stats ? '<div class="catalog-hint">Последний клинок: урон ' + stats.damage + ', крит ' + Math.round(stats.crit * 100) + '%, энергия ' + stats.energy + '. Качество: ' + U.esc(stats.qualityName) + '.</div>' : '');
+        (stats ? '<div class="catalog-hint"><span class="catalog-hint-label">Последний клинок</span> урон ' + stats.damage + ' · крит ' + Math.round(stats.crit * 100) + '% · энергия ' + stats.energy + ' · качество: ' + U.esc(stats.qualityName) + '</div>' : '');
     },
     enter: function () {
       if (SW.audio) SW.audio.hum(false);
@@ -180,9 +180,11 @@
       cards += '<button class="part-card ' + (selected ? 'selected' : '') + '" aria-label="' + U.esc(list[index].name) + '" aria-pressed="' + selected + '" data-act="part" data-index="' + index + '">' +
         SW.workshop.model.sprite(list[index], step === 3 ? 'tinted' : '') + '<span>' + U.esc(list[index].name) + '</span></button>';
     }
-    return UI.assetIcon(33, 'Предыдущие детали', 'carousel-prev') +
+    return '<div class="parts-carousel">' +
+      UI.assetIcon(33, 'Предыдущие детали', 'carousel-prev') +
       '<div class="part-cards" style="--hue:' + draft.hue + '">' + cards + '</div>' +
-      UI.assetIcon(26, 'Следующие детали', 'carousel-next');
+      UI.assetIcon(26, 'Следующие детали', 'carousel-next') +
+      '</div>';
   }
 
   /* Панель «выбранная деталь»: реальные характеристики детали из js/data/parts.js.
@@ -361,7 +363,7 @@
 
     return workshopBar('<button class="ws-btn" data-nav="catalog">' + UI.icon('bag') + 'Каталог</button>') +
       '<section class="preview-model ' + (previewLit ? 'energized' : '') + '" aria-label="Предпросмотр меча">' + SW.workshop.model.render(sword, { lit: previewLit }) + '</section>' +
-      '<section class="preview-controls"><div class="preview-name"><span>' + U.esc(sword.name) + '</span>' +
+      '<section class="preview-controls"><div class="preview-name"><span class="preview-sword-name">' + U.esc(sword.name) + '</span>' +
       SW.game.quality.badge(sword) +
       UI.assetIcon(32, 'Переименовать меч', 'rename', 'data-id="' + U.esc(sword.id || '') + '"') + '</div>' +
       '<div class="preview-buttons">' +
@@ -369,13 +371,13 @@
       (isEditor ? '<button class="metal" data-act="edit">Редактировать</button><button class="metal primary" data-act="save">Сохранить</button>'
         : '<button class="metal" data-act="edit" data-id="' + U.esc(sword.id) + '">Редактировать</button>') +
       '</div></section>' +
-      '<aside class="preview-stats"><h3>Боевые характеристики</h3>' +
+      '<aside class="preview-stats"><h3 class="preview-section-title">Боевые характеристики</h3>' +
       '<div class="stat-grid"><span>Урон <b>' + stats.damage + '</b></span><span>Скорость <b>' + stats.speed + '</b></span>' +
       '<span>Крит <b>' + Math.round(stats.crit * 100) + '%</b></span><span>Пробивание <b>' + Math.round(stats.pierce * 100) + '%</b></span>' +
       '<span>Энергия <b>' + stats.energy + '</b></span><span>Стабильность <b>' + stats.stability + '</b></span></div>' +
       '<div class="effect-line"><b>' + U.esc(stats.effectName) + '</b><small>' + U.esc(stats.effectDesc) + '</small></div>' +
       (isEditor ? SW.game.quality.forecastLine(sword) : '<div class="q-forecast"><small>Очки качества: ' + SW.game.quality.score(sword) + '/' + SW.game.quality.MAX + '</small></div>') +
-      '<h4>Модификации ' + mods.length + '/' + SW.game.derived.modSlots(sword) + '</h4>' +
+      '<h4 class="preview-section-title">Модификации ' + mods.length + '/' + SW.game.derived.modSlots(sword) + '</h4>' +
       (mods.length ? '<div class="mod-list">' + mods.map(function (modId, index) {
         const item = SW.data.item(modId);
         return '<span class="mod-chip">' + U.esc(item ? item.name : modId) +

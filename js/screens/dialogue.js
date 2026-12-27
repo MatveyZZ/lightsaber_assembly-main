@@ -144,25 +144,46 @@
       const sellable = SW.game.inventory.sorted({ category: 'all', sort: 'rarity' }).filter(function (row) { return !row.sword; });
 
       return '<div class="screen shop-screen"><div class="screen-body">' +
-        '<header class="screen-head"><span class="eyebrow">' + U.esc(npc.role) + '</span><h1>Лавка: ' + U.esc(npc.name) + '</h1>' +
-        '<div class="tag-row"><span class="tag big">' + UI.icon('coin') + U.fmt(d.player.credits) + ' кредитов</span>' +
-        '<button class="mini-btn" data-nav="dialogue/' + npc.id + '">К разговору</button></div></header>' +
-        '<div class="inv-tabs"><button class="inv-tab ' + (shopTab === 'buy' ? 'active' : '') + '" data-act="tab" data-id="buy">Купить</button>' +
-        '<button class="inv-tab ' + (shopTab === 'sell' ? 'active' : '') + '" data-act="tab" data-id="sell">Продать</button></div>' +
+        '<header class="shop-header">' +
+        '<div class="shop-header-main">' +
+        '<span class="eyebrow">' + U.esc(npc.role) + '</span>' +
+        '<h1 class="shop-title">' + U.esc(npc.name) + '</h1>' +
+        '</div>' +
+        '<div class="shop-header-actions">' +
+        '<span class="shop-credits">' + UI.icon('coin') + U.fmt(d.player.credits) + '</span>' +
+        '<button class="metal" data-nav="dialogue/' + npc.id + '">К разговору</button>' +
+        '</div>' +
+        '</header>' +
+        '<nav class="shop-tabs">' +
+        '<button class="inv-tab ' + (shopTab === 'buy' ? 'active' : '') + '" data-act="tab" data-id="buy">' +
+        UI.icon('bag') + 'Купить</button>' +
+        '<button class="inv-tab ' + (shopTab === 'sell' ? 'active' : '') + '" data-act="tab" data-id="sell">' +
+        UI.icon('coin') + 'Продать</button>' +
+        '</nav>' +
         (shopTab === 'buy'
           ? '<div class="shop-grid">' + stock.map(function (row) {
             return '<article class="shop-card ' + S.rarity(row.item.rarity) + '">' +
               '<div class="shop-art">' + S.itemMedia(row.item) + '</div>' +
-              '<b>' + U.esc(row.item.name) + '</b><small>' + U.esc(row.item.desc) + '</small>' +
-              '<div class="shop-foot"><span class="price">' + UI.icon('coin') + row.price + '</span>' +
-              '<button class="metal primary" data-act="buy" data-id="' + row.item.id + '">Купить</button></div></article>';
+              '<div class="shop-card-info">' +
+              '<b class="shop-card-name">' + U.esc(row.item.name) + '</b>' +
+              '<small class="shop-card-desc">' + U.esc(row.item.desc) + '</small>' +
+              '</div>' +
+              '<div class="shop-card-foot">' +
+              '<span class="shop-price">' + UI.icon('coin') + row.price + '</span>' +
+              '<button class="metal primary" data-act="buy" data-id="' + row.item.id + '">Купить</button>' +
+              '</div></article>';
           }).join('') + '</div>'
           : '<div class="shop-grid">' + (sellable.length ? sellable.map(function (row) {
             return '<article class="shop-card ' + S.rarity(row.item.rarity) + '">' +
               '<div class="shop-art">' + S.itemMedia(row.item) + '</div>' +
-              '<b>' + U.esc(row.item.name) + ' ×' + row.entry.qty + '</b><small>' + U.esc(row.item.desc) + '</small>' +
-              '<div class="shop-foot"><span class="price">' + UI.icon('coin') + SW.game.economy.price(row.item.id, 'sell') + '</span>' +
-              '<button class="metal" data-act="sell" data-uid="' + row.entry.uid + '">Продать</button></div></article>';
+              '<div class="shop-card-info">' +
+              '<b class="shop-card-name">' + U.esc(row.item.name) + ' ×' + row.entry.qty + '</b>' +
+              '<small class="shop-card-desc">' + U.esc(row.item.desc) + '</small>' +
+              '</div>' +
+              '<div class="shop-card-foot">' +
+              '<span class="shop-price">' + UI.icon('coin') + SW.game.economy.price(row.item.id, 'sell') + '</span>' +
+              '<button class="metal" data-act="sell" data-uid="' + row.entry.uid + '">Продать</button>' +
+              '</div></article>';
           }).join('') : S.empty('Нечего продавать', 'В инвентаре нет предметов для продажи.')) + '</div>') +
         '</div></div>';
     },

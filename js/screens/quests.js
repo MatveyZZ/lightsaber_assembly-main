@@ -49,43 +49,65 @@
         body = active.length ? active.map(function (row) {
           const quest = row.quest;
           const stage = quest.stages[row.active.stage];
-          return '<article class="quest-card">' +
-            '<div class="quest-head"><span class="eyebrow">' + (quest.type === 'main' ? 'Сюжет' : quest.type === 'side' ? 'Побочное' : quest.type === 'craft' ? 'Ремесло' : 'Исследование') + '</span>' +
-            '<h3>' + U.esc(quest.name) + '</h3><p>' + U.esc(quest.desc) + '</p></div>' +
-            '<div class="quest-stage"><b>Этап ' + (row.active.stage + 1) + '/' + quest.stages.length + ':</b> ' + U.esc(stage ? stage.text : '') + '</div>' +
-            '<ul class="obj-list">' + objectiveRows(quest, row.active) + '</ul>' +
-            '<div class="quest-foot"><span class="muted">Награда: ' + U.esc(rewardText(stage && stage.rewards)) + '</span></div>' +
+          return '<article class="quests-card">' +
+            '<div class="quests-card-head">' +
+            '<span class="quests-type ' + (quest.type === 'main' ? 'quests-type-main' : '') + '">' + 
+            (quest.type === 'main' ? 'Сюжет' : quest.type === 'side' ? 'Побочное' : quest.type === 'craft' ? 'Ремесло' : 'Исследование') + '</span>' +
+            '<h3 class="quests-card-title">' + U.esc(quest.name) + '</h3>' +
+            '<p class="quests-card-desc">' + U.esc(quest.desc) + '</p>' +
+            '</div>' +
+            '<div class="quests-stage"><b>Этап ' + (row.active.stage + 1) + '/' + quest.stages.length + ':</b> ' + U.esc(stage ? stage.text : '') + '</div>' +
+            '<ul class="quests-objectives">' + objectiveRows(quest, row.active) + '</ul>' +
+            '<div class="quests-card-foot"><span class="quests-reward">Награда: ' + U.esc(rewardText(stage && stage.rewards)) + '</span></div>' +
             '</article>';
         }).join('') : S.empty('Нет активных заданий', 'Поговорите с NPC на планетах или откройте вкладку «Доступные».');
       } else if (tab === 'available') {
         body = available.length ? available.map(function (quest) {
           const issues = SW.game.quests.requirements(quest);
           const giver = SW.data.world.npc(quest.giver);
-          return '<article class="quest-card available">' +
-            '<div class="quest-head"><span class="eyebrow">' + (quest.type === 'main' ? 'Сюжет' : quest.type === 'side' ? 'Побочное' : 'Задание') + '</span>' +
-            '<h3>' + U.esc(quest.name) + '</h3><p>' + U.esc(quest.desc) + '</p></div>' +
-            '<div class="quest-meta"><span>Выдаёт: <b>' + U.esc(giver ? giver.name : '—') + '</b></span>' +
+          return '<article class="quests-card quests-card-available">' +
+            '<div class="quests-card-head">' +
+            '<span class="quests-type">' + (quest.type === 'main' ? 'Сюжет' : quest.type === 'side' ? 'Побочное' : 'Задание') + '</span>' +
+            '<h3 class="quests-card-title">' + U.esc(quest.name) + '</h3>' +
+            '<p class="quests-card-desc">' + U.esc(quest.desc) + '</p>' +
+            '</div>' +
+            '<div class="quests-meta"><span>Выдаёт: <b>' + U.esc(giver ? giver.name : '—') + '</b></span>' +
             (quest.requires && quest.requires.level ? '<span>Нужен уровень: <b>' + quest.requires.level + '</b></span>' : '') + '</div>' +
-            '<div class="quest-foot">' + (issues.length
-              ? '<span class="lock-reason">' + UI.icon('lock') + U.esc(issues[0]) + '</span>'
+            '<div class="quests-card-foot">' + (issues.length
+              ? '<span class="quests-lock">' + UI.icon('lock') + U.esc(issues[0]) + '</span>'
               : '<button class="metal primary" data-act="start" data-id="' + quest.id + '">Взять задание</button>' +
-                (giver ? '<button class="mini-btn" data-nav="dialogue/' + giver.id + '">К NPC</button>' : '')) +
+                (giver ? '<button class="metal" data-nav="dialogue/' + giver.id + '">К NPC</button>' : '')) +
             '</div></article>';
         }).join('') : S.empty('Нет доступных заданий', 'Сюжет откроется по мере роста уровня и общения с NPC.');
       } else {
         body = completed.length ? completed.map(function (row) {
-          return '<article class="quest-card completed"><div class="quest-head"><span class="eyebrow">Выполнено</span><h3>' + U.esc(row.quest.name) + '</h3>' +
-            '<p>' + U.esc(row.quest.desc) + '</p></div><div class="quest-foot"><span class="muted">' + (row.at ? new Date(row.at).toLocaleDateString('ru') : '') + '</span></div></article>';
+          return '<article class="quests-card quests-card-completed"><div class="quests-card-head">' +
+            '<span class="quests-type quests-type-done">Выполнено</span>' +
+            '<h3 class="quests-card-title">' + U.esc(row.quest.name) + '</h3>' +
+            '<p class="quests-card-desc">' + U.esc(row.quest.desc) + '</p>' +
+            '</div><div class="quests-card-foot"><span class="quests-date">' + (row.at ? new Date(row.at).toLocaleDateString('ru') : '') + '</span></div></article>';
         }).join('') : S.empty('Пока пусто', 'Выполненные задания появятся здесь.');
       }
 
       return '<div class="screen quests-screen"><div class="screen-body">' +
-        '<header class="screen-head"><span class="eyebrow">Журнал</span><h1>Задания</h1>' +
-        '<p>Активные цели, доступные контракты и завершённые истории.</p></header>' +
-        '<div class="inv-tabs"><button class="inv-tab ' + (tab === 'active' ? 'active' : '') + '" data-act="tab" data-id="active">Активные (' + active.length + ')</button>' +
+        '<header class="quests-header">' +
+        '<div class="quests-header-main">' +
+        '<span class="eyebrow">Журнал</span>' +
+        '<h1 class="quests-title">Задания</h1>' +
+        '<p class="quests-desc">Активные цели, доступные контракты и завершённые истории.</p>' +
+        '</div>' +
+        '<div class="quests-header-stats">' +
+        '<span class="quests-stat">' + UI.icon('scroll') + active.length + ' активных</span>' +
+        '<span class="quests-stat">' + UI.icon('star') + available.length + ' доступно</span>' +
+        '<span class="quests-stat">' + UI.icon('check') + completed.length + ' выполнено</span>' +
+        '</div>' +
+        '</header>' +
+        '<nav class="quests-tabs" role="tablist">' +
+        '<button class="inv-tab ' + (tab === 'active' ? 'active' : '') + '" data-act="tab" data-id="active">Активные (' + active.length + ')</button>' +
         '<button class="inv-tab ' + (tab === 'available' ? 'active' : '') + '" data-act="tab" data-id="available">Доступные (' + available.length + ')</button>' +
-        '<button class="inv-tab ' + (tab === 'completed' ? 'active' : '') + '" data-act="tab" data-id="completed">Выполненные (' + completed.length + ')</button></div>' +
-        '<div class="quest-list">' + body + '</div></div></div>';
+        '<button class="inv-tab ' + (tab === 'completed' ? 'active' : '') + '" data-act="tab" data-id="completed">Выполненные (' + completed.length + ')</button>' +
+        '</nav>' +
+        '<div class="quests-list">' + body + '</div></div></div>';
     },
     enter: function () { S.watchGame(); },
     leave: function () { S.unwatchGame(); },
