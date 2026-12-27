@@ -9,7 +9,7 @@
   /* ---------- Home ---------- */
 
   SW.router.add('home', {
-    name: 'home', title: 'Хаб', className: 'app game-app fixed-scene hub-app', shell: true,
+    name: 'home', title: 'Главная', className: 'app game-app fixed-scene hub-app', shell: true,
     view: function () {
       const d = SW.game.data;
       if (!d) {
@@ -32,55 +32,97 @@
       const current = active[0];
       const planetLocations = SW.data.world.planetLocations(d.galaxy.current);
       const sword = SW.workshop.save.find(d.inventory.equipped.swordId);
+      const day = d.calendar ? d.calendar.day : 1;
 
-      const cards = [
-        { nav: 'planet/' + d.galaxy.current, icon: 'planet', title: 'Продолжить', text: planet ? planet.name + ' · ' + planet.type : 'В пути', cls: 'wide' },
-        { nav: 'profile', icon: 'user', title: 'Персонаж', text: 'Ур. ' + p.level + ' · ' + U.esc(d.player.name) },
-        { nav: 'galaxy', icon: 'galaxy', title: 'Галактика', text: d.galaxy.unlocked.length + ' маршрутов открыто' },
-        { nav: 'ship', icon: 'compass', title: 'Корабль', text: 'Системы: ' + SW.game.ship.summary().map(function (r) { return r.level; }).join('/') },
-        { nav: 'crew', icon: 'talk', title: 'Экипаж', text: d.story.companion ? 'Спутник: ' + ((SW.data.story.companion(d.story.companion) || {}).name || '') : 'Без спутника' },
-        { nav: 'inventory', icon: 'bag', title: 'Инвентарь', text: SW.game.inventory.used() + '/' + SW.game.inventory.capacity() + ' занято' },
-        { nav: 'catalog', icon: 'sword', title: 'Мастерская', text: SW.workshop.save.list().length + ' мечей в каталоге' },
-        { nav: 'craft', icon: 'hammer', title: 'Крафт', text: SW.game.crafting.known().length + ' рецептов изучено' },
-        { nav: 'skills', icon: 'star', title: 'Навыки', text: p.skillPoints + ' очков доступно' },
-        { nav: 'quests', icon: 'scroll', title: 'Задания', text: active.length + ' активных' },
-        { nav: 'codex', icon: 'eye', title: 'Кодекс', text: Object.keys(d.codex.records).length + ' записей' },
-        { nav: 'activities', icon: 'grid', title: 'Активности', text: 'Мини-игры · выживание · испытания' },
-        { nav: 'guide', icon: 'flame', title: 'Советы', text: 'Новых: ' + SW.game.guide.unseenCount() },
-        { nav: 'achievements', icon: 'trophy', title: 'Достижения', text: Object.keys(d.achievements.unlocked).length + ' открыто' },
-        { nav: 'collections', icon: 'grid', title: 'Коллекции', text: 'Мечи, детали, враги' }
+      /* Основные действия - быстрый доступ к главному */
+      const quickActions = [
+        { nav: 'planet/' + d.galaxy.current, icon: 'play', label: 'Продолжить', primary: true },
+        { nav: 'galaxy', icon: 'galaxy', label: 'Карта' },
+        { nav: 'inventory', icon: 'bag', label: 'Инвентарь' },
+        { nav: 'catalog', icon: 'sword', label: 'Мастерская' }
+      ];
+
+      /* Разделы игры */
+      const sections = [
+        { nav: 'profile', icon: 'user', title: 'Персонаж', subtitle: 'Ур. ' + p.level + ' · ' + U.esc(d.player.name) },
+        { nav: 'ship', icon: 'compass', title: 'Корабль', subtitle: 'Системы: ' + SW.game.ship.summary().map(function (r) { return r.level; }).join('/') },
+        { nav: 'skills', icon: 'star', title: 'Навыки', subtitle: p.skillPoints + ' очков доступно' },
+        { nav: 'quests', icon: 'scroll', title: 'Задания', subtitle: active.length + ' активных' },
+        { nav: 'craft', icon: 'hammer', title: 'Крафт', subtitle: SW.game.crafting.known().length + ' рецептов' },
+        { nav: 'orders', icon: 'scroll', title: 'Заказы', subtitle: 'Мастерская' },
+        { nav: 'codex', icon: 'eye', title: 'Кодекс', subtitle: Object.keys(d.codex.records).length + ' записей' },
+        { nav: 'achievements', icon: 'trophy', title: 'Достижения', subtitle: Object.keys(d.achievements.unlocked).length + ' открыто' }
       ];
 
       return '<div class="screen hub-screen">' +
         '<div class="screen-body">' +
-        '<section class="hub-banner" style="--hub-art:url(' + U.esc(U.url(planet ? planet.art : 'assets/asset-097.png')) + ')">' +
-        '<div class="hub-banner-info"><span class="eyebrow">' + U.esc(planet ? planet.system : 'Галактика') + '</span>' +
-        '<h1>' + U.esc(d.player.name) + '</h1>' +
-        '<p>' + (current ? 'Задание: «' + U.esc(current.quest.name) + '»' : 'Все задания выполнены. Исследуйте галактику.') + '</p>' +
-        '<div class="hub-actions">' +
-        '<button class="metal primary" data-nav="planet/' + U.esc(d.galaxy.current) + '">' + UI.icon('play') + 'Продолжить</button>' +
-        '<button class="metal" data-nav="galaxy">' + UI.icon('galaxy') + 'Карта</button>' +
-        '</div></div>' +
-        '<div class="hub-banner-side">' +
-        '<div class="hub-portrait"><img src="' + UI.portrait(d.player) + '" alt=""><span>Ур. ' + p.level + '</span></div>' +
-        '<div class="hub-sword">' + (sword ? SW.workshop.model.render(sword, { mini: true }) : '<span class="muted">Меч не экипирован</span>') + '</div>' +
-        '<div class="hub-side-stats"><span>' + UI.icon('heart') + p.hp + '/' + p.hpMax + '</span><span>' + UI.icon('energy') + p.energy + '/' + p.energyMax + '</span><span>' + UI.icon('coin') + U.fmt(d.player.credits) + '</span></div>' +
-        '</div></section>' +
-        '<section class="hub-grid">' + cards.map(function (card) {
-          return '<button class="hub-card ' + (card.cls || '') + '" data-nav="' + card.nav + '">' + UI.icon(card.icon) +
-            '<span><b>' + card.title + '</b><small>' + card.text + '</small></span></button>';
-        }).join('') + '</section>' +
+        
+        /* Баннер с персонажем и текущей планетой */
+        '<section class="hub-hero" style="--hub-art:url(' + U.esc(U.url(planet ? planet.art : 'assets/asset-097.png')) + ')">' +
+        '<div class="hub-hero-content">' +
+        '<div class="hub-hero-main">' +
+        '<span class="eyebrow">' + U.esc(planet ? planet.system : 'Галактика') + '</span>' +
+        '<h1 class="hub-hero-title">' + U.esc(d.player.name) + '</h1>' +
+        '<p class="hub-hero-location">' + UI.icon('planet') + (planet ? planet.name : 'В пути') + ' · День ' + day + '</p>' +
+        (current ? '<p class="hub-hero-quest">' + UI.icon('scroll') + 'Задание: «' + U.esc(current.quest.name) + '»</p>' : '<p class="hub-hero-quest">' + UI.icon('check') + 'Все задания выполнены</p>') +
+        '</div>' +
+        '<div class="hub-hero-side">' +
+        '<div class="hub-portrait"><img src="' + UI.portrait(d.player) + '" alt=""><span class="hub-portrait-level">Ур. ' + p.level + '</span></div>' +
+        (sword ? '<div class="hub-sword">' + SW.workshop.model.render(sword, { mini: true }) + '</div>' : '') +
+        '</div>' +
+        '</div>' +
+        '<div class="hub-hero-stats">' +
+        '<span class="hub-stat">' + UI.icon('heart') + '<b>' + p.hp + '</b>/' + p.hpMax + '</span>' +
+        '<span class="hub-stat">' + UI.icon('energy') + '<b>' + p.energy + '</b>/' + p.energyMax + '</span>' +
+        '<span class="hub-stat">' + UI.icon('coin') + '<b>' + U.fmt(d.player.credits) + '</b></span>' +
+        '</div>' +
+        '</section>' +
+
+        /* Быстрые действия */
+        '<section class="hub-quick">' +
+        quickActions.map(function (action) {
+          return '<button class="hub-quick-btn ' + (action.primary ? 'primary' : '') + '" data-nav="' + action.nav + '">' +
+            UI.icon(action.icon) + '<span>' + action.label + '</span></button>';
+        }).join('') +
+        '</section>' +
+
+        /* Сетка разделов */
+        '<section class="hub-sections">' +
+        sections.map(function (section) {
+          return '<button class="hub-section-card" data-nav="' + section.nav + '">' +
+            '<div class="hub-section-icon">' + UI.icon(section.icon) + '</div>' +
+            '<div class="hub-section-content">' +
+            '<b class="hub-section-title">' + section.title + '</b>' +
+            '<small class="hub-section-subtitle">' + section.subtitle + '</small>' +
+            '</div>' +
+            '</button>';
+        }).join('') +
+        '</section>' +
+
+        /* Нижняя панель с локациями и достижениями */
         '<section class="hub-lower">' +
-        '<div class="hub-panel"><h3>Локации ' + U.esc(planet ? planet.name : '') + '</h3><div class="loc-mini">' +
+        '<div class="hub-panel">' +
+        '<h3 class="hub-panel-title">Локации · ' + U.esc(planet ? planet.name : '') + '</h3>' +
+        '<div class="hub-locations">' +
         planetLocations.map(function (loc) {
-          return '<button class="loc-mini-card" data-nav="planet/' + d.galaxy.current + '"><img src="' + U.esc(loc.art) + '" alt=""><span>' + U.esc(loc.name) + '</span></button>';
-        }).join('') + '</div></div>' +
-        '<div class="hub-panel"><h3>Последние достижения</h3><div class="ach-mini">' +
-        (Object.keys(d.achievements.unlocked).length ? Object.keys(d.achievements.unlocked).slice(-3).reverse().map(function (id) {
-          const a = SW.data.progress.achievement(id);
-          return a ? '<span class="ach-pill">' + UI.icon('trophy') + U.esc(a.name) + '</span>' : '';
-        }).join('') : '<span class="muted">Пока ничего. Первый клинок — хороший старт.</span>') +
-        '</div></div></section>' +
+          return '<button class="hub-location-card" data-nav="planet/' + d.galaxy.current + '">' +
+            '<img src="' + U.esc(loc.art) + '" alt="" loading="lazy">' +
+            '<span>' + U.esc(loc.name) + '</span></button>';
+        }).join('') +
+        '</div></div>' +
+
+        '<div class="hub-panel">' +
+        '<h3 class="hub-panel-title">Последние достижения</h3>' +
+        '<div class="hub-achievements">' +
+        (Object.keys(d.achievements.unlocked).length ? 
+          Object.keys(d.achievements.unlocked).slice(-3).reverse().map(function (id) {
+            const a = SW.data.progress.achievement(id);
+            return a ? '<span class="hub-achievement">' + UI.icon('trophy') + U.esc(a.name) + '</span>' : '';
+          }).join('') : 
+          '<span class="muted">Пока ничего. Первый клинок — хороший старт.</span>') +
+        '</div></div>' +
+        '</section>' +
+
         '</div></div>';
     }
   });

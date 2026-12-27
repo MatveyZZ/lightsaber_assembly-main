@@ -193,17 +193,21 @@
      primary — пункт, который остаётся в доке на узких экранах; остальные
      уходят в меню «Ещё». Порядок пунктов и маршруты не менялись. */
   const NAV = [
-    { id: 'home', icon: 'home', label: 'Хаб', short: 'Хаб', nav: 'home', group: 'Игра', primary: true },
+    { id: 'home', icon: 'home', label: 'Главная', short: 'Дом', nav: 'home', group: 'Игра', primary: true },
     { id: 'galaxy', icon: 'galaxy', label: 'Галактика', short: 'Карта', nav: 'galaxy', group: 'Игра', primary: true },
     { id: 'planet', icon: 'planet', label: 'Планета', short: 'Планета', nav: 'planet', group: 'Игра' },
-    { id: 'workshop', icon: 'sword', label: 'Мастерская', short: 'Мастер', nav: 'catalog', group: 'Мастерская', primary: true },
-    { id: 'craft', icon: 'hammer', label: 'Крафт', short: 'Крафт', nav: 'craft', group: 'Мастерская' },
-    { id: 'inventory', icon: 'bag', label: 'Инвентарь', short: 'Сумка', nav: 'inventory', group: 'Мастерская', primary: true },
+    { id: 'ship', icon: 'compass', label: 'Корабль', short: 'Корабль', nav: 'ship', group: 'Игра' },
+    { id: 'workshop', icon: 'sword', label: 'Мастерская', short: 'Мастер', nav: 'catalog', group: 'Ремесло', primary: true },
+    { id: 'craft', icon: 'hammer', label: 'Крафт', short: 'Крафт', nav: 'craft', group: 'Ремесло' },
+    { id: 'orders', icon: 'scroll', label: 'Заказы', short: 'Заказы', nav: 'orders', group: 'Ремесло' },
+    { id: 'upgrades', icon: 'gear', label: 'Улучшения', short: 'Апгрейд', nav: 'upgrades', group: 'Ремесло' },
+    { id: 'inventory', icon: 'bag', label: 'Инвентарь', short: 'Сумка', nav: 'inventory', group: 'Персонаж', primary: true },
     { id: 'profile', icon: 'user', label: 'Персонаж', short: 'Герой', nav: 'profile', group: 'Персонаж' },
     { id: 'skills', icon: 'star', label: 'Навыки', short: 'Навыки', nav: 'skills', group: 'Персонаж', primary: true },
     { id: 'quests', icon: 'scroll', label: 'Задания', short: 'Задачи', nav: 'quests', group: 'Персонаж', primary: true },
     { id: 'achievements', icon: 'trophy', label: 'Достижения', short: 'Награды', nav: 'achievements', group: 'Прогресс' },
     { id: 'collections', icon: 'grid', label: 'Коллекции', short: 'Архив', nav: 'collections', group: 'Прогресс' },
+    { id: 'codex', icon: 'eye', label: 'Кодекс', short: 'Кодекс', nav: 'codex', group: 'Прогресс' },
     { id: 'settings', icon: 'gear', label: 'Настройки', short: 'Опции', nav: 'settings', group: 'Система' }
   ];
 
@@ -214,6 +218,18 @@
     if (item.id === 'planet') {
       return path.indexOf('planet') === 0 || path === 'battle';
     }
+    if (item.id === 'ship') {
+      return path === 'ship';
+    }
+    if (item.id === 'orders') {
+      return path === 'orders';
+    }
+    if (item.id === 'upgrades') {
+      return path === 'upgrades';
+    }
+    if (item.id === 'codex') {
+      return path === 'codex';
+    }
     return path === item.nav || path.indexOf(item.nav + '/') === 0;
   }
 
@@ -223,7 +239,7 @@
      а продвинутые рецепты ограничивает баннер на экране. */
   function lockInfo(item, game) {
     if (game) return '';
-    if (item.id === 'home' || item.id === 'settings') return '';
+    if (item.id === 'home' || item.id === 'settings' || item.id === 'codex') return '';
     return 'Сначала создайте персонажа';
   }
 
@@ -258,22 +274,42 @@
       if (game) {
         const p = SW.game.derived.player();
         const planet = SW.data.world.planet(game.galaxy.current);
+        const day = game.calendar ? game.calendar.day : 1;
+        
         hud.innerHTML =
           '<button class="hud-avatar" type="button" data-nav="profile" aria-label="Профиль: ' + U.esc(game.player.name) + '">' +
           '<img src="' + UI.portrait(game.player) + '" alt="">' +
           '<span class="hud-level">' + p.level + '</span></button>' +
-          '<div class="hud-id"><b>' + U.esc(game.player.name) + '</b><small>' + U.esc(planet ? planet.name : 'В пути') + '</small></div>' +
-          '<div class="hud-bars">' +
-          '<div class="hud-bar"><span class="hud-ico hp" aria-hidden="true">' + UI.icon('heart') + '</span>' + UI.bar(p.hp, p.hpMax, 'hp') + '</div>' +
-          '<div class="hud-bar"><span class="hud-ico en" aria-hidden="true">' + UI.icon('energy') + '</span>' + UI.bar(p.energy, p.energyMax, 'en') + '</div>' +
+          
+          '<div class="hud-identity">' +
+          '<div class="hud-name">' + U.esc(game.player.name) + '</div>' +
+          '<div class="hud-location">' + UI.icon('planet') + U.esc(planet ? planet.name : 'В пути') + '</div>' +
           '</div>' +
-          '<div class="hud-xp" aria-label="Опыт">' + UI.bar(p.xp, p.xpNext, 'xp', 'Опыт ' + p.xp + ' / ' + p.xpNext) + '</div>' +
-          '<div class="hud-meta">' +
-          '<span class="hud-credit" title="Кредиты">' + UI.icon('coin') + '<b>' + U.fmt(game.player.credits) + '</b></span>' +
+          
+          '<div class="hud-vitals">' +
+          '<div class="hud-vital">' +
+          '<span class="hud-vital-icon">' + UI.icon('heart') + '</span>' +
+          UI.bar(p.hp, p.hpMax, 'hp') +
           '</div>' +
+          '<div class="hud-vital">' +
+          '<span class="hud-vital-icon">' + UI.icon('energy') + '</span>' +
+          UI.bar(p.energy, p.energyMax, 'en') +
+          '</div>' +
+          '</div>' +
+          
+          '<div class="hud-progress">' +
+          '<div class="hud-xp">' + UI.bar(p.xp, p.xpNext, 'xp', 'Опыт ' + p.xp + ' / ' + p.xpNext) + '</div>' +
+          '<div class="hud-day">' + UI.icon('eye') + 'День ' + day + '</div>' +
+          '</div>' +
+          
+          '<div class="hud-stats">' +
+          '<span class="hud-stat" title="Кредиты">' + UI.icon('coin') + '<b>' + U.fmt(game.player.credits) + '</b></span>' +
+          '</div>' +
+          
           '<button class="hud-back" type="button" data-ui="back" aria-label="Назад">' + UI.icon('left') + '<span>Назад</span></button>';
       } else {
-        hud.innerHTML = '<div class="hud-id"><b>SABER WORKSHOP</b><small>Мастерская и галактика</small></div><div class="hud-meta"><button class="hud-cta" type="button" data-nav="create">Новый персонаж</button></div>';
+        hud.innerHTML = '<div class="hud-identity"><div class="hud-name">SABER WORKSHOP</div><div class="hud-location">Мастерская и галактика</div></div>' +
+          '<div class="hud-stats"><button class="hud-cta" type="button" data-nav="create">Новый персонаж</button></div>';
       }
 
       const currentPlanet = game ? game.galaxy.current : null;

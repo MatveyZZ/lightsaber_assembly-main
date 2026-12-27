@@ -1,30 +1,684 @@
-/* SABER WORKSHOP — ДИЗАЙН-СИСТЕМА (ЭТАП A)
-   Подключается после styles.css, game.css и redesign.css.
+/* ==========================================================================
+   SABER WORKSHOP — ПЕРСОНАЛЬНАЯ ДИЗАЙН-СИСТЕМА v2.0
+   Комплексное обновление UI/UX для sci-fi pixel RPG
+   
+   Принципы:
+   - SCI-FI + PIXEL RPG + PREMIUM MINIMALISM
+   - Сдержанная палитра с глубоким фоном и приглушенными акцентами
+   - Читаемость: мин. 14px основной текст, 13px вторичный
+   - Контекстные панели вместо перегрузки экрана
+   - Полная адаптивность: desktop + mobile (portrait/landscape)
+   - Единство компонентов при гибкой компоновке
+ ========================================================================== */
 
-   Назначение: единый визуальный язык HD Pixel Art RPG «Орбитальная кузница» —
-   токены, типографика, кнопки, панели, карточки, вкладки, бейджи, полосы,
-   модальные окна, уведомления, поля ввода, анимации и доступность.
-
-   Границы: только оформление. Игровая логика, маршруты, обработчики, сохранения,
-   экономика, бой, конструктор и его геометрия не затрагиваются. Слой не применяет
-   правил к .workbench (оригинальная мастерская) кроме явно указанных случаев.
-
-   Содержание:
-     1. Токены
-     2. База и доступность
-     3. Типографика
-     4. Кнопки
-     5. Панели
-     6. Карточки и состояния
-     7. Вкладки
-     8. Бейджи, теги, чипы
-     9. Полосы, характеристики, KPI
-    10. Модальные окна
-    11. Уведомления, баннеры, пустые состояния
-    12. Поля ввода и подсказки
-    13. Анимации и reduced-motion
-    14. Адаптация и big-ui
+/* ==========================================================================
+   1. РАСШИРЕННЫЕ ТОКЕНЫ ДИЗАЙН-СИСТЕМЫ
    ========================================================================== */
+
+:root {
+  /* Цвета поверхностей (более глубокие) */
+  --ui-bg-deep: #040810;
+  --ui-bg-base: #0a0f1a;
+  --ui-bg-raised: #0f1524;
+  --ui-bg-overlay: rgba(4, 8, 16, 0.85);
+  
+  /* Градиенты поверхностей */
+  --ui-gradient-surface-1: linear-gradient(180deg, rgba(18, 26, 42, 0.88), rgba(10, 16, 28, 0.94));
+  --ui-gradient-surface-2: linear-gradient(180deg, rgba(24, 34, 54, 0.92), rgba(12, 19, 34, 0.96));
+  --ui-gradient-surface-3: linear-gradient(180deg, #141e32, #0a1220);
+  
+  /* Цвета границ (более сдержанные) */
+  --ui-border-subtle: rgba(118, 148, 168, 0.12);
+  --ui-border-base: rgba(118, 148, 168, 0.22);
+  --ui-border-strong: rgba(118, 148, 168, 0.38);
+  --ui-border-accent: rgba(88, 224, 248, 0.35);
+  
+  /* Тени (более деликатные) */
+  --ui-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.25);
+  --ui-shadow-md: 0 4px 16px rgba(0, 0, 0, 0.35);
+  --ui-shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.45);
+  --ui-shadow-xl: 0 16px 48px rgba(0, 0, 0, 0.55);
+  
+  /* Свечения (приглушенные) */
+  --ui-glow-cyan: 0 0 12px rgba(88, 224, 248, 0.18);
+  --ui-glow-gold: 0 0 12px rgba(245, 200, 88, 0.18);
+  --ui-glow-danger: 0 0 12px rgba(255, 95, 115, 0.18);
+  --ui-glow-success: 0 0 12px rgba(92, 245, 146, 0.18);
+  
+  /* Переходы */
+  --ui-transition-fast: 120ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ui-transition-base: 180ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ui-transition-slow: 240ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  
+  /* Z-index слои */
+  --ui-z-base: 1;
+  --ui-z-sticky: 10;
+  --ui-z-overlay: 100;
+  --ui-z-modal: 200;
+  --ui-z-toast: 300;
+}
+
+/* ==========================================================================
+   2. БАЗОВАЯ КОМПОНОВКА ЭКРАНОВ
+   ========================================================================== */
+
+/* Все экраны игры используют фиксированную компоновку без прокрутки страницы */
+.app.game-app.fixed-scene {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--ui-bg-deep);
+}
+
+/* Основная область контента с внутренней прокруткой */
+.screen-body {
+  display: grid;
+  gap: var(--ds-space-4);
+  padding: var(--ds-space-4) var(--ds-space-5) var(--ds-space-6);
+  overflow-y: auto;
+  overflow-x: hidden;
+  scroll-behavior: smooth;
+}
+
+/* Заголовок экрана */
+.screen-head {
+  display: grid;
+  gap: var(--ds-space-2);
+  padding: var(--ds-space-4) var(--ds-space-5);
+  background: var(--ui-gradient-surface-2);
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: var(--ds-r-lg);
+  box-shadow: var(--ui-shadow-sm);
+}
+
+.screen-head h1 {
+  margin: 0;
+  font-size: var(--ds-fs-h1);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: var(--ds-lh-tight);
+  color: var(--ds-text-1);
+}
+
+.screen-head p {
+  margin: 0;
+  font-size: var(--ds-fs-body);
+  line-height: var(--ds-lh-normal);
+  color: var(--ds-text-2);
+}
+
+.eyebrow {
+  display: block;
+  font-size: var(--ds-fs-caption);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ds-text-3);
+}
+
+/* ==========================================================================
+   3. СЕТКИ И РАСКЛАДКА
+   ========================================================================== */
+
+/* Двухколоночная раскладка для десктопа */
+.layout-two-col {
+  display: grid;
+  grid-template-columns: 1fr minmax(320px, 380px);
+  gap: var(--ds-space-4);
+  align-items: start;
+}
+
+/* Трёхколоночная раскладка */
+.layout-three-col {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--ds-space-4);
+  align-items: start;
+}
+
+/* Сетка карточек с адаптивным количеством колонок */
+.grid-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--ds-space-4);
+}
+
+/* Компактная сетка для маленьких карточек */
+.grid-cards-compact {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--ds-space-3);
+}
+
+/* ==========================================================================
+   4. ПАНЕЛИ И КАРТОЧКИ
+   ========================================================================== */
+
+/* Базовая панель */
+.panel {
+  display: grid;
+  gap: var(--ds-space-3);
+  padding: var(--ds-space-4);
+  background: var(--ui-gradient-surface-1);
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: var(--ds-r-lg);
+  box-shadow: var(--ui-shadow-sm);
+  transition: border-color var(--ui-transition-base), box-shadow var(--ui-transition-base);
+}
+
+.panel:hover {
+  border-color: var(--ui-border-base);
+}
+
+/* Приподнятая панель */
+.panel--elevated {
+  background: var(--ui-gradient-surface-2);
+  box-shadow: var(--ui-shadow-md);
+}
+
+/* Панель с акцентом */
+.panel--accent {
+  border-color: var(--ui-border-accent);
+  box-shadow: var(--ui-shadow-md), var(--ui-glow-cyan);
+}
+
+/* Заголовок панели */
+.panel-head {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-3);
+  padding-bottom: var(--ds-space-3);
+  border-bottom: 1px solid var(--ui-border-subtle);
+}
+
+.panel-title {
+  margin: 0;
+  font-size: var(--ds-fs-h3);
+  font-weight: 600;
+  color: var(--ds-text-1);
+}
+
+/* Карточка объекта */
+.card {
+  display: grid;
+  gap: var(--ds-space-2);
+  padding: var(--ds-space-3);
+  background: var(--ds-surface-inset);
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: var(--ds-r-md);
+  transition: all var(--ui-transition-base);
+}
+
+.card:hover {
+  background: var(--ds-surface-hover);
+  border-color: var(--ui-border-base);
+  transform: translateY(-2px);
+  box-shadow: var(--ui-shadow-md);
+}
+
+.card--selected {
+  border-color: var(--ds-accent);
+  box-shadow: var(--ui-glow-cyan);
+}
+
+.card--locked {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   5. ВКЛАДКИ (TABS)
+   ========================================================================== */
+
+.tabs {
+  display: flex;
+  gap: var(--ds-space-2);
+  padding: var(--ds-space-2);
+  background: var(--ds-surface-inset);
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: var(--ds-r-md);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  padding: var(--ds-space-2) var(--ds-space-4);
+  min-height: 40px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--ds-r-sm);
+  font-size: var(--ds-fs-sm);
+  font-weight: 600;
+  color: var(--ds-text-2);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all var(--ui-transition-fast);
+}
+
+.tab:hover {
+  background: rgba(88, 224, 248, 0.08);
+  color: var(--ds-text-1);
+}
+
+.tab--active {
+  background: var(--ds-surface-2);
+  border-color: var(--ds-accent);
+  color: var(--ds-accent);
+  box-shadow: var(--ui-glow-cyan);
+}
+
+/* ==========================================================================
+   6. КОНТЕКСТНЫЕ ПАНЕЛИ (SIDE PANELS)
+   ========================================================================== */
+
+.side-panel {
+  display: grid;
+  gap: var(--ds-space-3);
+  padding: var(--ds-space-4);
+  background: var(--ui-gradient-surface-2);
+  border: 1px solid var(--ui-border-base);
+  border-radius: var(--ds-r-lg);
+  box-shadow: var(--ui-shadow-lg);
+  position: sticky;
+  top: var(--ds-space-4);
+  max-height: calc(100vh - 200px);
+  overflow-y: auto;
+}
+
+.side-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: var(--ds-space-3);
+  border-bottom: 1px solid var(--ui-border-subtle);
+}
+
+.side-panel-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  background: transparent;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: var(--ds-r-sm);
+  color: var(--ds-text-2);
+  cursor: pointer;
+  transition: all var(--ui-transition-fast);
+}
+
+.side-panel-close:hover {
+  background: rgba(255, 95, 115, 0.1);
+  border-color: var(--ds-bad);
+  color: var(--ds-bad);
+}
+
+/* ==========================================================================
+   7. МОДАЛЬНЫЕ ОКНА
+   ========================================================================== */
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--ui-bg-overlay);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: var(--ui-z-modal);
+  padding: var(--ds-space-4);
+  animation: fadeIn var(--ui-transition-base);
+}
+
+.modal {
+  max-width: 600px;
+  width: 100%;
+  max-height: 90vh;
+  background: var(--ui-gradient-surface-3);
+  border: 1px solid var(--ui-border-base);
+  border-radius: var(--ds-r-xl);
+  box-shadow: var(--ui-shadow-xl);
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: var(--ds-space-4);
+  padding: var(--ds-space-5);
+  animation: slideUp var(--ui-transition-slow);
+}
+
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: var(--ds-space-3);
+  border-bottom: 1px solid var(--ui-border-subtle);
+}
+
+.modal-title {
+  margin: 0;
+  font-size: var(--ds-fs-h2);
+  font-weight: 700;
+  color: var(--ds-text-1);
+}
+
+.modal-body {
+  overflow-y: auto;
+  padding-right: var(--ds-space-2);
+}
+
+.modal-foot {
+  display: flex;
+  gap: var(--ds-space-3);
+  justify-content: flex-end;
+  padding-top: var(--ds-space-3);
+  border-top: 1px solid var(--ui-border-subtle);
+}
+
+/* ==========================================================================
+   8. УВЕДОМЛЕНИЯ (TOASTS)
+   ========================================================================== */
+
+.toast-container {
+  position: fixed;
+  top: var(--ds-space-5);
+  right: var(--ds-space-5);
+  display: grid;
+  gap: var(--ds-space-3);
+  z-index: var(--ui-z-toast);
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-3);
+  padding: var(--ds-space-3) var(--ds-space-4);
+  min-width: 280px;
+  max-width: 420px;
+  background: var(--ui-gradient-surface-3);
+  border: 1px solid var(--ui-border-base);
+  border-radius: var(--ds-r-md);
+  box-shadow: var(--ui-shadow-lg);
+  pointer-events: auto;
+  animation: slideInRight var(--ui-transition-slow);
+}
+
+.toast--success {
+  border-color: rgba(92, 245, 146, 0.4);
+  box-shadow: var(--ui-shadow-lg), var(--ui-glow-success);
+}
+
+.toast--error {
+  border-color: rgba(255, 95, 115, 0.4);
+  box-shadow: var(--ui-shadow-lg), var(--ui-glow-danger);
+}
+
+.toast--warning {
+  border-color: rgba(245, 200, 88, 0.4);
+  box-shadow: var(--ui-shadow-lg), var(--ui-glow-gold);
+}
+
+/* ==========================================================================
+   9. ФОРМЫ И ПОЛЯ ВВОДА
+   ========================================================================== */
+
+.form-group {
+  display: grid;
+  gap: var(--ds-space-2);
+}
+
+.form-label {
+  font-size: var(--ds-fs-sm);
+  font-weight: 600;
+  color: var(--ds-text-2);
+}
+
+.form-input,
+.form-select,
+.form-textarea {
+  padding: var(--ds-space-3);
+  background: var(--ds-surface-inset);
+  border: 1px solid var(--ui-border-base);
+  border-radius: var(--ds-r-sm);
+  font-size: var(--ds-fs-body);
+  color: var(--ds-text-1);
+  transition: all var(--ui-transition-fast);
+}
+
+.form-input:focus,
+.form-select:focus,
+.form-textarea:focus {
+  outline: none;
+  border-color: var(--ds-accent);
+  box-shadow: var(--ui-glow-cyan);
+}
+
+.form-checkbox,
+.form-radio {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--ds-accent);
+  cursor: pointer;
+}
+
+/* ==========================================================================
+   10. ПРОГРЕСС-БАРЫ И ИНДИКАТОРЫ
+   ========================================================================== */
+
+.progress-bar {
+  height: 8px;
+  background: var(--ds-surface-inset);
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: var(--ds-r-pill);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--ds-accent-deep), var(--ds-accent));
+  border-radius: var(--ds-r-pill);
+  transition: width var(--ui-transition-slow);
+}
+
+.progress-fill--success {
+  background: linear-gradient(90deg, rgba(92, 245, 146, 0.8), var(--ds-good));
+}
+
+.progress-fill--warning {
+  background: linear-gradient(90deg, rgba(245, 200, 88, 0.8), var(--ds-warn));
+}
+
+.progress-fill--danger {
+  background: linear-gradient(90deg, rgba(255, 95, 115, 0.8), var(--ds-bad));
+}
+
+/* ==========================================================================
+   11. АДАПТИВНОСТЬ
+   ========================================================================== */
+
+/* Мобильная версия (портрет) */
+@media (max-width: 767px) {
+  .screen-body {
+    padding: var(--ds-space-3);
+    gap: var(--ds-space-3);
+  }
+  
+  .layout-two-col,
+  .layout-three-col {
+    grid-template-columns: 1fr;
+  }
+  
+  .grid-cards {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: var(--ds-space-3);
+  }
+  
+  .side-panel {
+    position: fixed;
+    inset: auto 0 0 0;
+    max-height: 80vh;
+    border-radius: var(--ds-r-xl) var(--ds-r-xl) 0 0;
+    box-shadow: var(--ui-shadow-xl);
+    z-index: var(--ui-z-overlay);
+  }
+  
+  .modal {
+    max-width: 100%;
+    max-height: 100vh;
+    border-radius: 0;
+  }
+  
+  .toast-container {
+    top: auto;
+    bottom: var(--ds-space-4);
+    right: var(--ds-space-3);
+    left: var(--ds-space-3);
+  }
+  
+  .toast {
+    min-width: auto;
+    max-width: none;
+  }
+}
+
+/* Мобильная версия (ландшафт) */
+@media (max-width: 900px) and (orientation: landscape) {
+  .screen-body {
+    padding: var(--ds-space-3) var(--ds-space-4);
+  }
+  
+  .grid-cards {
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  }
+}
+
+/* Планшет */
+@media (min-width: 768px) and (max-width: 1024px) {
+  .layout-two-col {
+    grid-template-columns: 1fr minmax(280px, 320px);
+  }
+}
+
+/* Десктоп */
+@media (min-width: 1025px) {
+  .screen-body {
+    padding: var(--ds-space-5) var(--ds-space-6) var(--ds-space-7);
+  }
+}
+
+/* Большой десктоп */
+@media (min-width: 1600px) {
+  .screen-body {
+    max-width: 1560px;
+    margin: 0 auto;
+  }
+}
+
+/* ==========================================================================
+   12. ДОСТУПНОСТЬ
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Фокус для клавиатурной навигации */
+:focus-visible {
+  outline: 2px solid var(--ds-accent);
+  outline-offset: 2px;
+}
+
+/* Скрытие элементов только для screen readers */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
+/* ==========================================================================
+   13. АНИМАЦИИ
+   ========================================================================== */
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+/* ==========================================================================
+   14. УТИЛИТЫ
+   ========================================================================== */
+
+.flex { display: flex; }
+.flex-col { flex-direction: column; }
+.flex-center { align-items: center; justify-content: center; }
+.flex-between { justify-content: space-between; }
+.gap-1 { gap: var(--ds-space-1); }
+.gap-2 { gap: var(--ds-space-2); }
+.gap-3 { gap: var(--ds-space-3); }
+.gap-4 { gap: var(--ds-space-4); }
+
+.text-center { text-align: center; }
+.text-right { text-align: right; }
+.text-muted { color: var(--ds-text-3); }
+.text-accent { color: var(--ds-accent); }
+
+.mt-1 { margin-top: var(--ds-space-1); }
+.mt-2 { margin-top: var(--ds-space-2); }
+.mt-3 { margin-top: var(--ds-space-3); }
+.mt-4 { margin-top: var(--ds-space-4); }
+
+.mb-1 { margin-bottom: var(--ds-space-1); }
+.mb-2 { margin-bottom: var(--ds-space-2); }
+.mb-3 { margin-bottom: var(--ds-space-3); }
+.mb-4 { margin-bottom: var(--ds-space-4); }
+
+.w-full { width: 100%; }
+.h-full { height: 100%; }
+
+.hidden { display: none; }
+.visible { display: block; }
 
 /* ==========================================================================
    1. ТОКЕНЫ
@@ -33,60 +687,63 @@
 :root {
   color-scheme: dark;
 
-  /* --- Цвет: поверхности --- */
-  --ds-bg-0: #05080f;
-  --ds-bg-1: #0a1120;
-  --ds-bg-2: #0e1729;
-  --ds-surface-1: linear-gradient(180deg, rgba(20, 31, 54, 0.86), rgba(11, 18, 34, 0.92));
-  --ds-surface-2: linear-gradient(180deg, rgba(27, 41, 69, 0.94), rgba(14, 23, 42, 0.96));
-  --ds-surface-3: linear-gradient(180deg, #16233d, #0c1528);
-  --ds-surface-inset: rgba(4, 8, 16, 0.55);
-  --ds-surface-hover: rgba(34, 52, 86, 0.72);
+  /* --- Цвет: поверхности (обновленная палитра) --- */
+  --ds-bg-0: #050810;
+  --ds-bg-1: #0a0f1a;
+  --ds-bg-2: #0f1524;
+  --ds-surface-1: linear-gradient(180deg, rgba(18, 26, 42, 0.88), rgba(10, 16, 28, 0.94));
+  --ds-surface-2: linear-gradient(180deg, rgba(24, 34, 54, 0.92), rgba(12, 19, 34, 0.96));
+  --ds-surface-3: linear-gradient(180deg, #141e32, #0a1220);
+  --ds-surface-inset: rgba(6, 10, 18, 0.6);
+  --ds-surface-hover: rgba(30, 46, 72, 0.78);
 
-  /* --- Цвет: линии --- */
-  --ds-line-1: rgba(126, 158, 177, 0.14);
-  --ds-line-2: rgba(126, 158, 177, 0.26);
-  --ds-line-3: rgba(126, 158, 177, 0.42);
-  --ds-line-hi: rgba(255, 255, 255, 0.07);
+  /* --- Цвет: линии (более сдержанные) --- */
+  --ds-line-1: rgba(118, 148, 168, 0.12);
+  --ds-line-2: rgba(118, 148, 168, 0.22);
+  --ds-line-3: rgba(118, 148, 168, 0.38);
+  --ds-line-hi: rgba(255, 255, 255, 0.06);
 
-  /* --- Цвет: текст --- */
-  --ds-text-1: #eaf3ff;
-  --ds-text-2: #a9bcd8;
-  --ds-text-3: #7f92b2;
+  /* --- Цвет: текст (улучшенная читаемость) --- */
+  --ds-text-1: #e8f1fc;
+  --ds-text-2: #a4b8d4;
+  --ds-text-3: #7a8da8;
 
-  /* --- Цвет: акценты и семантика --- */
-  --ds-accent: #5fe8ff;
-  --ds-accent-hi: #9df6ff;
-  --ds-accent-deep: #1aa6c6;
-  --ds-gold: #ffd166;
-  --ds-good: #6cff9e;
-  --ds-bad: #ff6b7d;
-  --ds-warn: #ffcf6b;
-  --ds-info: #7db8ff;
-  --ds-on-accent: #06202b;
+  /* --- Цвет: акценты и семантика (приглушенные) --- */
+  --ds-accent: #58e0f8;
+  --ds-accent-hi: #8ef0ff;
+  --ds-accent-deep: #1898b8;
+  --ds-gold: #f5c858;
+  --ds-good: #5cf592;
+  --ds-bad: #ff5f73;
+  --ds-warn: #f5c558;
+  --ds-info: #6faeff;
+  --ds-on-accent: #041c26;
 
   /* --- Редкость --- */
-  --ds-r-common: #c3d0e4;
-  --ds-r-uncommon: #6cff9e;
-  --ds-r-rare: #5fe8ff;
-  --ds-r-epic: #c86bff;
-  --ds-r-legendary: #ffb84d;
+  --ds-r-common: #b8c8dc;
+  --ds-r-uncommon: #5cf592;
+  --ds-r-rare: #58e0f8;
+  --ds-r-epic: #b868f5;
+  --ds-r-legendary: #f5a842;
 
-  /* --- Типографика --- */
+  /* --- Типографика (улучшенная читаемость) --- */
   --ds-fs-caption: 13px;
   --ds-fs-sm: 14px;
   --ds-fs-body: 15px;
   --ds-fs-body-lg: 16px;
-  --ds-fs-h4: 17px;
-  --ds-fs-h3: 18px;
-  --ds-fs-h2: 20px;
-  --ds-fs-h1: clamp(24px, 2.2vw, 30px);
-  --ds-fs-kpi: clamp(20px, 1.8vw, 28px);
-  --ds-fs-display: clamp(32px, 4vw, 56px);
+  --ds-fs-h4: 18px;
+  --ds-fs-h3: 20px;
+  --ds-fs-h2: 22px;
+  --ds-fs-h1: clamp(26px, 2.4vw, 32px);
+  --ds-fs-kpi: clamp(22px, 2vw, 30px);
+  --ds-fs-display: clamp(34px, 4.2vw, 58px);
   --ds-font-head: Ithaca, sans-serif;
   --ds-font-text: Epilepsy, sans-serif;
+  --ds-lh-tight: 1.15;
+  --ds-lh-normal: 1.5;
+  --ds-lh-relaxed: 1.65;
 
-  /* --- Пространство --- */
+  /* --- Пространство (единая шкала) --- */
   --ds-space-1: 4px;
   --ds-space-2: 8px;
   --ds-space-3: 12px;
@@ -94,30 +751,34 @@
   --ds-space-5: 20px;
   --ds-space-6: 24px;
   --ds-space-7: 32px;
+  --ds-space-8: 40px;
 
   /* --- Радиусы --- */
   --ds-r-xs: 4px;
   --ds-r-sm: 8px;
   --ds-r-md: 12px;
   --ds-r-lg: 16px;
+  --ds-r-xl: 20px;
   --ds-r-pill: 999px;
 
   /* --- Управление --- */
   --ds-tap: 44px;
   --ds-tap-touch: 48px;
   --ds-control-h: 44px;
+  --ds-control-h-lg: 52px;
 
-  /* --- Тени и свечения --- */
-  --ds-elev-1: inset 0 1px 0 var(--ds-line-hi), 0 6px 18px rgba(2, 6, 14, 0.35);
-  --ds-elev-2: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 10px 26px rgba(2, 6, 14, 0.45);
-  --ds-elev-3: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 18px 48px rgba(0, 0, 0, 0.6);
-  --ds-glow-accent: 0 0 0 1px rgba(95, 232, 255, 0.35), 0 0 18px rgba(95, 232, 255, 0.18);
-  --ds-glow-danger: 0 0 0 1px rgba(255, 107, 125, 0.4), 0 0 16px rgba(255, 107, 125, 0.16);
+  /* --- Тени и свечения (более сдержанные) --- */
+  --ds-elev-1: inset 0 1px 0 var(--ds-line-hi), 0 4px 12px rgba(2, 6, 14, 0.3);
+  --ds-elev-2: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 8px 20px rgba(2, 6, 14, 0.4);
+  --ds-elev-3: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 16px 40px rgba(0, 0, 0, 0.55);
+  --ds-glow-accent: 0 0 0 1px rgba(88, 224, 248, 0.3), 0 0 14px rgba(88, 224, 248, 0.14);
+  --ds-glow-danger: 0 0 0 1px rgba(255, 95, 115, 0.35), 0 0 12px rgba(255, 95, 115, 0.12);
+  --ds-glow-gold: 0 0 0 1px rgba(245, 200, 88, 0.35), 0 0 14px rgba(245, 200, 88, 0.15);
 
   /* --- Анимации --- */
   --ds-dur-1: 120ms;
   --ds-dur-2: 180ms;
-  --ds-dur-3: 260ms;
+  --ds-dur-3: 240ms;
   --ds-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --ds-ease-out: cubic-bezier(0.16, 0.85, 0.2, 1);
 }
