@@ -43,6 +43,8 @@
       ];
 
       /* Разделы игры */
+      const companion = SW.game.story.activeCompanion();
+      const unreadTips = SW.game.guide.unseenCount();
       const sections = [
         { nav: 'profile', icon: 'user', title: 'Персонаж', subtitle: 'Ур. ' + p.level + ' · ' + U.esc(d.player.name) },
         { nav: 'ship', icon: 'compass', title: 'Корабль', subtitle: 'Системы: ' + SW.game.ship.summary().map(function (r) { return r.level; }).join('/') },
@@ -50,15 +52,18 @@
         { nav: 'quests', icon: 'scroll', title: 'Задания', subtitle: active.length + ' активных' },
         { nav: 'craft', icon: 'hammer', title: 'Крафт', subtitle: SW.game.crafting.known().length + ' рецептов' },
         { nav: 'orders', icon: 'scroll', title: 'Заказы', subtitle: 'Мастерская' },
+        { nav: 'crew', icon: 'talk', title: 'Экипаж', subtitle: companion ? companion.name : 'Спутник не выбран' },
+        { nav: 'activities', icon: 'flame', title: 'Активности', subtitle: SW.game.survival.best() ? 'Рекорд: волна ' + SW.game.survival.best() : 'Мини-игры и испытания' },
         { nav: 'codex', icon: 'eye', title: 'Кодекс', subtitle: Object.keys(d.codex.records).length + ' записей' },
-        { nav: 'achievements', icon: 'trophy', title: 'Достижения', subtitle: Object.keys(d.achievements.unlocked).length + ' открыто' }
+        { nav: 'achievements', icon: 'trophy', title: 'Достижения', subtitle: Object.keys(d.achievements.unlocked).length + ' открыто' },
+        { nav: 'guide', icon: 'map', title: 'Советы', subtitle: unreadTips ? 'Новых: ' + unreadTips : 'Журнал подсказок' }
       ];
 
       return '<div class="screen hub-screen">' +
         '<div class="screen-body">' +
         
         /* Баннер с персонажем и текущей планетой */
-        '<section class="hub-hero" style="--hub-art:url(' + U.esc(U.url(planet ? planet.art : 'assets/asset-097.png')) + ')">' +
+        '<section class="hub-hero" style="--hub-art:url(' + U.esc(U.url(planet ? planet.art : 'assets/asset-097.webp')) + ')">' +
         '<div class="hub-hero-content">' +
         '<div class="hub-hero-main">' +
         '<span class="eyebrow">' + U.esc(planet ? planet.system : 'Галактика') + '</span>' +

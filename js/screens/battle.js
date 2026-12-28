@@ -431,7 +431,7 @@
     if (SW.game.survival && SW.game.survival.active()) {
       if (won) SW.game.survival.onVictory();
       else SW.game.survival.onDefeat();
-      SW.router.navigate('survival');
+      SW.router.navigate('activities/survival');
       return true;
     }
     return false;

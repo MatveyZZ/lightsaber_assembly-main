@@ -149,27 +149,27 @@ body[data-shell="on"] .game-app.workbench {
    Один арт на экран: у хаба, галактики, планет, боя и крафта разные сцены.
    Мастерская (.workbench) сохраняет свои оригинальные изображения. */
 
-#app[data-route="home"] { --sw-art: url('../assets/game/bg/hub.png'); }
-#app[data-route="create"] { --sw-art: url('../assets/game/bg/create.png'); }
-#app[data-route="profile"] { --sw-art: url('../assets/game/bg/hub.png'); }
-#app[data-route="galaxy"] { --sw-art: url('../assets/game/bg/galaxy.png'); }
-#app[data-route="planet"] { --sw-art: url('../assets/game/bg/galaxy.png'); }
-#app[data-route="planet/tython"] { --sw-art: url('../assets/game/bg/planet-tython.png'); }
-#app[data-route="planet/dantooine"] { --sw-art: url('../assets/game/bg/planet-dantooine.png'); }
-#app[data-route="planet/nar-shaddaa"] { --sw-art: url('../assets/game/bg/planet-nar-shaddaa.png'); }
-#app[data-route="planet/ilum"] { --sw-art: url('../assets/game/bg/planet-ilum.png'); }
-#app[data-route="planet/korriban"] { --sw-art: url('../assets/game/bg/planet-korriban.png'); }
-#app[data-route="planet/citadel"] { --sw-art: url('../assets/game/bg/planet-citadel.png'); }
-#app[data-route="inventory"] { --sw-art: url('../assets/game/bg/inventory.png'); }
-#app[data-route="craft"] { --sw-art: url('../assets/game/bg/craft.png'); }
-#app[data-route="skills"] { --sw-art: url('../assets/game/bg/skills.png'); }
-#app[data-route="quests"] { --sw-art: url('../assets/game/bg/quests.png'); }
-#app[data-route="achievements"] { --sw-art: url('../assets/game/bg/achievements.png'); }
-#app[data-route="collections"] { --sw-art: url('../assets/game/bg/collections.png'); }
-#app[data-route="settings"] { --sw-art: url('../assets/game/bg/settings.png'); }
-#app[data-route^="dialogue/"] { --sw-art: url('../assets/game/bg/dialogue.png'); }
-#app[data-route^="shop/"] { --sw-art: url('../assets/game/bg/shop.png'); }
-#app[data-route^="battle/"] { --sw-art: url('../assets/game/bg/arena.png'); }
+#app[data-route="home"] { --sw-art: url('../assets/game/bg/hub.webp'); }
+#app[data-route="create"] { --sw-art: url('../assets/game/bg/create.webp'); }
+#app[data-route="profile"] { --sw-art: url('../assets/game/bg/hub.webp'); }
+#app[data-route="galaxy"] { --sw-art: url('../assets/game/bg/galaxy.webp'); }
+#app[data-route="planet"] { --sw-art: url('../assets/game/bg/galaxy.webp'); }
+#app[data-route="planet/tython"] { --sw-art: url('../assets/game/bg/planet-tython.webp'); }
+#app[data-route="planet/dantooine"] { --sw-art: url('../assets/game/bg/planet-dantooine.webp'); }
+#app[data-route="planet/nar-shaddaa"] { --sw-art: url('../assets/game/bg/planet-nar-shaddaa.webp'); }
+#app[data-route="planet/ilum"] { --sw-art: url('../assets/game/bg/planet-ilum.webp'); }
+#app[data-route="planet/korriban"] { --sw-art: url('../assets/game/bg/planet-korriban.webp'); }
+#app[data-route="planet/citadel"] { --sw-art: url('../assets/game/bg/planet-citadel.webp'); }
+#app[data-route="inventory"] { --sw-art: url('../assets/game/bg/inventory.webp'); }
+#app[data-route="craft"] { --sw-art: url('../assets/game/bg/craft.webp'); }
+#app[data-route="skills"] { --sw-art: url('../assets/game/bg/skills.webp'); }
+#app[data-route="quests"] { --sw-art: url('../assets/game/bg/quests.webp'); }
+#app[data-route="achievements"] { --sw-art: url('../assets/game/bg/achievements.webp'); }
+#app[data-route="collections"] { --sw-art: url('../assets/game/bg/collections.webp'); }
+#app[data-route="settings"] { --sw-art: url('../assets/game/bg/settings.webp'); }
+#app[data-route^="dialogue/"] { --sw-art: url('../assets/game/bg/dialogue.webp'); }
+#app[data-route^="shop/"] { --sw-art: url('../assets/game/bg/shop.webp'); }
+#app[data-route^="battle/"] { --sw-art: url('../assets/game/bg/arena.webp'); }
 
 /* Модальные окна тоже получают сцену (например, исследование локации). */
 dialog.game-dialog .dialog-content {
@@ -615,7 +615,7 @@ dialog.game-dialog .dialog-content > *:not(.gd-art) {
   bottom: 0;
   width: min(62%, 1180px);
   z-index: 0;
-  background: url('../assets/asset-006.png') right center / contain no-repeat;
+  background: url('../assets/asset-006.webp') right center / contain no-repeat;
   border: 0;
   border-radius: 0;
   box-shadow: none;
@@ -3408,7 +3408,7 @@ dialog.game-dialog .dialog-content > *:not(.gd-art) {
 
 /* Новые плоские кнопки не должны ломатьmetal-рамки мастерской. */
 .game-app.workbench .metal {
-  background: url('../assets/asset-003.png') center/100% 100% no-repeat;
+  background: url('../assets/asset-003.webp') center/100% 100% no-repeat;
   border: 0;
   color: #fff;
   text-shadow: 2px 3px 1px #31303f;
@@ -3726,14 +3726,14 @@ dialog.game-dialog .dialog-actions .metal {
   width: auto;
   height: 70%;
   aspect-ratio: 44 / 71;
-  background: url('../assets/asset-085.png') center / contain no-repeat;
+  background: url('../assets/asset-085.webp') center / contain no-repeat;
 }
 
 .range-frame input[type="range"]::-moz-range-thumb {
   width: 44px;
   height: 71px;
   max-height: 70%;
-  background: url('../assets/asset-085.png') center / contain no-repeat;
+  background: url('../assets/asset-085.webp') center / contain no-repeat;
 }
 
 /* Настройки: рама дорожки (asset-088, 637×117) держит соотношение сторон
@@ -3990,12 +3990,12 @@ body.big-ui .muted {
 /* ---------- Этапы 3–9: мир, корабль, подземелья, кодекс, экипаж, активности, стойки ---------- */
 
 /* Фоны новых экранов используют существующие ассеты (тематически близкие). */
-#app[data-route="ship"] { --sw-art: url('../assets/game/bg/hub.png'); }
-#app[data-route="crew"] { --sw-art: url('../assets/game/bg/dialogue.png'); }
-#app[data-route="codex"] { --sw-art: url('../assets/game/bg/quests.png'); }
-#app[data-route="activities"] { --sw-art: url('../assets/game/bg/collections.png'); }
-#app[data-route="guide"] { --sw-art: url('../assets/game/bg/quests.png'); }
-#app[data-route^="dungeon/"] { --sw-art: url('../assets/game/bg/galaxy.png'); }
+#app[data-route="ship"] { --sw-art: url('../assets/game/bg/hub.webp'); }
+#app[data-route="crew"] { --sw-art: url('../assets/game/bg/dialogue.webp'); }
+#app[data-route="codex"] { --sw-art: url('../assets/game/bg/quests.webp'); }
+#app[data-route="activities"] { --sw-art: url('../assets/game/bg/collections.webp'); }
+#app[data-route="guide"] { --sw-art: url('../assets/game/bg/quests.webp'); }
+#app[data-route^="dungeon/"] { --sw-art: url('../assets/game/bg/galaxy.webp'); }
 
 /* --- Планета: погода, лента локаций, сцена с POI --- */
 

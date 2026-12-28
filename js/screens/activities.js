@@ -9,6 +9,7 @@
   const S = SW.screens;
 
   let tab = 'games';
+  const TAB_IDS = ['games', 'challenges', 'survival', 'base'];
   let mg = null;        /* активная сессия мини-игры */
   let mgTimeout = null; /* таймер показа последовательности */
   let mgRaf = null;     /* кадровый цикл ремонта */
@@ -375,7 +376,13 @@
   const def = {
     name: 'activities', title: 'Активности', className: 'app game-app fixed-scene', shell: true,
     view: function () { return activitiesView(); },
-    enter: function () { S.watchGame(); },
+    /* Вкладка выбирается параметром маршрута: activities/survival открывает
+       сразу забег, а не базовую вкладку. */
+    enter: function (ctx) {
+      const wanted = ctx && ctx.params ? ctx.params.tab : '';
+      if (TAB_IDS.indexOf(wanted) > -1) tab = wanted;
+      S.watchGame();
+    },
     leave: function () { S.unwatchGame(); clearMgTimers(); mg = null; },
     actions: {
       tab: function (el) { tab = el.dataset.id; SW.router.rerender(); },
@@ -407,4 +414,5 @@
   };
 
   SW.router.add('activities', def);
+  SW.router.add('activities/:tab', def);
 })();

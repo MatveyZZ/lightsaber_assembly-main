@@ -8,22 +8,22 @@
     {
       id: 'human', name: 'Человек', desc: 'Универсалы галактики. Быстро учатся и легко находят общий язык.',
       stats: { focus: 1, saber: 1 }, bonus: { xp: 0.05 }, hp: 0,
-      portraits: ['assets/game/portraits/portrait-human-1.png', 'assets/game/portraits/portrait-human-2.png']
+      portraits: ['assets/game/portraits/portrait-human-1.webp', 'assets/game/portraits/portrait-human-2.webp']
     },
     {
       id: 'miraluka', name: 'Миралука', desc: 'Видят сквозь Силу. Сильны в концентрации и исследовании.',
       stats: { focus: 2, saber: 1 }, bonus: { explore: 0.1 }, hp: 0,
-      portraits: ['assets/game/portraits/portrait-miraluka-1.png', 'assets/game/portraits/portrait-miraluka-2.png']
+      portraits: ['assets/game/portraits/portrait-miraluka-1.webp', 'assets/game/portraits/portrait-miraluka-2.webp']
     },
     {
       id: 'zabrak', name: 'Забрак', desc: 'Стойкие воины с высоким болевым порогом.',
       stats: { endurance: 2, strength: 1 }, bonus: {}, hp: 12,
-      portraits: ['assets/game/portraits/portrait-zabrak-1.png']
+      portraits: ['assets/game/portraits/portrait-zabrak-1.webp']
     },
     {
       id: 'droid', name: 'Дроид', desc: 'Собранный мастером помощник. Не устаёт и быстро считает.',
       stats: { intellect: 2, focus: 1 }, bonus: { energy: 10 }, hp: -6,
-      portraits: ['assets/game/portraits/portrait-droid-1.png']
+      portraits: ['assets/game/portraits/portrait-droid-1.webp']
     }
   ];
 
@@ -37,7 +37,7 @@
     {
       id: 'tython', name: 'Тайтон', system: 'Система Тайтон', type: 'Мир храмов', danger: 1, level: '1–3',
       desc: 'Древняя колыбель Ордена. Леса скрывают руины, а в храме всё ещё горит свет наставников.',
-      art: 'assets/game/locations/loc-forest.png', icon: 'assets/game/planets/planet-tython.png',
+      art: 'assets/game/locations/loc-forest.webp', icon: 'assets/game/planets/planet-tython.webp',
       resources: ['fiber', 'chem', 'scrap'], faction: 'order',
       locations: ['tython-grove', 'tython-temple', 'tython-ruins'], npcs: ['master-vehn'], quests: ['q-awakening', 'q-first-blade'],
       unlock: null
@@ -45,7 +45,7 @@
     {
       id: 'dantooine', name: 'Дантуин', system: 'Система Дантуин', type: 'Равнины и руины', danger: 2, level: '2–5',
       desc: 'Ветреные равнины, старые фермы и забытые святилища. Здесь легко найти следы древних мастеров.',
-      art: 'assets/game/locations/loc-plains.png', icon: 'assets/game/planets/planet-dantooine.png',
+      art: 'assets/game/locations/loc-plains.webp', icon: 'assets/game/planets/planet-dantooine.webp',
       resources: ['durasteel', 'fiber', 'crystal-shard'], faction: 'order',
       locations: ['dantooine-plains', 'dantooine-ruins', 'dantooine-cave'], npcs: ['explorer-sana'], quests: ['q-lost-signal'],
       unlock: { quest: 'q-awakening' }
@@ -53,7 +53,7 @@
     {
       id: 'nar-shaddaa', name: 'Нар-Шаддаа', system: 'Система Йавин', type: 'Город-луна', danger: 3, level: '3–7',
       desc: 'Неоновые улицы, чёрный рынок и долги. Здесь продают всё, включая чужие секреты.',
-      art: 'assets/game/locations/loc-city.png', icon: 'assets/game/planets/planet-nar-shaddaa.png',
+      art: 'assets/game/locations/loc-city.webp', icon: 'assets/game/planets/planet-nar-shaddaa.webp',
       resources: ['circuit', 'power-cell', 'chem'], faction: 'syndicate',
       locations: ['nar-market', 'nar-undercity', 'nar-docks'], npcs: ['trader-mira', 'syndicate-voss'], quests: ['q-syndicate-debt'],
       unlock: { quest: 'q-first-blade' }
@@ -61,7 +61,7 @@
     {
       id: 'ilum', name: 'Илум', system: 'Система Илум', type: 'Ледяной мир', danger: 4, level: '4–8',
       desc: 'Ледяные пустоши и кристаллические пещеры. Здесь рождаются лучшие клинки Ордена.',
-      art: 'assets/game/locations/loc-ice.png', icon: 'assets/game/planets/planet-ilum.png',
+      art: 'assets/game/locations/loc-ice.webp', icon: 'assets/game/planets/planet-ilum.webp',
       resources: ['crystal-shard', 'kyber-dust', 'ice-core'], faction: 'order',
       locations: ['ilum-field', 'ilum-cave', 'ilum-forge'], npcs: ['archivist-orn'], quests: ['q-crystal-hunt'],
       unlock: { quest: 'q-first-blade', level: 4 }
@@ -69,7 +69,7 @@
     {
       id: 'korriban', name: 'Коррибан', system: 'Система Коррибан', type: 'Мир гробниц', danger: 5, level: '6–10',
       desc: 'Красные пески, гробницы древних лордов и тени, которые не хотят оставаться в прошлом.',
-      art: 'assets/game/locations/loc-desert.png', icon: 'assets/game/planets/planet-korriban.png',
+      art: 'assets/game/locations/loc-desert.webp', icon: 'assets/game/planets/planet-korriban.webp',
       resources: ['tomb-sigil', 'kyber-dust', 'ancient-relic'], faction: 'dominion',
       locations: ['korriban-valley', 'korriban-tomb', 'korriban-academy'], npcs: ['officer-drave'], quests: ['q-tomb-of-echoes'],
       unlock: { quest: 'q-crystal-hunt', level: 6 }
@@ -77,7 +77,7 @@
     {
       id: 'citadel', name: 'Цитадель', system: 'Орбитальная станция', type: 'Космическая станция', danger: 0, level: '—',
       desc: 'Нейтральный узел галактики. Здесь можно починить корабль, торговать и услышать последние слухи.',
-      art: 'assets/game/locations/loc-station.png', icon: 'assets/game/planets/planet-citadel.png',
+      art: 'assets/game/locations/loc-station.webp', icon: 'assets/game/planets/planet-citadel.webp',
       resources: ['circuit', 'coolant', 'nav-chip'], faction: 'neutral',
       locations: ['citadel-hangar', 'citadel-market', 'citadel-command'], npcs: ['engineer-kex', 'droid-echo'], quests: ['q-forge-master', 'q-galaxy-map'],
       unlock: { level: 2 }
@@ -87,109 +87,109 @@
   const locations = [
     {
       id: 'tython-grove', planet: 'tython', name: 'Лесная роща', type: 'Лес', danger: 1,
-      art: 'assets/game/locations/loc-forest.png',
+      art: 'assets/game/locations/loc-forest.webp',
       desc: 'Тихая роща у подножия храма. В траве блестят осколки и снуют мелкие звери.',
       resources: ['fiber', 'chem', 'scrap'], enemies: ['scav-beast', 'training-droid'], npcs: [], secret: 'crystal-shard'
     },
     {
       id: 'tython-temple', planet: 'tython', name: 'Храм Тайтона', type: 'Храм', danger: 1,
-      art: 'assets/game/locations/loc-temple.png',
+      art: 'assets/game/locations/loc-temple.webp',
       desc: 'Светлые залы и старые тренировочные площадки. Здесь ждёт мастер Вен.',
       resources: ['fiber', 'circuit'], enemies: ['training-droid'], npcs: ['master-vehn'], secret: 'key-temple'
     },
     {
       id: 'tython-ruins', planet: 'tython', name: 'Забытые руины', type: 'Руины', danger: 2,
-      art: 'assets/game/locations/loc-ruins.png',
+      art: 'assets/game/locations/loc-ruins.webp',
       desc: 'Полуразрушенные стены и подземные ходы. Слишком тихо даже для Тайтона.',
       resources: ['scrap', 'crystal-shard'], enemies: ['temple-guardian'], npcs: [], secret: 'ancient-relic'
     },
     {
       id: 'dantooine-plains', planet: 'dantooine', name: 'Ветреные равнины', type: 'Равнины', danger: 2,
-      art: 'assets/game/locations/loc-plains.png',
+      art: 'assets/game/locations/loc-plains.webp',
       desc: 'Трава по пояс, одинокие фермы и следы старых боёв.',
       resources: ['fiber', 'durasteel'], enemies: ['raider', 'scav-beast'], npcs: ['explorer-sana'], secret: 'nav-chip'
     },
     {
       id: 'dantooine-ruins', planet: 'dantooine', name: 'Святилище Дантуина', type: 'Руины', danger: 3,
-      art: 'assets/game/locations/loc-ruins.png',
+      art: 'assets/game/locations/loc-ruins.webp',
       desc: 'Круг камней и вход в подземелье. Отсюда шёл потерянный сигнал.',
       resources: ['durasteel', 'crystal-shard'], enemies: ['temple-guardian', 'raider'], npcs: [], secret: 'artifact-holocron'
     },
     {
       id: 'dantooine-cave', planet: 'dantooine', name: 'Пещеры под равнинами', type: 'Пещера', danger: 3,
-      art: 'assets/game/locations/loc-cave.png',
+      art: 'assets/game/locations/loc-cave.webp',
       desc: 'Влажные тоннели с кристаллическими жилами и чужими следами.',
       resources: ['crystal-shard', 'kyber-dust', 'chem'], enemies: ['scav-beast', 'ice-stalker'], npcs: [], secret: 'kyber-dust'
     },
     {
       id: 'nar-market', planet: 'nar-shaddaa', name: 'Верхний рынок', type: 'Город', danger: 2,
-      art: 'assets/game/locations/loc-city.png',
+      art: 'assets/game/locations/loc-city.webp',
       desc: 'Реклама, лотки и толпа. Здесь можно купить почти всё, если хватит кредитов.',
       resources: ['circuit', 'power-cell'], enemies: ['raider'], npcs: ['trader-mira'], secret: 'mod-focus'
     },
     {
       id: 'nar-undercity', planet: 'nar-shaddaa', name: 'Нижний город', type: 'Город', danger: 4,
-      art: 'assets/game/locations/loc-city.png',
+      art: 'assets/game/locations/loc-undercity.webp',
       desc: 'Тёмные уровни, где закон заканчивается на входе.',
       resources: ['scrap', 'circuit', 'chem'], enemies: ['bounty-hunter', 'raider'], npcs: ['syndicate-voss'], secret: 'tomb-sigil'
     },
     {
       id: 'nar-docks', planet: 'nar-shaddaa', name: 'Доки', type: 'Станция', danger: 3,
-      art: 'assets/game/locations/loc-station.png',
+      art: 'assets/game/locations/loc-docks.webp',
       desc: 'Ржавые платформы и корабли без опознавательных знаков.',
       resources: ['power-cell', 'coolant', 'nav-chip'], enemies: ['war-droid', 'bounty-hunter'], npcs: [], secret: 'key-station'
     },
     {
       id: 'ilum-field', planet: 'ilum', name: 'Ледяное поле', type: 'Ледник', danger: 4,
-      art: 'assets/game/locations/loc-ice.png',
+      art: 'assets/game/locations/loc-field.webp',
       desc: 'Ветер, снег и синие отблески под коркой льда.',
       resources: ['ice-core', 'crystal-shard'], enemies: ['ice-stalker', 'scav-beast'], npcs: [], secret: 'ice-core'
     },
     {
       id: 'ilum-cave', planet: 'ilum', name: 'Кристаллическая пещера', type: 'Пещера', danger: 5,
-      art: 'assets/game/locations/loc-cave.png',
+      art: 'assets/game/locations/loc-cave.webp',
       desc: 'Стены поют от энергии. Кристаллы растут прямо из камня.',
       resources: ['kyber-dust', 'crystal-shard', 'ice-core'], enemies: ['ice-stalker', 'temple-guardian'], npcs: [], secret: 'mod-prism'
     },
     {
       id: 'ilum-forge', planet: 'ilum', name: 'Древняя кузница', type: 'Храм', danger: 4,
-      art: 'assets/game/locations/loc-temple.png',
+      art: 'assets/game/locations/loc-forge.webp',
       desc: 'Заброшенная кузница Ордена. Здесь архивист Орн хранит знания.',
       resources: ['alloy', 'focus-lens'], enemies: ['temple-guardian'], npcs: ['archivist-orn'], secret: 'artifact-shard'
     },
     {
       id: 'korriban-valley', planet: 'korriban', name: 'Долина лордов', type: 'Пустыня', danger: 5,
-      art: 'assets/game/locations/loc-desert.png',
+      art: 'assets/game/locations/loc-valley.webp',
       desc: 'Красный песок и статуи, чьи лица стёрты временем.',
       resources: ['tomb-sigil', 'scrap'], enemies: ['sith-acolyte', 'raider'], npcs: [], secret: 'tomb-sigil'
     },
     {
       id: 'korriban-tomb', planet: 'korriban', name: 'Гробница Эха', type: 'Гробница', danger: 6,
-      art: 'assets/game/locations/loc-tomb.png',
+      art: 'assets/game/locations/loc-tomb.webp',
       desc: 'Глубокие залы, печати на дверях и тяжёлое дыхание тьмы.',
       resources: ['tomb-sigil', 'ancient-relic', 'kyber-dust'], enemies: ['sith-acolyte', 'boss-guardian'], npcs: [], secret: 'ancient-relic'
     },
     {
       id: 'korriban-academy', planet: 'korriban', name: 'Академия Доминиона', type: 'База', danger: 5,
-      art: 'assets/game/locations/loc-station.png',
+      art: 'assets/game/locations/loc-academy.webp',
       desc: 'Бетон, красные флаги и офицеры, которые не любят вопросы.',
       resources: ['circuit', 'power-cell'], enemies: ['war-droid', 'sith-acolyte'], npcs: ['officer-drave'], secret: 'key-tomb'
     },
     {
       id: 'citadel-hangar', planet: 'citadel', name: 'Гангар', type: 'Станция', danger: 0,
-      art: 'assets/game/locations/loc-station.png',
+      art: 'assets/game/locations/loc-hangar.webp',
       desc: 'Ремонтные краны, топливные шланги и вечный запах озона.',
       resources: ['scrap', 'coolant'], enemies: [], npcs: ['engineer-kex'], secret: 'circuit'
     },
     {
       id: 'citadel-market', planet: 'citadel', name: 'Торговая палуба', type: 'Станция', danger: 0,
-      art: 'assets/game/locations/loc-station.png',
+      art: 'assets/game/locations/loc-market.webp',
       desc: 'Нейтральная территория. Здесь не задают лишних вопросов.',
       resources: ['circuit', 'power-cell', 'medkit'], enemies: [], npcs: [], secret: 'stim'
     },
     {
       id: 'citadel-command', planet: 'citadel', name: 'Командный уровень', type: 'Станция', danger: 1,
-      art: 'assets/game/locations/loc-station.png',
+      art: 'assets/game/locations/loc-command.webp',
       desc: 'Экраны, карты и дроид-эхо, который помнит слишком много.',
       resources: ['nav-chip', 'circuit'], enemies: ['war-droid'], npcs: ['droid-echo'], secret: 'key-station'
     }
@@ -241,7 +241,7 @@
   const npcs = [
     {
       id: 'master-vehn', name: 'Мастер Вен', role: 'Мастер клинка', planet: 'tython', location: 'tython-temple', faction: 'order',
-      portrait: 'assets/game/portraits/portrait-human-2.png',
+      portrait: 'assets/game/portraits/portrait-human-2.webp',
       desc: 'Старый мастер, который видел слишком много сломанных клинков.',
       dialogue: {
         root: {
@@ -276,7 +276,7 @@
     },
     {
       id: 'explorer-sana', name: 'Сана', role: 'Разведчица', planet: 'dantooine', location: 'dantooine-plains', faction: 'order',
-      portrait: 'assets/game/portraits/portrait-miraluka-1.png',
+      portrait: 'assets/game/portraits/portrait-miraluka-1.webp',
       desc: 'Разведчица, которая слышит сигналы там, где другие видят только камни.',
       dialogue: {
         root: {
@@ -299,7 +299,7 @@
     },
     {
       id: 'trader-mira', name: 'Мира', role: 'Торговец', planet: 'nar-shaddaa', location: 'nar-market', faction: 'syndicate',
-      portrait: 'assets/game/portraits/portrait-human-1.png',
+      portrait: 'assets/game/portraits/portrait-human-1.webp',
       desc: 'Улыбчивая торговка, у которой всегда есть то, что тебе нужно.',
       shop: { stock: ['medkit', 'stim', 'power-cell', 'circuit', 'fiber', 'durasteel', 'mod-servo', 'scanner'] },
       dialogue: {
@@ -326,7 +326,7 @@
     },
     {
       id: 'syndicate-voss', name: 'Восс', role: 'Босс Синдиката', planet: 'nar-shaddaa', location: 'nar-undercity', faction: 'syndicate',
-      portrait: 'assets/game/portraits/portrait-zabrak-1.png',
+      portrait: 'assets/game/portraits/portrait-zabrak-1.webp',
       desc: 'Крупный забрак с очень спокойным голосом.',
       dialogue: {
         root: {
@@ -349,7 +349,7 @@
     },
     {
       id: 'engineer-kex', name: 'Кекс', role: 'Инженер', planet: 'citadel', location: 'citadel-hangar', faction: 'neutral',
-      portrait: 'assets/game/portraits/portrait-droid-1.png',
+      portrait: 'assets/game/portraits/portrait-droid-1.webp',
       desc: 'Дроид-инженер с манией всё улучшать.',
       shop: { stock: ['alloy', 'focus-lens', 'power-cell', 'coolant', 'mod-overcharge', 'mod-guard', 'mod-focus'] },
       dialogue: {
@@ -376,7 +376,7 @@
     },
     {
       id: 'archivist-orn', name: 'Архивист Орн', role: 'Хранитель знаний', planet: 'ilum', location: 'ilum-forge', faction: 'order',
-      portrait: 'assets/game/portraits/portrait-miraluka-2.png',
+      portrait: 'assets/game/portraits/portrait-miraluka-2.webp',
       desc: 'Миралука, которая читает историю кристаллов на ощупь.',
       shop: { stock: ['crystal-shard', 'kyber-dust', 'ice-core', 'focus-lens', 'mod-prism'] },
       dialogue: {
@@ -396,7 +396,7 @@
     },
     {
       id: 'officer-drave', name: 'Офицер Дрейв', role: 'Офицер Доминиона', planet: 'korriban', location: 'korriban-academy', faction: 'dominion',
-      portrait: 'assets/game/portraits/portrait-human-2.png',
+      portrait: 'assets/game/portraits/portrait-human-2.webp',
       desc: 'Человек, который верит в порядок больше, чем в людей.',
       dialogue: {
         root: {
@@ -423,7 +423,7 @@
     },
     {
       id: 'droid-echo', name: 'Дроид-Эхо', role: 'Навигационный дроид', planet: 'citadel', location: 'citadel-command', faction: 'neutral',
-      portrait: 'assets/game/portraits/portrait-droid-1.png',
+      portrait: 'assets/game/portraits/portrait-droid-1.webp',
       desc: 'Дроид, который помнит маршруты, которых больше нет на картах.',
       dialogue: {
         root: {

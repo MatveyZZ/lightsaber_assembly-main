@@ -186,7 +186,7 @@
   const companions = [
     {
       id: 'comp-kex', npc: 'engineer-kex', name: 'Кекс', role: 'Инженер',
-      portrait: 'assets/game/portraits/portrait-droid-1.png',
+      portrait: 'assets/game/portraits/portrait-droid-1.webp',
       desc: 'Дроид-инженер. Чинит щиты, вскрывает замки, подбадривает болтовнёй.',
       unlock: { flag: 'story-act1' },
       bonuses: { shipRepair: 1, minigame: 0.15, shield: 0.03 },
@@ -195,7 +195,7 @@
     },
     {
       id: 'comp-sana', npc: 'explorer-sana', name: 'Сана', role: 'Разведчица',
-      portrait: 'assets/game/portraits/portrait-miraluka-1.png',
+      portrait: 'assets/game/portraits/portrait-miraluka-1.webp',
       desc: 'Быстрая и меткая. Находит тайники раньше, чем те понимают, что найдены.',
       unlock: { flag: 'story-act2' },
       bonuses: { explore: 0.1, poi: 1, loot: 0.15 },
@@ -204,7 +204,7 @@
     },
     {
       id: 'comp-orn', npc: 'archivist-orn', name: 'Орн', role: 'Архивариус',
-      portrait: 'assets/game/portraits/portrait-miraluka-2.png',
+      portrait: 'assets/game/portraits/portrait-miraluka-2.webp',
       desc: 'Миралука, читающая кристаллы на ощупь. Сдерживает врагов Силой.',
       unlock: { flag: 'story-act4a' },
       bonuses: { xp: 0.1, codex: 1 },
@@ -213,7 +213,7 @@
     },
     {
       id: 'comp-echo', npc: 'droid-echo', name: 'Эхо', role: 'Навигационный дроид',
-      portrait: 'assets/game/portraits/portrait-droid-1.png',
+      portrait: 'assets/game/portraits/portrait-droid-1.webp',
       desc: 'Помнит маршруты, которых нет на картах. Прикрывает и лечит.',
       unlock: { flag: 'story-act3' },
       bonuses: { travel: 0.1, event: 0.1, heal: 1 },

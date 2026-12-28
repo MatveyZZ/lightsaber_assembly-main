@@ -36,7 +36,7 @@
   screens.locationBg = function (location) {
     const art = (location && location.art) || '';
     const bg = art.replace('/locations/loc-', '/bg/loc-');
-    return bg.indexOf('/bg/') > -1 ? bg : 'assets/game/bg/loc-forest.png';
+    return bg.indexOf('/bg/') > -1 ? bg : 'assets/game/bg/loc-forest.webp';
   };
 
   /* Обёртка фиксированной сцены: прокручивается только .screen-body. */

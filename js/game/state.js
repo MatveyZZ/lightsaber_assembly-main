@@ -19,7 +19,7 @@
         name: 'Странник',
         race: 'human',
         spec: 'guardian',
-        appearance: { portrait: 'assets/game/portraits/portrait-human-1.png', color: 190 },
+        appearance: { portrait: 'assets/game/portraits/portrait-human-1.webp', color: 190 },
         credits: 120
       },
       progression: {
@@ -335,18 +335,16 @@
     game.state.data = data;
   };
 
-  game.load = function () {
-    const result = SW.storage.readGame();
-    if (!result.ok || !result.value || !result.value.player || !result.value.meta) {
-      game.set(null);
-      return result.ok ? { ok: false, missing: true } : result;
-    }
+  /* Нормализация сохранённого состояния в актуальный формат. Чистая функция:
+     не выдаёт наград, не запускает исследование, не пишет в хранилище.
+     Используется и при загрузке, и при импорте файла. */
+  game.normalizeState = function (saved) {
+    const source = saved && typeof saved === 'object' ? saved : {};
     const base = baseGame();
-    const saved = result.value;
 
     /* One level deep: unknown or missing keys fall back to defaults instead of undefined. */
     Object.keys(base).forEach(function (key) {
-      const value = saved[key];
+      const value = source[key];
       if (value === undefined || value === null) return;
       if (Array.isArray(value) || typeof value !== 'object') {
         base[key] = value;
@@ -355,31 +353,41 @@
       base[key] = Object.assign(base[key], value);
     });
 
-    base.progression.stats = Object.assign({}, BASE_STATS, (saved.progression || {}).stats || {});
-    base.inventory.equipped = Object.assign({ swordId: null, armorUid: null, toolUid: null }, (saved.inventory || {}).equipped || {});
-    base.combat.loadout = Object.assign({ swordId: null, abilityIds: [] }, (saved.combat || {}).loadout || {});
-    base.combat.record = Object.assign({ wins: 0, losses: 0, bossesDefeated: [] }, (saved.combat || {}).record || {});
+    base.progression.stats = Object.assign({}, BASE_STATS, (source.progression || {}).stats || {});
+    base.inventory.equipped = Object.assign({ swordId: null, armorUid: null, toolUid: null }, (source.inventory || {}).equipped || {});
+    base.combat.loadout = Object.assign({ swordId: null, abilityIds: [] }, (source.combat || {}).loadout || {});
+    base.combat.record = Object.assign({ wins: 0, losses: 0, bossesDefeated: [] }, (source.combat || {}).record || {});
 
     /* Аддитивные разделы этапа 2: старые сохранения их просто не содержат. */
-    base.orders = normalizeOrders(saved.orders);
-    base.workshopUp = normalizeWorkshopUp(saved.workshopUp);
-    base.calendar = normalizeCalendar(saved.calendar);
+    base.orders = normalizeOrders(source.orders);
+    base.workshopUp = normalizeWorkshopUp(source.workshopUp);
+    base.calendar = normalizeCalendar(source.calendar);
 
     /* Аддитивные разделы этапа 3 (мир и исследование). Нормализация чистая:
        не выдаёт наград, не меняет прогресс, не запускает исследование. */
-    base.poi = normalizePoi(saved.poi);
-    base.dungeons = normalizeDungeons(saved.dungeons);
-    base.ship = normalizeShip(saved.ship);
-    base.journey = normalizeJourney(saved.journey);
+    base.poi = normalizePoi(source.poi);
+    base.dungeons = normalizeDungeons(source.dungeons);
+    base.ship = normalizeShip(source.ship);
+    base.journey = normalizeJourney(source.journey);
 
     /* Аддитивные разделы этапов 4–7. Также чистая нормализация. */
-    base.story = normalizeStory(saved.story);
-    base.codex = normalizeCodex(saved.codex);
-    base.minigames = normalizeMinigames(saved.minigames);
-    base.survival = normalizeSurvival(saved.survival);
-    base.challenges = normalizeChallenges(saved.challenges);
-    base.guide = normalizeGuide(saved.guide);
+    base.story = normalizeStory(source.story);
+    base.codex = normalizeCodex(source.codex);
+    base.minigames = normalizeMinigames(source.minigames);
+    base.survival = normalizeSurvival(source.survival);
+    base.challenges = normalizeChallenges(source.challenges);
+    base.guide = normalizeGuide(source.guide);
 
+    return base;
+  };
+
+  game.load = function () {
+    const result = SW.storage.readGame();
+    if (!result.ok || !result.value || !result.value.player || !result.value.meta) {
+      game.set(null);
+      return result.ok ? { ok: false, missing: true } : result;
+    }
+    const base = game.normalizeState(result.value);
     game.set(base);
     return { ok: true, data: base };
   };
@@ -435,6 +443,9 @@
     data.vitals.energy = derived.energyMax;
 
     SW.game.collections.syncWorkshop();
+    /* Новый персонаж заменяет прошлый сейв, поэтому ревизия продолжается
+       от дисковой: иначе последующие сохранения считались бы отставшими. */
+    data.meta.revision = SW.storage.diskRevision();
     SW.game.save.saveNow('create');
     game.changed('create');
     return data;

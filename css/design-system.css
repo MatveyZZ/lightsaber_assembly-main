@@ -65,6 +65,10 @@
 /* Все экраны игры используют фиксированную компоновку без прокрутки страницы */
 .app.game-app.fixed-scene {
   display: grid;
+  /* Колонка явно ограничена шириной контейнера. Без этого авто-колонка
+     растягивается по max-content дочерних панелей (ряды вкладок, сетки
+     карточек) и экран уезжает за правый край на узких дисплеях. */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr;
   height: 100vh;
   overflow: hidden;
@@ -301,8 +305,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: var(--sw2-tap, 44px);
+  height: var(--sw2-tap, 44px);
   background: transparent;
   border: 1px solid var(--ui-border-subtle);
   border-radius: var(--ds-r-sm);
@@ -516,13 +520,12 @@
     gap: var(--ds-space-3);
   }
   
+  /* Контекстная панель остаётся в потоке: фиксированный «sheet»
+     перекрывал содержимое экрана и нижнюю навигацию. */
   .side-panel {
-    position: fixed;
-    inset: auto 0 0 0;
-    max-height: 80vh;
-    border-radius: var(--ds-r-xl) var(--ds-r-xl) 0 0;
-    box-shadow: var(--ui-shadow-xl);
-    z-index: var(--ui-z-overlay);
+    position: static;
+    max-height: none;
+    overflow: visible;
   }
   
   .modal {
@@ -2037,13 +2040,19 @@ body.big-ui .ach-stat b {
     gap: 2px;
   }
 
+  /* Группа без видимых пунктов не должна занимать шестую долю дока:
+     иначе на узких экранах активные кнопки сжимаются ниже 44 px. */
+  .dock-group:not(:has(.dock-btn.primary)) {
+    display: none;
+  }
+
   .dock-group .dock-btn:not(.primary) {
     display: none;
   }
 
   .dock-btn {
     flex: 1 1 0;
-    min-width: 0;
+    min-width: 44px;
     padding: 4px 2px;
     font-size: 12px;
   }
@@ -4172,10 +4181,11 @@ body.reduce-motion .game-app:not(.workbench) .screen > .screen-head {
   }
 
   /* Ползунок звука: подпись слева, элементы управления справа —
-     панель «Звук» перестаёт быть самой высокой на экране. */
+     панель «Звук» перестаёт быть самой высокой на экране. Колонка подписи
+     сжимается, но ползунок giữт рабочую ширину: 22 px им нельзя тянуть. */
   .sound-row {
     display: grid;
-    grid-template-columns: 140px minmax(0, 1fr);
+    grid-template-columns: minmax(76px, 140px) minmax(0, 1fr);
     align-items: center;
     gap: 8px;
     padding: 4px 0;
@@ -4197,7 +4207,7 @@ body.reduce-motion .game-app:not(.workbench) .screen > .screen-head {
 
   .sound-controls .sound-range {
     flex: 1 1 auto;
-    min-width: 0;
+    min-width: 96px;
   }
 
   .sound-controls .percent {
@@ -4205,7 +4215,9 @@ body.reduce-motion .game-app:not(.workbench) .screen > .screen-head {
   }
 
   .switch-row {
-    min-height: 40px;
+    /* 44 px — нижняя граница зоны нажатия: компактизация не должна
+       уводить переключатели ниже тач-нормы. */
+    min-height: 44px;
     padding: 6px 10px;
     gap: 8px;
   }

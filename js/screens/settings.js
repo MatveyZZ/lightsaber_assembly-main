@@ -46,6 +46,7 @@
       const d = SW.game.data;
       const prefs = (SW.settings && SW.settings.data) || {};
       const diagnostics = SW.storage.diagnostics();
+      const conflict = SW.game.save.conflict;
       return '<div class="screen settings-screen"><div class="screen-body">' +
         '<header class="screen-head"><span class="eyebrow">Система</span><h1>Настройки</h1></header>' +
         '<div class="settings-layout">' +
@@ -64,7 +65,8 @@
 
         '<section class="gpanel"><h2 class="gpanel-title">Сохранения</h2>' +
         '<div class="save-info"><span>Игра: <b>' + (d ? 'есть' : 'нет') + '</b></span><span>Мечей: <b>' + SW.workshop.save.list().length + '</b></span>' +
-        '<span>Ревизия: <b>' + (d ? d.meta.revision : 0) + '</b></span></div>' +
+        '<span>Ревизия: <b>' + (d ? d.meta.revision : 0) + '</b></span>' +
+        (conflict ? '<span class="save-conflict">Конфликт: на диске ревизия ' + conflict.diskRevision + '</span>' : '') + '</div>' +
         '<div class="save-actions">' +
         '<button class="metal" data-act="save-now">Сохранить сейчас</button>' +
         '<button class="metal" data-act="export">Экспорт</button>' +
@@ -112,8 +114,16 @@
         syncSoundRow(key, value);
       },
       'save-now': function () {
-        SW.game.save.flush();
+        const flushed = SW.game.save.flush();
         SW.workshop.save.persist();
+        if (!flushed) {
+          const error = SW.game.save.lastError || {};
+          SW.ui.toast(error.reason === 'conflict'
+            ? 'Другая вкладка записала более новый прогресс. Сохранение не перезаписано.'
+            : 'Не удалось записать сохранение.', 'danger', 4200);
+          SW.router.rerender();
+          return;
+        }
         SW.ui.toast('Сохранение записано.', 'success');
         SW.router.rerender();
       },

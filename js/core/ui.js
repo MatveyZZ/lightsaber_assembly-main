@@ -56,7 +56,7 @@
   };
 
   UI.assetIcon = function (n, label, action, extra) {
-    const src = 'assets/asset-' + String(n).padStart(3, '0') + '.png';
+    const src = 'assets/asset-' + String(n).padStart(3, '0') + '.webp';
     return '<button class="icon" type="button" aria-label="' + U.esc(label) + '" data-act="' + U.esc(action) + '" ' + (extra || '') + '><img src="' + src + '" alt=""></button>';
   };
 
@@ -86,26 +86,26 @@
   };
 
   UI.portrait = function (player) {
-    if (!player) return 'assets/game/portraits/portrait-human-1.png';
+    if (!player) return 'assets/game/portraits/portrait-human-1.webp';
     const appearance = player.appearance || {};
-    return appearance.portrait || 'assets/game/portraits/portrait-human-1.png';
+    return appearance.portrait || 'assets/game/portraits/portrait-human-1.webp';
   };
 
   UI.enemySprite = function (enemyId) {
-    return 'assets/game/enemies/enemy-' + enemyId + '.png';
+    return 'assets/game/enemies/enemy-' + enemyId + '.webp';
   };
 
   UI.planetIcon = function (planetId) {
-    return 'assets/game/planets/planet-' + planetId + '.png';
+    return 'assets/game/planets/planet-' + planetId + '.webp';
   };
 
   UI.locationArt = function (location) {
-    return location && location.art ? location.art : 'assets/game/locations/loc-forest.png';
+    return location && location.art ? location.art : 'assets/game/locations/loc-forest.webp';
   };
 
   UI.itemIcon = function (item) {
-    if (!item) return 'assets/game/icons/icon-artifact.png';
-    return 'assets/game/icons/icon-' + (item.icon || item.cat || 'artifact') + '.png';
+    if (!item) return 'assets/game/icons/icon-artifact.webp';
+    return 'assets/game/icons/icon-' + (item.icon || item.cat || 'artifact') + '.webp';
   };
 
   UI.chip = function (label, value, cls) {
@@ -205,9 +205,12 @@
     { id: 'profile', icon: 'user', label: 'Персонаж', short: 'Герой', nav: 'profile', group: 'Персонаж' },
     { id: 'skills', icon: 'star', label: 'Навыки', short: 'Навыки', nav: 'skills', group: 'Персонаж', primary: true },
     { id: 'quests', icon: 'scroll', label: 'Задания', short: 'Задачи', nav: 'quests', group: 'Персонаж', primary: true },
+    { id: 'crew', icon: 'talk', label: 'Экипаж', short: 'Экипаж', nav: 'crew', group: 'Персонаж' },
+    { id: 'activities', icon: 'flame', label: 'Активности', short: 'Досуг', nav: 'activities', group: 'Прогресс' },
     { id: 'achievements', icon: 'trophy', label: 'Достижения', short: 'Награды', nav: 'achievements', group: 'Прогресс' },
     { id: 'collections', icon: 'grid', label: 'Коллекции', short: 'Архив', nav: 'collections', group: 'Прогресс' },
     { id: 'codex', icon: 'eye', label: 'Кодекс', short: 'Кодекс', nav: 'codex', group: 'Прогресс' },
+    { id: 'guide', icon: 'map', label: 'Советы', short: 'Советы', nav: 'guide', group: 'Система' },
     { id: 'settings', icon: 'gear', label: 'Настройки', short: 'Опции', nav: 'settings', group: 'Система' }
   ];
 

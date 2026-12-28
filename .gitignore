@@ -1,12 +1,28 @@
 # --- Dev tooling: local tests, QA harness, reports and screenshots ---
-# tools/ не публикуется. Шаблон tools/* (а не tools/) нужен, чтобы
+# tools/ не публикуется целиком. Шаблон tools/* (а не tools/) нужен, чтобы
 # исключения ниже работали: git не заходит внутрь полностью
 # исключённого каталога и не может вернуть отдельные файлы.
+# Исключения возвращают исходники проверок — на них ссылается документация,
+# а без них набор тестов невоспроизводим. Артефакты прогонов не возвращаются.
 tools/*
 !tools/check_assets.py
 !tools/check_css.py
+!tools/check_unused_assets.py
 !tools/make_assets.py
+!tools/make_backgrounds.py
 !tools/smoke_test.js
+!tools/stage_tests.js
+!tools/scenario_test.js
+!tools/save_migration_test.js
+
+# Браузерный QA: исходники и манифест нужны, артефакты прогонов — нет.
+!tools/browser-qa/
+tools/browser-qa/*
+!tools/browser-qa/qa.js
+!tools/browser-qa/serve.js
+!tools/browser-qa/layout.js
+!tools/browser-qa/package.json
+!tools/browser-qa/package-lock.json
 
 # --- Dependencies ---
 node_modules/
@@ -16,3 +32,6 @@ package-lock.json
 *.log
 .DS_Store
 Thumbs.db
+tools/browser-qa/out/
+tools/browser-qa/results/
+tools/browser-qa/shots/

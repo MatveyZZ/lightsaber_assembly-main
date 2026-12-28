@@ -993,7 +993,7 @@
       acc: 0,
       input: null,
       detachResize: null,
-      bg: loadImage('assets/game/bg/arena.png'),
+      bg: loadImage('assets/game/bg/arena.webp'),
       playerImg: loadImage(SW.ui.portrait(d.player)),
       enemyImg: loadImage(SW.ui.enemySprite(def.id)),
       headless: !!options.headless

@@ -7,15 +7,15 @@
   const styles = ['steel', 'copper', 'neon', 'obsidian', 'frost'];
 
   const handles = ['Стальная', 'Медная', 'Неоновая', 'Обсидиановая', 'Ледяная'].map(function (name, i) {
-    return { id: styles[i], name: name, src: 'assets/parts/handle-' + styles[i] + '-pixel.png' };
+    return { id: styles[i], name: name, src: 'assets/parts/handle-' + styles[i] + '-pixel.webp' };
   });
 
   const emitters = ['Стальной', 'Медный', 'Неоновый', 'Обсидиановый', 'Ледяной'].map(function (name, i) {
-    return { id: styles[i], name: name, src: 'assets/parts/emitter-' + styles[i] + '-pixel.png' };
+    return { id: styles[i], name: name, src: 'assets/parts/emitter-' + styles[i] + '-pixel.webp' };
   });
 
   const crystals = ['Алмаз', 'Призма', 'Игла', 'Кварц', 'Ромб', 'Двойной', 'Классический'].map(function (name, i) {
-    return { id: ['diamond', 'prism', 'needle', 'quartz', 'rhombus', 'twin', 'classic'][i], name: name, src: 'assets/parts/part-' + (i + 8) + '.png' };
+    return { id: ['diamond', 'prism', 'needle', 'quartz', 'rhombus', 'twin', 'classic'][i], name: name, src: 'assets/parts/part-' + (i + 8) + '.webp' };
   });
 
   const handleGeometry = [

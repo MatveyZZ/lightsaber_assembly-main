@@ -1,0 +1,23 @@
+{
+  "name": "@swqa/lightsaber_assembly-main",
+  "version": "1.0.0",
+  "description": "Пиксельная RPG-мастерская: коллекция световых мечей, галактика, исследование планет, пошаговые бои, задания, навыки, крафт и достижения. Работает без сервера и сборки.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MatveyZZ/lightsaber_assembly-main.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/MatveyZZ/lightsaber_assembly-main/issues"
+  },
+  "homepage": "https://github.com/MatveyZZ/lightsaber_assembly-main#readme",
+  "dependencies": {
+    "playwright": "^1.66.0"
+  }
+}

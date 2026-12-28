@@ -215,7 +215,7 @@ body.big-ui {
 }
 
 .mini-btn {
-  min-height: 34px;
+  min-height: var(--sw2-tap);
   padding: 6px 12px;
   font-size: var(--sw2-fs-xs);
   border-radius: 8px;
@@ -241,7 +241,7 @@ body.big-ui {
 /* --- Вкладки --- */
 
 .inv-tab {
-  min-height: 36px;
+  min-height: var(--sw2-tap);
   padding: 7px 14px;
   border-radius: 999px;
   transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
@@ -299,11 +299,12 @@ body.big-ui {
   font-size: var(--sw2-fs-sm);
 }
 
-.danger-zone b {
-  font-size: var(--sw2-fs-sm);
+.save-info .save-conflict {
+  color: var(--sw2-danger, #ff6b6b);
+  font-weight: 700;
 }
 
-.save-info {
+.danger-zone b {
   font-size: var(--sw2-fs-sm);
 }
 
@@ -850,6 +851,15 @@ body.big-ui {
   /* Кнопки выбора модуля: ширина 41 px при высоте 61 px. */
   .game-app.workbench .modules button {
     min-width: 44px;
+    min-height: 44px;
+  }
+
+  /* Полоса модулей держит строку из кнопок 44 px: контейнер растягивается
+     вместо того, чтобы обрезать зону нажатия. */
+  .game-app.workbench .modules {
+    height: auto;
+    min-height: 44px;
+    align-content: center;
   }
 
   /* Соседние кнопки слота стоят вплотную: без зазора расширенная зона
@@ -1137,8 +1147,12 @@ body.reduce-motion .game-app:not(.workbench) .loc-card {
   gap: var(--sw2-gap);
 }
 
-.screen-body > * {
+/* Дочерние панели не должны расширять сцену по содержимому: ряды вкладок
+   и сетки карточек прокручиваются внутри себя, а не обрезает .screen-body. */
+.game-app.fixed-scene > .screen > .screen-body > * {
   flex: 0 0 auto;
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* Единый заголовок экрана для всех RPG-экранов. */
@@ -3548,7 +3562,7 @@ body.reduce-motion .game-app:not(.workbench) .loc-card {
   align-items: center;
   gap: 6px;
   padding: 10px 16px;
-  min-height: 40px;
+  min-height: var(--sw2-tap);
   background: transparent;
   border: 1px solid transparent;
   border-radius: 8px;
@@ -3791,8 +3805,8 @@ body.reduce-motion .game-app:not(.workbench) .loc-card {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: var(--sw2-tap);
+  height: var(--sw2-tap);
   background: rgba(95, 232, 255, 0.15);
   border: 1px solid rgba(95, 232, 255, 0.3);
   border-radius: 6px;
@@ -4028,7 +4042,7 @@ body.reduce-motion .game-app:not(.workbench) .loc-card {
   padding: 3px 8px;
   background: rgba(108, 255, 158, 0.9);
   border-radius: 4px;
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 700;
   color: #041c26;
 }
@@ -4286,13 +4300,13 @@ body.reduce-motion .game-app:not(.workbench) .loc-card {
   .galaxy-layout {
     grid-template-columns: 1fr;
   }
-  
+
+  /* Панель мира идёт под картой обычным блоком. Фиксированный «sheet»
+     перекрывал карту и нижнюю навигацию (z-index выше дока). */
   .galaxy-panel {
-    position: fixed;
-    inset: auto 0 0 0;
-    max-height: 80vh;
-    border-radius: 16px 16px 0 0;
-    z-index: 100;
+    position: static;
+    max-height: none;
+    overflow: visible;
   }
 }
 
@@ -4326,7 +4340,7 @@ body.reduce-motion .game-app:not(.workbench) .loc-card {
 
 .inv-tab {
   padding: 8px 14px;
-  min-height: 36px;
+  min-height: var(--sw2-tap);
   background: transparent;
   border: 1px solid transparent;
   border-radius: 6px;
@@ -4703,13 +4717,13 @@ body.reduce-motion .game-app:not(.workbench) .loc-card {
   .inv-layout {
     grid-template-columns: 1fr;
   }
-  
+
+  /* Панель деталей стоит под сеткой предметов: фиксированный sheet
+     перекрывал сетку и нижнюю навигацию. */
   .inv-detail {
-    position: fixed;
-    inset: auto 0 0 0;
-    max-height: 80vh;
-    border-radius: 16px 16px 0 0;
-    z-index: 100;
+    position: static;
+    max-height: none;
+    overflow: visible;
   }
 }
 
@@ -5179,7 +5193,7 @@ body.reduce-motion .game-app:not(.workbench) .loc-card {
   padding: 2px 4px;
   background: rgba(108, 255, 158, 0.9);
   border-radius: 3px;
-  font-size: 9px;
+  font-size: 13px;
   font-weight: 700;
   color: #041c26;
   text-align: center;
@@ -5363,7 +5377,7 @@ body.reduce-motion .game-app:not(.workbench) .loc-card {
   align-items: center;
   gap: 6px;
   padding: 10px 16px;
-  min-height: 40px;
+  min-height: var(--sw2-tap);
   background: transparent;
   border: 1px solid transparent;
   border-radius: 8px;
@@ -5519,7 +5533,7 @@ body.reduce-motion .game-app:not(.workbench) .loc-card {
 
 .skills-buy {
   padding: 6px 12px;
-  min-height: 32px;
+  min-height: var(--sw2-tap);
   background: linear-gradient(180deg, rgba(34, 111, 130, 0.95), rgba(14, 61, 76, 0.96));
   border: 1px solid rgba(95, 232, 255, 0.5);
   border-radius: 6px;
@@ -5875,6 +5889,7 @@ body.reduce-motion .game-app:not(.workbench) .loc-card {
   color: var(--sw-text-dim, #8b9cc0);
   display: -webkit-box;
   -webkit-line-clamp: 2;
+  line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
@@ -5914,5 +5929,77 @@ body.reduce-motion .game-app:not(.workbench) .loc-card {
   
   .shop-header {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Мастерская: каталог, карусель, предпросмотр ---------- */
+.catalog-title {
+  margin: 0 0 12px;
+  font-size: var(--ds-fs-h1);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--sw-text, #e8eefc);
+}
+
+.catalog-hint-label {
+  display: inline-block;
+  margin-right: 6px;
+  font-weight: 700;
+  color: var(--sw2-accent, #5fe8ff);
+}
+
+.parts-carousel {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 10px;
+  align-items: center;
+}
+
+.parts-carousel .icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  background: rgba(4, 8, 16, 0.55);
+  border: 1px solid rgba(126, 158, 177, 0.22);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 120ms ease;
+}
+
+.parts-carousel .icon:hover {
+  border-color: rgba(95, 232, 255, 0.4);
+  background: rgba(95, 232, 255, 0.08);
+}
+
+.parts-carousel .icon img {
+  width: 24px;
+  height: 24px;
+}
+
+.preview-sword-name {
+  font-size: var(--sw2-fs-lg);
+  font-weight: 700;
+  color: var(--sw-text, #e8eefc);
+}
+
+.preview-section-title {
+  margin: 0;
+  font-size: var(--sw2-fs-md);
+  font-weight: 600;
+  color: var(--sw-text, #e8eefc);
+}
+
+/* Адаптивность для карусели на узких экранах */
+@media (max-width: 640px) {
+  .parts-carousel {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  
+  .parts-carousel .icon {
+    justify-self: center;
   }
 }

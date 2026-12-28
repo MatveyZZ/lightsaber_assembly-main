@@ -380,7 +380,7 @@ ok('модель рендерится', SW.workshop.model.render(SW.workshop.sav
 ok('модель с мини', SW.workshop.model.render(SW.workshop.save.list()[0], { mini: true }).length > 50);
 
 section('Персонаж');
-const created = SW.game.create({ name: 'Тестер', race: 'zabrak', spec: 'guardian', portrait: 'assets/game/portraits/portrait-zabrak-1.png', color: 200 });
+const created = SW.game.create({ name: 'Тестер', race: 'zabrak', spec: 'guardian', portrait: 'assets/game/portraits/portrait-zabrak-1.webp', color: 200 });
 ok('состояние создано', !!SW.game.data);
 ok('старт-кит выдан', SW.game.inventory.count('medkit') >= 2);
 ok('стартовый меч', !!SW.game.derived.equippedSword());
@@ -576,6 +576,12 @@ const routeCases = [
   ['quests', {}],
   ['achievements', {}],
   ['collections', {}],
+  ['codex', {}],
+  ['crew', {}],
+  ['guide', {}],
+  ['activities', {}],
+  ['activities/survival', { tab: 'survival' }],
+  ['ship', {}],
   ['settings', {}],
   ['dialogue/master-vehn', { npcId: 'master-vehn' }],
   ['shop/trader-mira', { npcId: 'trader-mira' }],
@@ -620,6 +626,76 @@ function goto(path) {
   SW.router.render();
   return SW.router.currentDef;
 }
+
+/* Каждый зарегистрированный раздел должен быть куда-то достижим из интерфейса:
+   из нижней панели, из меню «Ещё» или из ссылки на экране. Иначе экран
+   остаётся невидимым для игрока (ранее так потерялись «Активности», «Экипаж»
+   и «Советы»). */
+section('Достижимость разделов');
+(function () {
+  const entries = new Set();
+  const navRe = /data-nav="([^"$]+)"/g;
+  let m;
+  /* Цель перехода — только чистое имя маршрута; шаблоны со сборкой строки
+     (' + nav + ') отбрасываются. */
+  const ROUTE_NAME = /^[a-z][a-z0-9-]*(?:\/[a-z0-9-]+)*$/i;
+  function addEntry(value) {
+    const clean = String(value).trim();
+    if (ROUTE_NAME.test(clean)) entries.add(clean);
+  }
+
+  /* 1. Статический обход исходников: ссылки и пункты нижней панели. */
+  const seenDirs = new Set();
+  function walk(dir) {
+    if (seenDirs.has(dir) || !fs.existsSync(dir)) return;
+    seenDirs.add(dir);
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) { walk(full); continue; }
+      if (!entry.name.endsWith('.js')) continue;
+      const text = fs.readFileSync(full, 'utf8');
+      let t;
+      navRe.lastIndex = 0;
+      while ((t = navRe.exec(text)) !== null) addEntry(t[1]);
+      /* Пункты NAV нижней панели объявлены как { nav: '...' }. */
+      const navDecl = /nav:\s*'([^'$]+)'/g;
+      while ((t = navDecl.exec(text)) !== null) addEntry(t[1]);
+    }
+  }
+  walk(path.join(ROOT, 'js'));
+
+  /* 2. Живая нижняя панель и ссылки всех отрисованных экранов. */
+  const dockEl = documentStub.getElementById('dock');
+  const shellHtml = dockEl ? dockEl.innerHTML : '';
+  navRe.lastIndex = 0;
+  while ((m = navRe.exec(shellHtml)) !== null) addEntry(m[1]);
+  for (const [route, params] of routeCases) {
+    const matched = SW.router.match(route);
+    if (!matched) continue;
+    let html = '';
+    try {
+      html = matched.def.view({ path: route, params: params, def: matched.def });
+    } catch (e) { continue; }
+    navRe.lastIndex = 0;
+    while ((m = navRe.exec(html)) !== null) addEntry(m[1]);
+  }
+
+  const orphans = [];
+  for (const entry of SW.router.routes) {
+    const pattern = entry.def.pattern;
+    /* Детальные маршруты (:id) открываются из родительского экрана. */
+    if (pattern.indexOf(':') > -1) continue;
+    const base = pattern.split('/')[0];
+    const linked = Array.from(entries).some(function (nav) {
+      return nav === base || nav.indexOf(base + '/') === 0;
+    });
+    if (!linked) orphans.push(pattern);
+  }
+  ok('все разделы достижимы из интерфейса', orphans.length === 0, orphans.join(', '));
+  ok('ссылки навигации ведут на существующие маршруты',
+    Array.from(entries).every(function (nav) { return !!SW.router.match(nav); }),
+    Array.from(entries).filter(function (nav) { return !SW.router.match(nav); }).join(', '));
+})();
 
 function viewOf(def, path) {
   const matched = SW.router.match(path);
