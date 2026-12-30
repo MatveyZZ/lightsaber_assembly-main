@@ -1862,7 +1862,7 @@ body.big-ui .ach-stat b {
   font-weight: 700;
 }
 
-/* --- Док: группы разделов --- */
+/* --- Док: пять категорий и панель разделов --- */
 
 .dock {
   height: var(--sw-dock-h);
@@ -1876,50 +1876,20 @@ body.big-ui .ach-stat b {
   box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.42);
 }
 
-.dock-groups {
+.dock-cats {
   display: flex;
   align-items: stretch;
-  min-width: 0;
-}
-
-.dock-group {
-  position: relative;
-  display: flex;
-  flex-direction: column;
   justify-content: center;
-  gap: 2px;
-  padding: 0 10px;
-}
-
-.dock-group + .dock-group::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 16%;
-  bottom: 16%;
-  width: 1px;
-  background: linear-gradient(180deg, transparent, var(--ds-line-2), transparent);
-}
-
-.dock-group-label {
-  padding-left: 6px;
-  font-size: 11px;
-  line-height: 1;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--ds-text-3);
-}
-
-.dock-group-row {
-  display: flex;
-  align-items: center;
-  gap: 2px;
+  gap: 4px;
+  width: 100%;
+  max-width: 880px;
+  min-width: 0;
 }
 
 .dock-btn {
   position: relative;
   flex: none;
-  min-width: 74px;
+  min-width: 64px;
   min-height: 44px;
   padding: 4px 8px;
   gap: 3px;
@@ -1939,13 +1909,23 @@ body.big-ui .ach-stat b {
   height: 18px;
 }
 
-/* Подпись пункта: не даёт длинному названию расширить кнопку. */
-.dock-btn .dock-label {
+/* Кнопка категории: иконка сверху, подпись снизу. */
+.dock-cat {
+  flex: 1 1 0;
+  max-width: 176px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.dock-cat .dock-label {
   display: block;
   max-width: 100%;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+  font-size: 12px;
 }
 
 .dock-btn:hover {
@@ -1960,6 +1940,13 @@ body.big-ui .ach-stat b {
   box-shadow: inset 0 2px 0 var(--ds-accent);
 }
 
+/* Открытая категория: панель разделов видна, кнопка подсвечена сильнее. */
+.dock-cat.open {
+  color: var(--ds-accent);
+  background: rgba(95, 232, 255, 0.16);
+  border-color: rgba(95, 232, 255, 0.5);
+}
+
 .dock-btn.locked {
   opacity: 0.5;
   color: var(--ds-text-3);
@@ -1971,18 +1958,106 @@ body.big-ui .ach-stat b {
   color: var(--ds-warn);
 }
 
-.dl-short {
-  display: none;
-}
-
-/* «Ещё» и меню разделов — только для узких экранов. */
-.dock-more,
+/* Панель разделов категории: всплывает над доком. */
 .dock-sheet {
-  display: none;
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  transform: translateX(-50%);
+  width: min(980px, calc(100vw - 24px));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--ds-line-2);
+  border-top: 2px solid var(--ds-accent);
+  border-radius: var(--ds-r-lg);
+  background: var(--ds-surface-3);
+  box-shadow: var(--ds-elev-3);
+  animation: ds-rise var(--ds-dur-2) var(--ds-ease-out);
+  z-index: 45;
 }
 
-.dock-sheet[hidden] {
-  display: none;
+.dock-sheet-title {
+  flex: 1 1 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ds-text-3);
+}
+
+.dock-sheet-title .px-icon {
+  width: 14px;
+  height: 14px;
+}
+
+/* Раздел категории: иконка, название и короткое описание. */
+.dock-item {
+  flex: 1 1 220px;
+  max-width: 320px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 1px solid var(--ds-line-1);
+  border-radius: var(--ds-r-sm);
+  background: var(--ds-surface-inset);
+  color: var(--ds-text-1);
+  text-align: left;
+  transition: border-color var(--ds-dur-1) var(--ds-ease),
+    background-color var(--ds-dur-1) var(--ds-ease);
+}
+
+.dock-item .px-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--ds-accent);
+}
+
+.dock-item-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dock-item-text b {
+  font-size: 14px;
+  line-height: 1.2;
+}
+
+.dock-item-text small {
+  font-size: 12px;
+  line-height: 1.25;
+  color: var(--ds-text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dock-item:hover {
+  border-color: rgba(95, 232, 255, 0.45);
+  background: rgba(95, 232, 255, 0.08);
+}
+
+.dock-item.active {
+  border-color: var(--ds-accent);
+  background: rgba(95, 232, 255, 0.14);
+  box-shadow: inset 3px 0 0 var(--ds-accent);
+}
+
+.dock-item.locked {
+  opacity: 0.55;
+}
+
+.dock-item.locked .px-icon {
+  color: var(--ds-warn);
 }
 
 /* --- Адаптация HUD --- */
@@ -2012,129 +2087,49 @@ body.big-ui .ach-stat b {
   }
 
   .dock {
-    justify-content: flex-start;
+    justify-content: stretch;
     gap: 6px;
     padding: 6px 8px;
     overflow: visible;
   }
 
-  .dock-groups {
-    flex: 1 1 auto;
-    justify-content: space-between;
-    min-width: 0;
+  .dock-cats {
+    max-width: none;
+    gap: 4px;
   }
 
-  .dock-group {
-    flex: 1 1 0;
-    padding: 0;
-    min-width: 0;
-  }
-
-  .dock-group + .dock-group::before,
-  .dock-group-label {
-    display: none;
-  }
-
-  .dock-group-row {
-    justify-content: space-between;
-    gap: 2px;
-  }
-
-  /* Группа без видимых пунктов не должна занимать шестую долю дока:
-     иначе на узких экранах активные кнопки сжимаются ниже 44 px. */
-  .dock-group:not(:has(.dock-btn.primary)) {
-    display: none;
-  }
-
-  .dock-group .dock-btn:not(.primary) {
-    display: none;
-  }
-
-  .dock-btn {
-    flex: 1 1 0;
+  .dock-cat {
     min-width: 44px;
     padding: 4px 2px;
-    font-size: 12px;
+    font-size: 11px;
   }
 
-  .dl-full {
-    display: none;
+  .dock-cat .dock-label {
+    font-size: 11px;
   }
 
-  .dl-short {
-    display: inline;
-  }
-
-  .dock-more {
-    flex: 0 0 auto;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 3px;
-    min-width: 56px;
-    min-height: 48px;
-    padding: 4px 8px;
-    border: 1px solid var(--ds-line-2);
-    border-radius: var(--ds-r-sm);
-    background: var(--ds-surface-inset);
-    color: var(--ds-text-2);
-    font-size: 12px;
-    line-height: 1.1;
-  }
-
-  .dock-more .px-icon {
-    width: 18px;
-    height: 18px;
-  }
-
-  .dock-more[aria-expanded="true"] {
-    color: var(--ds-accent);
-    border-color: rgba(95, 232, 255, 0.45);
-    background: rgba(95, 232, 255, 0.12);
-  }
-
+  /* Панель разделов на узких экранах: во всю ширину, две колонки. */
   .dock-sheet {
-    position: absolute;
     left: 8px;
     right: 8px;
     bottom: calc(100% + 8px);
+    transform: none;
+    width: auto;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
     padding: 12px;
-    border: 1px solid var(--ds-line-2);
-    border-top: 2px solid var(--ds-accent);
-    border-radius: var(--ds-r-lg);
-    background: var(--ds-surface-3);
-    box-shadow: var(--ds-elev-3);
-    animation: ds-rise var(--ds-dur-2) var(--ds-ease-out);
+    max-height: min(60vh, 420px);
+    overflow-y: auto;
   }
 
-  .dock-sheet-title {
-    grid-column: 1 / -1;
-    font-size: 12px;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--ds-text-3);
-  }
-
-  .dock-sheet .dock-btn {
-    flex-direction: row;
-    justify-content: flex-start;
-    gap: 10px;
+  .dock-item {
+    max-width: none;
     min-height: 48px;
-    padding: 0 12px;
-    border: 1px solid var(--ds-line-1);
-    background: var(--ds-surface-inset);
-    font-size: 14px;
+    padding: 6px 10px;
   }
 
-  .dock-sheet .dl-full {
-    display: inline;
-  }
-
-  .dock-sheet .dl-short {
+  .dock-item-text small {
     display: none;
   }
 }
@@ -3156,18 +3151,15 @@ body.big-ui .ach-stat b {
     padding: 4px 8px;
   }
 
-  .dock-group {
-    padding: 0 6px;
-  }
-
-  /* Подписи групп не умещаются в 56 px; сами кнопки остаются с подписями. */
-  .dock-group-label {
-    display: none;
-  }
-
   .dock-btn {
     min-height: 44px;
     padding: 2px 6px;
+  }
+
+  /* В ландшафте панель разделов ограничена по высоте и прокручивается. */
+  .dock-sheet {
+    max-height: 52vh;
+    overflow-y: auto;
   }
 
   .hud {
@@ -3566,8 +3558,7 @@ body.big-ui .ach-stat b {
 .race-card em,
 .spec-card em,
 .create-name label,
-.color-line label,
-.dock-group-label {
+.color-line label {
   font-size: var(--ds-fs-caption);
 }
 

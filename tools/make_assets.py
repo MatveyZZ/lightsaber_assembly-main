@@ -42,6 +42,12 @@ ENEMIES = [
     ("boss-warlord", "humanoid", 11),
     ("boss-guardian", "droid", 12),
     ("boss-overseer", "droid", 13),
+    # Этап 5: архетипы (быстрый/тяжёлый/защитный/дальнобойный/Сила).
+    ("swift-stalker", "beast", 4),
+    ("siege-droid", "droid", 6),
+    ("aegis-frame", "droid", 5),
+    ("sniper-droid", "droid", 5),
+    ("force-adept", "humanoid", 7),
 ]
 
 PLANETS = [

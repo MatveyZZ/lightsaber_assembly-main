@@ -85,10 +85,15 @@
     return ({ common: 'Обычное', uncommon: 'Необычное', rare: 'Редкое', epic: 'Эпическое', legendary: 'Легендарное' })[rarity] || 'Обычное';
   };
 
+  /* Портрет персонажа. Старые сохранения могут содержать путь с .png —
+     после перехода на WebP такой файл исчезает, поэтому путь нормализуется. */
   UI.portrait = function (player) {
-    if (!player) return 'assets/game/portraits/portrait-human-1.webp';
+    const fallback = 'assets/game/portraits/portrait-human-1.webp';
+    if (!player) return fallback;
     const appearance = player.appearance || {};
-    return appearance.portrait || 'assets/game/portraits/portrait-human-1.webp';
+    let src = appearance.portrait || fallback;
+    if (/\.png$/i.test(src)) src = src.replace(/\.png$/i, '.webp');
+    return src;
   };
 
   UI.enemySprite = function (enemyId) {
@@ -189,74 +194,102 @@
 
   /* ---------- Game shell (HUD + dock) ---------- */
 
-  /* Навигация сгруппирована по игровым разделам. group — подпись группы,
-     primary — пункт, который остаётся в доке на узких экранах; остальные
-     уходят в меню «Ещё». Порядок пунктов и маршруты не менялись. */
-  const NAV = [
-    { id: 'home', icon: 'home', label: 'Главная', short: 'Дом', nav: 'home', group: 'Игра', primary: true },
-    { id: 'galaxy', icon: 'galaxy', label: 'Галактика', short: 'Карта', nav: 'galaxy', group: 'Игра', primary: true },
-    { id: 'planet', icon: 'planet', label: 'Планета', short: 'Планета', nav: 'planet', group: 'Игра' },
-    { id: 'ship', icon: 'compass', label: 'Корабль', short: 'Корабль', nav: 'ship', group: 'Игра' },
-    { id: 'workshop', icon: 'sword', label: 'Мастерская', short: 'Мастер', nav: 'catalog', group: 'Ремесло', primary: true },
-    { id: 'craft', icon: 'hammer', label: 'Крафт', short: 'Крафт', nav: 'craft', group: 'Ремесло' },
-    { id: 'orders', icon: 'scroll', label: 'Заказы', short: 'Заказы', nav: 'orders', group: 'Ремесло' },
-    { id: 'upgrades', icon: 'gear', label: 'Улучшения', short: 'Апгрейд', nav: 'upgrades', group: 'Ремесло' },
-    { id: 'inventory', icon: 'bag', label: 'Инвентарь', short: 'Сумка', nav: 'inventory', group: 'Персонаж', primary: true },
-    { id: 'profile', icon: 'user', label: 'Персонаж', short: 'Герой', nav: 'profile', group: 'Персонаж' },
-    { id: 'skills', icon: 'star', label: 'Навыки', short: 'Навыки', nav: 'skills', group: 'Персонаж', primary: true },
-    { id: 'quests', icon: 'scroll', label: 'Задания', short: 'Задачи', nav: 'quests', group: 'Персонаж', primary: true },
-    { id: 'crew', icon: 'talk', label: 'Экипаж', short: 'Экипаж', nav: 'crew', group: 'Персонаж' },
-    { id: 'activities', icon: 'flame', label: 'Активности', short: 'Досуг', nav: 'activities', group: 'Прогресс' },
-    { id: 'achievements', icon: 'trophy', label: 'Достижения', short: 'Награды', nav: 'achievements', group: 'Прогресс' },
-    { id: 'collections', icon: 'grid', label: 'Коллекции', short: 'Архив', nav: 'collections', group: 'Прогресс' },
-    { id: 'codex', icon: 'eye', label: 'Кодекс', short: 'Кодекс', nav: 'codex', group: 'Прогресс' },
-    { id: 'guide', icon: 'map', label: 'Советы', short: 'Советы', nav: 'guide', group: 'Система' },
-    { id: 'settings', icon: 'gear', label: 'Настройки', short: 'Опции', nav: 'settings', group: 'Система' }
+  /* Навигация из пяти категорий (§2.1 переработки). Каждая категория —
+     кнопка дока; нажатие открывает панель её разделов поверх дока.
+     Все существующие маршруты сохранены и доступны из панелей категорий. */
+  const CATS = [
+    {
+      id: 'world', label: 'Мир', icon: 'galaxy',
+      match: ['home', 'galaxy', 'planet', 'ship', 'dungeon', 'battle', 'dialogue', 'shop', 'activities'],
+      items: [
+        { nav: 'home', icon: 'home', label: 'Главная', desc: 'Хаб и продолжение игры' },
+        { nav: 'galaxy', icon: 'galaxy', label: 'Карта галактики', desc: 'Планеты и перелёты' },
+        { nav: 'planet', icon: 'planet', label: 'Планета', desc: 'Локации, NPC, исследование', dynamic: true },
+        { nav: 'ship', icon: 'compass', label: 'Корабль', desc: 'Системы и путешествия' },
+        { nav: 'activities', icon: 'flame', label: 'Активности', desc: 'Мини-игры, испытания, выживание' }
+      ]
+    },
+    {
+      id: 'workshop', label: 'Мастерская', icon: 'sword',
+      match: ['catalog', 'constructor', 'preview', 'inventory', 'orders', 'craft', 'upgrades'],
+      items: [
+        { nav: 'catalog', icon: 'sword', label: 'Каталог мечей', desc: 'Ваши клинки' },
+        { nav: 'constructor/1', icon: 'hammer', label: 'Конструктор', desc: 'Сборка нового меча' },
+        { nav: 'inventory', icon: 'bag', label: 'Инвентарь', desc: 'Предметы, экипировка, разборка' },
+        { nav: 'orders', icon: 'scroll', label: 'Заказы', desc: 'Контракты и снабжение' },
+        { nav: 'craft', icon: 'flask', label: 'Крафт', desc: 'Рецепты и создание предметов' },
+        { nav: 'upgrades', icon: 'gear', label: 'Улучшения', desc: 'Развитие мастерской' }
+      ]
+    },
+    {
+      id: 'character', label: 'Персонаж', icon: 'user',
+      match: ['profile', 'skills', 'crew'],
+      items: [
+        { nav: 'profile', icon: 'user', label: 'Профиль', desc: 'Характеристики, экипировка, репутация' },
+        { nav: 'skills', icon: 'star', label: 'Навыки', desc: 'Ветки развития' },
+        { nav: 'crew', icon: 'talk', label: 'Спутники', desc: 'Экипаж и сторона Силы' }
+      ]
+    },
+    {
+      id: 'journal', label: 'Журнал', icon: 'scroll',
+      match: ['quests', 'codex', 'collections', 'achievements', 'guide'],
+      items: [
+        { nav: 'quests', icon: 'scroll', label: 'Задания', desc: 'Сюжет и побочные цели' },
+        { nav: 'codex', icon: 'eye', label: 'Кодекс', desc: 'Бестиарий и записи мира' },
+        { nav: 'collections', icon: 'grid', label: 'Коллекции', desc: 'Мечи, детали, находки' },
+        { nav: 'achievements', icon: 'trophy', label: 'Достижения', desc: 'Награды за прогресс' },
+        { nav: 'guide', icon: 'map', label: 'Советы', desc: 'Обучение и подсказки' }
+      ]
+    },
+    {
+      id: 'system', label: 'Система', icon: 'gear',
+      match: ['settings', 'create'],
+      items: [
+        { nav: 'settings', icon: 'gear', label: 'Настройки', desc: 'Звук, интерфейс, сохранения' },
+        { nav: 'create', icon: 'user', label: 'Новый персонаж', desc: 'Создать или заменить героя' }
+      ]
+    }
   ];
 
-  function isActive(item, path) {
-    if (item.id === 'workshop') {
-      return path === 'catalog' || path.indexOf('constructor') === 0 || path.indexOf('preview') === 0;
+  /* Активная категория определяется маршрутом: первая, чей префикс совпал. */
+  function activeCatId(path) {
+    for (let i = 0; i < CATS.length; i++) {
+      const cat = CATS[i];
+      for (let j = 0; j < cat.match.length; j++) {
+        const prefix = cat.match[j];
+        if (path === prefix || path.indexOf(prefix + '/') === 0) return cat.id;
+      }
     }
-    if (item.id === 'planet') {
-      return path.indexOf('planet') === 0 || path === 'battle';
-    }
-    if (item.id === 'ship') {
-      return path === 'ship';
-    }
-    if (item.id === 'orders') {
-      return path === 'orders';
-    }
-    if (item.id === 'upgrades') {
-      return path === 'upgrades';
-    }
-    if (item.id === 'codex') {
-      return path === 'codex';
-    }
-    return path === item.nav || path.indexOf(item.nav + '/') === 0;
+    return '';
   }
 
-  /* Причина блокировки пункта. Блокировка ровно та же, что и у экрана:
-     без персонажа раздел показывает «locked-panel», хаб и настройки
-     доступны всегда. Крафт не блокируется: базовый верстак работает,
-     а продвинутые рецепты ограничивает баннер на экране. */
+  /* Причина блокировки пункта: без персонажа доступен только хаб,
+     создание героя и настройки — экраны сами показывают locked-panel. */
   function lockInfo(item, game) {
     if (game) return '';
-    if (item.id === 'home' || item.id === 'settings' || item.id === 'codex') return '';
+    if (item.nav === 'home' || item.nav === 'settings' || item.nav === 'create') return '';
     return 'Сначала создайте персонажа';
   }
 
-  function dockButton(item, nav, locked, hint, active) {
-    const cls = 'dock-btn' + (active ? ' active' : '') + (locked ? ' locked' : '') + (item.primary ? ' primary' : '');
-    /* Заблокированный пункт остаётся кликабельным: нажатие объясняет причину,
-       поэтому aria-disabled не ставим — кнопка не «недоступная», а информативная. */
+  function itemNav(item, game) {
+    if (item.dynamic && game) return 'planet/' + game.galaxy.current;
+    return item.nav;
+  }
+
+  function catButton(cat, active, open) {
+    return '<button class="dock-btn dock-cat' + (active ? ' active' : '') + (open ? ' open' : '') + '" type="button" ' +
+      'data-cat="' + cat.id + '" aria-expanded="' + !!open + '" aria-label="Категория: ' + U.esc(cat.label) + '">' +
+      UI.icon(cat.icon) +
+      '<span class="dock-label">' + U.esc(cat.label) + '</span></button>';
+  }
+
+  function sheetItem(item, nav, locked, hint, active) {
     const attrs = locked
-      ? 'data-nav="' + nav + '" data-locked="' + U.esc(hint) + '" title="' + U.esc(hint) + '"' +
-        ' aria-label="' + U.esc(item.label) + ' — ' + U.esc(hint) + '"'
+      ? 'data-nav="' + nav + '" data-locked="' + U.esc(hint) + '" title="' + U.esc(hint) + '"'
       : 'data-nav="' + nav + '"' + (active ? ' aria-current="page"' : '');
-    return '<button class="' + cls + '" type="button" ' + attrs + '>' +
+    return '<button class="dock-item' + (locked ? ' locked' : '') + (active ? ' active' : '') + '" type="button" ' + attrs + '>' +
       UI.icon(locked ? 'lock' : item.icon) +
-      '<span class="dock-label"><span class="dl-full">' + item.label + '</span><span class="dl-short">' + (item.short || item.label) + '</span></span></button>';
+      '<span class="dock-item-text"><b>' + U.esc(item.label) + '</b><small>' + U.esc(item.desc || '') + '</small></span></button>';
   }
 
   UI.shell = {
@@ -315,48 +348,67 @@
           '<div class="hud-stats"><button class="hud-cta" type="button" data-nav="create">Новый персонаж</button></div>';
       }
 
-      const currentPlanet = game ? game.galaxy.current : null;
-      const rows = NAV.map(function (item) {
-        const hint = lockInfo(item, game);
-        const nav = item.id === 'planet' && currentPlanet ? 'planet/' + currentPlanet : item.nav;
-        return { item: item, nav: nav, hint: hint, active: isActive(item, path) };
-      });
-      /* Группы в порядке объявления разделов. */
-      const groups = [];
-      rows.forEach(function (row) {
-        const found = groups.filter(function (g) { return g.name === row.item.group; })[0];
-        if (found) found.rows.push(row);
-        else groups.push({ name: row.item.group, rows: [row] });
-      });
-      const groupsHtml = groups.map(function (g) {
-        return '<div class="dock-group" data-group="' + U.esc(g.name) + '">' +
-          '<span class="dock-group-label" aria-hidden="true">' + U.esc(g.name) + '</span>' +
-          '<div class="dock-group-row">' +
-          g.rows.map(function (row) { return dockButton(row.item, row.nav, !!row.hint, row.hint, row.active); }).join('') +
-          '</div></div>';
+      const currentCat = activeCatId(path);
+      const openCat = dock.dataset.openCat || '';
+      const catButtons = CATS.map(function (cat) {
+        return catButton(cat, cat.id === currentCat, cat.id === openCat);
       }).join('');
-      const extra = rows.filter(function (row) { return !row.item.primary; });
-      dock.innerHTML = '<div class="dock-groups">' + groupsHtml + '</div>' +
-        '<button class="dock-more" type="button" data-ui="dock-more" aria-expanded="false" aria-controls="dock-sheet">' +
-        UI.icon('grid') + '<span>Ещё</span></button>' +
-        '<div class="dock-sheet" id="dock-sheet" hidden>' +
-        '<span class="dock-sheet-title">Все разделы</span>' +
-        extra.map(function (row) { return dockButton(row.item, row.nav, !!row.hint, row.hint, row.active); }).join('') +
-        '</div>';
-      dock.classList.remove('more-open');
+
+      /* Панель открытой категории: разделы с описаниями. */
+      let sheetHtml = '';
+      if (openCat) {
+        const cat = CATS.filter(function (c) { return c.id === openCat; })[0];
+        if (cat) {
+          const items = cat.items.map(function (item) {
+            const hint = lockInfo(item, game);
+            const nav = itemNav(item, game);
+            /* Пункт активен, когда маршрут совпал или находится в его разделе
+               (constructor/2 активен у «Конструктора», planet/x у «Планеты»). */
+            const active = !hint && (path === nav || path.split('/')[0] === nav.split('/')[0]);
+            return sheetItem(item, nav, !!hint, hint, active);
+          }).join('');
+          sheetHtml = '<div class="dock-sheet" id="dock-sheet" role="menu" aria-label="Разделы: ' + U.esc(cat.label) + '">' +
+            '<span class="dock-sheet-title">' + UI.icon(cat.icon) + U.esc(cat.label) + '</span>' + items + '</div>';
+        }
+      }
+
+      dock.innerHTML = '<div class="dock-cats">' + catButtons + '</div>' + sheetHtml;
+      if (!openCat) dock.classList.remove('cat-open');
+      else dock.classList.add('cat-open');
     }
   };
 
-  /* Меню «Ещё» в доке (узкие экраны). */
-  UI.dockSheet = function (force) {
+  /* Панель категории в доке. force === true — открыть, false — закрыть,
+     без аргумента — открыть переданную категорию или закрыть ту же. */
+  UI.dockSheet = function (catId, force) {
     const dock = document.getElementById('dock');
     if (!dock) return;
-    const open = typeof force === 'boolean' ? force : !dock.classList.contains('more-open');
-    dock.classList.toggle('more-open', open);
-    const btn = dock.querySelector('.dock-more');
-    if (btn) btn.setAttribute('aria-expanded', String(open));
-    const sheet = dock.querySelector('.dock-sheet');
-    if (sheet) sheet.hidden = !open;
+    /* Совместимость со старым вызовом UI.dockSheet(false): закрыть панель. */
+    if (typeof catId === 'boolean') {
+      dock.dataset.openCat = '';
+      dock.classList.remove('cat-open');
+      const sheet = dock.querySelector('.dock-sheet');
+      if (sheet) sheet.hidden = true;
+      dock.querySelectorAll('.dock-cat').forEach(function (b) {
+        b.classList.remove('open');
+        b.setAttribute('aria-expanded', 'false');
+      });
+      return;
+    }
+    const same = dock.dataset.openCat === catId;
+    const open = force === true ? true : (force === false ? false : !same);
+    dock.dataset.openCat = open ? catId : '';
+    dock.classList.toggle('cat-open', open);
+    dock.querySelectorAll('.dock-cat').forEach(function (b) {
+      const isOpen = open && b.dataset.cat === catId;
+      b.classList.toggle('open', isOpen);
+      b.setAttribute('aria-expanded', String(isOpen));
+    });
+    /* Перерисовываем оболочку: панель строится из данных категории. */
+    if (SW.ui && SW.ui.shell && SW.router && SW.router.currentDef) {
+      const def = SW.router.currentDef;
+      if (def.shell !== false) SW.ui.shell.render();
+    }
   };
 
   /* Куда ведёт «Назад»: из вложенного экрана — в его раздел, а не по
@@ -389,12 +441,32 @@
   /* ---------- Global delegated events ---------- */
 
   UI.init = function () {
+    /* Резерв для битых изображений: если картинка не загрузилась (старый путь
+       из сохранения, переименованный файл), портреты заменяются рабочим
+       дефолтом. Срабатывает один раз на элемент, остальные изображения не
+       трогаем — их отсутствие видно в аудите ассетов. */
+    document.addEventListener('error', function (event) {
+      const img = event.target;
+      if (!img || img.tagName !== 'IMG' || img.dataset.fbDone) return;
+      img.dataset.fbDone = '1';
+      const src = img.getAttribute('src') || '';
+      if (src.indexOf('portraits/') > -1) {
+        img.src = 'assets/game/portraits/portrait-human-1.webp';
+      }
+    }, true);
+
     document.addEventListener('click', function (event) {
       const uiBtn = event.target.closest('[data-ui]');
       if (uiBtn) {
         const ui = uiBtn.dataset.ui;
         if (ui === 'back') { event.preventDefault(); UI.back(); return; }
-        if (ui === 'dock-more') { event.preventDefault(); UI.dockSheet(); return; }
+      }
+      /* Кнопка категории дока: открыть/закрыть панель разделов. */
+      const catBtn = event.target.closest('.dock-cat');
+      if (catBtn) {
+        event.preventDefault();
+        UI.dockSheet(catBtn.dataset.cat);
+        return;
       }
       const nav = event.target.closest('[data-nav]');
       if (nav) {

@@ -87,6 +87,13 @@ body.big-ui {
   min-height: 0;
 }
 
+/* Арена: на портретных экранах процентная высота grid-элемента в auto-строке
+   не вычисляется, и сцена сжимается до контента — нижняя панель уезжает за
+   край. Минимум удерживает сцену между HUD и доком (геометрия .hero). */
+.game-app.fixed-scene > .arena-screen {
+  min-height: calc(100dvh - var(--sw-hud-h) - var(--sw-dock-h));
+}
+
 .screen-body {
   flex: 1 1 auto;
   min-height: 0;
@@ -1240,9 +1247,15 @@ body.reduce-motion .game-app:not(.workbench) .loc-card {
 .game-app .arena-btn,
 .game-app .aa-name,
 .game-app .aa-cost,
+.game-app .arena-stance,
 .game-app .coach-step,
 .game-app .coach-skip {
   font-size: var(--sw2-fs-xs);
+}
+
+/* Клавиши стоек — микро-наложение, но не мельче 10 px. */
+.game-app .arena-stance kbd {
+  font-size: 10px;
 }
 
 /* Оболочка: подписи HUD и дока */
@@ -1888,6 +1901,34 @@ body.reduce-motion .game-app:not(.workbench) .loc-card {
   padding: 12px;
   gap: 9px;
   border-radius: var(--sw2-radius-sm);
+}
+
+/* Статистика на экране «Система» (§2.1). */
+.sys-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.sys-stat {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background: rgba(4, 8, 16, 0.5);
+  border: 1px solid rgba(126, 158, 177, 0.14);
+  border-radius: 8px;
+  font-size: var(--sw2-fs-sm);
+}
+
+.sys-stat span {
+  color: var(--sw-text-dim, #8b9cc0);
+}
+
+.sys-stat b {
+  color: var(--sw-text, #e8eefc);
+  font-weight: 700;
 }
 
 /* --- Диалоги и лавка --- */
@@ -3264,8 +3305,7 @@ body.reduce-motion .game-app:not(.workbench) .loc-card {
   color: var(--sw-text, #e8eefc);
 }
 
-.hub-hero-location,
-.hub-hero-quest {
+.hub-hero-location {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -3274,10 +3314,52 @@ body.reduce-motion .game-app:not(.workbench) .loc-card {
   color: var(--sw-text-dim, #8b9cc0);
 }
 
-.hub-hero-location .sw-icon,
-.hub-hero-quest .sw-icon {
+.hub-hero-location .sw-icon {
   width: 16px;
   height: 16px;
+}
+
+/* Активное задание в хобе: заголовок, этап и текущая цель (§2.2). */
+.hub-hero-quest {
+  display: grid;
+  gap: 4px;
+  margin: 4px 0 0;
+  padding: 12px 14px;
+  background: rgba(4, 8, 16, 0.5);
+  border: 1px solid rgba(95, 232, 255, 0.18);
+  border-left: 3px solid var(--sw2-accent, #5fe8ff);
+  border-radius: 10px;
+  font-size: var(--sw2-fs-sm);
+  color: var(--sw-text-dim, #8b9cc0);
+}
+
+.hub-hero-quest .eyebrow {
+  font-size: var(--sw2-fs-xs);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--sw2-accent, #5fe8ff);
+}
+
+.hub-quest-name {
+  font-size: var(--sw2-fs-md, 16px);
+  font-weight: 700;
+  color: var(--sw-text, #e8eefc);
+}
+
+.hub-quest-stage {
+  font-size: var(--sw2-fs-xs);
+  color: var(--sw2-gold, #ffd166);
+}
+
+.hub-quest-objective {
+  font-size: var(--sw2-fs-sm);
+  color: var(--sw-text, #e8eefc);
+}
+
+/* Кнопка в блоке задания (пустой журнал) — по левому краю, без растяжения. */
+.hub-hero-quest .metal {
+  justify-self: start;
+  margin-top: 4px;
 }
 
 .hub-hero-side {
@@ -3532,6 +3614,160 @@ body.reduce-motion .game-app:not(.workbench) .loc-card {
 .hub-achievement .sw-icon {
   width: 14px;
   height: 14px;
+}
+
+/* --- Хоб: текущий меч, мастерская, уведомления (§2.2 переработки) --- */
+
+.hub-stat-hp .bar,
+.hub-stat-en .bar {
+  width: 64px;
+}
+
+.hub-sword-row {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 14px;
+  align-items: center;
+}
+
+.hub-sword-model {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 96px;
+  background: rgba(4, 8, 16, 0.45);
+  border: 1px solid rgba(126, 158, 177, 0.14);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.hub-sword-model .sword.assembly.mini {
+  position: relative;
+  left: auto;
+  top: auto;
+  transform: none;
+  width: auto;
+  height: 100%;
+  max-height: 96px;
+  max-width: 100%;
+  flex: none;
+}
+
+.hub-sword-info {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+
+.hub-sword-name {
+  font-size: var(--sw2-fs-md, 16px);
+  font-weight: 700;
+  color: var(--sw-text, #e8eefc);
+}
+
+.hub-sword-quality {
+  font-size: var(--sw2-fs-xs);
+  color: var(--sw2-gold, #ffd166);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.hub-sword-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font-size: var(--sw2-fs-sm);
+  color: var(--sw-text-dim, #8b9cc0);
+}
+
+.hub-sword-stats span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.hub-sword-stats .sw-icon {
+  width: 15px;
+  height: 15px;
+  color: var(--sw2-accent, #5fe8ff);
+}
+
+.hub-sword-stats b {
+  color: var(--sw-text, #e8eefc);
+}
+
+.hub-ws-rows {
+  display: grid;
+  gap: 8px;
+}
+
+.hub-ws-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 10px;
+  background: rgba(4, 8, 16, 0.4);
+  border: 1px solid rgba(126, 158, 177, 0.12);
+  border-radius: 8px;
+  font-size: var(--sw2-fs-sm);
+  color: var(--sw-text-dim, #8b9cc0);
+}
+
+.hub-ws-row b {
+  color: var(--sw-text, #e8eefc);
+  font-weight: 700;
+}
+
+.hub-ws-row .metal.small,
+.hub-notice .metal.small {
+  min-height: 32px;
+  padding: 4px 12px;
+  font-size: var(--sw2-fs-xs);
+}
+
+.hub-notices {
+  display: grid;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.hub-notice {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  background: linear-gradient(180deg, rgba(255, 209, 102, 0.1), rgba(255, 209, 102, 0.05));
+  border: 1px solid rgba(255, 209, 102, 0.28);
+  border-radius: 10px;
+  font-size: var(--sw2-fs-sm);
+  color: var(--sw-text, #e8eefc);
+}
+
+.hub-notice .sw-icon {
+  width: 18px;
+  height: 18px;
+  color: var(--sw2-gold, #ffd166);
+}
+
+@media (max-width: 720px) {
+  .hub-sword-row {
+    grid-template-columns: 1fr;
+  }
+
+  .hub-sword-model {
+    min-height: 80px;
+  }
+
+  .hub-ws-row {
+    grid-template-columns: 1fr auto;
+  }
+
+  .hub-ws-row .metal.small {
+    grid-column: 1 / -1;
+    justify-self: stretch;
+  }
 }
 
 /* ---------- Профиль ---------- */
@@ -4030,7 +4266,7 @@ body.reduce-motion .game-app:not(.workbench) .loc-card {
   padding: 3px 6px;
   background: rgba(0, 0, 0, 0.8);
   border-radius: 4px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: #ff6b7d;
 }
@@ -4459,7 +4695,7 @@ body.reduce-motion .game-app:not(.workbench) .loc-card {
 }
 
 .inv-qty {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--sw-text-dim, #8b9cc0);
   text-align: center;
 }
@@ -5409,7 +5645,7 @@ body.reduce-motion .game-app:not(.workbench) .loc-card {
   padding: 2px 6px;
   background: rgba(0, 0, 0, 0.3);
   border-radius: 4px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -6002,4 +6238,11 @@ body.reduce-motion .game-app:not(.workbench) .loc-card {
   .parts-carousel .icon {
     justify-self: center;
   }
+}
+
+/* Активный шаг сборки: вместо тёмной цифры с белой обводкой — золотая с тёмной.
+   На тёмной плашке этапов контраст ≥ 4.5:1 (было 1.07 по цвету). */
+.game-app.workbench .modules [aria-current] {
+  color: #ffd166;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.55), 0 0 14px rgba(245, 200, 88, 0.35);
 }

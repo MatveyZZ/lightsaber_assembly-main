@@ -10,6 +10,7 @@ tools/*
 !tools/check_unused_assets.py
 !tools/make_assets.py
 !tools/make_backgrounds.py
+!tools/make_missing_enemies.py
 !tools/smoke_test.js
 !tools/stage_tests.js
 !tools/scenario_test.js
@@ -21,6 +22,12 @@ tools/browser-qa/*
 !tools/browser-qa/qa.js
 !tools/browser-qa/serve.js
 !tools/browser-qa/layout.js
+!tools/browser-qa/image-audit.js
+!tools/browser-qa/realtime-combat-qa.js
+!tools/browser-qa/final-shots.js
+!tools/browser-qa/navtest.js
+!tools/browser-qa/hometest.js
+!tools/browser-qa/rework-shots.js
 !tools/browser-qa/package.json
 !tools/browser-qa/package-lock.json
 

@@ -325,8 +325,10 @@ async function runJourney(browser) {
   check('профиль: характеристики показаны', profileStats.length >= 4, profileStats.join(','));
   await shot(page, 'journey-03-profile');
 
-  // 4. Галактика: карточки миров и перелёт.
-  await page.click('[data-nav="galaxy"]');
+  // 4. Галактика: карточки миров и перелёт. Навигация через док категорий.
+  await page.click('.dock-cat[data-cat="world"]');
+  await page.waitForTimeout(250);
+  await page.click('.dock-item[data-nav="galaxy"]');
   await page.waitForTimeout(500);
   const galaxyInfo = await page.evaluate(function () {
     const app = document.getElementById('app');

@@ -80,7 +80,37 @@
         '<div class="danger-zone"><b>Опасная зона</b>' +
         '<button class="metal danger" data-act="reset-game">Сбросить прогресс персонажа</button>' +
         '<p class="muted">Мастерская (sword-workshop.v2) остаётся нетронутой. Резервные копии создаются автоматически.</p></div>' +
-        '</section></div></div></div>';
+        '</section>' +
+
+        /* Система: статистика, справка и выход в главное меню (§2.1). */
+        '<section class="gpanel"><h2 class="gpanel-title">Система</h2>' +
+        (d ? (function () {
+          const m = SW.game.progress.metrics();
+          const rows = [
+            ['Уровень', m.level],
+            ['Игровой день', d.calendar.day],
+            ['Победы / поражения', m.wins + ' / ' + (d.combat.record.losses || 0)],
+            ['Боссов побеждено', m.bosses],
+            ['Мечей собрано', m.swords],
+            ['Заказов сдано', m.ordersDone],
+            ['Заданий выполнено', m.quests],
+            ['Планет посещено', m.planets],
+            ['Локаций открыто', m.locations],
+            ['Предметов найдено', m.items],
+            ['Кредитов', U.fmt(m.credits)]
+          ];
+          return '<div class="sys-stats">' + rows.map(function (r) {
+            return '<div class="sys-stat"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>';
+          }).join('') + '</div>';
+        })() : '<p class="muted">Статистика появится после создания персонажа.</p>') +
+        '<div class="save-actions">' +
+        '<button class="metal" data-nav="guide">Справка и советы</button>' +
+        '<button class="metal" data-nav="profile">Статистика персонажа</button>' +
+        '<button class="metal" data-act="main-menu">В главное меню</button>' +
+        '</div>' +
+        '<p class="muted">Главное меню — хаб с продолжением игры. Прогресс сохраняется автоматически.</p>' +
+        '</section>' +
+        '</div></div></div>';
     },
     onChange: function (event) {
       const el = event.target.closest('[data-act]');
@@ -156,6 +186,9 @@
           SW.ui.toast('Прогресс сброшен.', 'success');
           SW.router.navigate('home', { force: true });
         }, 'Сбросить', true);
+      },
+      'main-menu': function () {
+        SW.router.navigate('home');
       }
     }
   });

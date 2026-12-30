@@ -302,6 +302,12 @@
     return { seen: seen };
   }
 
+  /* PNG→WebP: старые сохранения хранят пути к ассетам с .png. После перехода
+     на WebP такие файлы удалены, поэтому путь нормализуется при загрузке. */
+  function fixAssetExt(value) {
+    return typeof value === 'string' && /\.png$/i.test(value) ? value.replace(/\.png$/i, '.webp') : value;
+  }
+
   const game = SW.game = {
     state: { data: null },
     data: null,
@@ -357,6 +363,11 @@
     base.inventory.equipped = Object.assign({ swordId: null, armorUid: null, toolUid: null }, (source.inventory || {}).equipped || {});
     base.combat.loadout = Object.assign({ swordId: null, abilityIds: [] }, (source.combat || {}).loadout || {});
     base.combat.record = Object.assign({ wins: 0, losses: 0, bossesDefeated: [] }, (source.combat || {}).record || {});
+
+    /* Миграция путей ассетов: портрет из старого сейва может указывать на .png. */
+    if (base.player && base.player.appearance) {
+      base.player.appearance.portrait = fixAssetExt(base.player.appearance.portrait);
+    }
 
     /* Аддитивные разделы этапа 2: старые сохранения их просто не содержат. */
     base.orders = normalizeOrders(source.orders);

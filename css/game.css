@@ -170,6 +170,8 @@ body[data-shell="on"] .game-app.workbench {
 #app[data-route^="dialogue/"] { --sw-art: url('../assets/game/bg/dialogue.webp'); }
 #app[data-route^="shop/"] { --sw-art: url('../assets/game/bg/shop.webp'); }
 #app[data-route^="battle/"] { --sw-art: url('../assets/game/bg/arena.webp'); }
+#app[data-route="orders"] { --sw-art: url('../assets/game/bg/shop.webp'); }
+#app[data-route="upgrades"] { --sw-art: url('../assets/game/bg/craft.webp'); }
 
 /* Модальные окна тоже получают сцену (например, исследование локации). */
 dialog.game-dialog .dialog-content {
