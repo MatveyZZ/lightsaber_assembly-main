@@ -1,0 +1,267 @@
+/* ==========================================================================
+   SABER WORKSHOP — БАЗА: сброс, каркас приложения, типографика, скроллбары.
+   Каркас: body — grid из трёх строк (шапка / игровая область / док).
+   Панели не накладываются на контент; при shell=off их строки схлопываются.
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--ds-bg-1);
+  color: var(--ds-text-1);
+  font-family: var(--font-body);
+  font-size: var(--ds-fs-body);
+  line-height: var(--ds-lh-normal);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body > #hud { grid-row: 1; }
+body > #app { grid-row: 2; min-height: 0; height: 100%; }
+body > #dock { grid-row: 3; }
+
+/* Скрытые панели не занимают строку (hidden-атрибут ставит JS). */
+#hud[hidden],
+#dock[hidden] {
+  display: none;
+}
+
+h1, h2, h3, h4 {
+  margin: 0;
+  font-family: var(--font-head);
+  font-weight: 500;
+  line-height: var(--ds-lh-tight);
+  color: var(--ds-text-1);
+}
+
+h1 { font-size: var(--ds-fs-h1); }
+h2 { font-size: var(--ds-fs-h2); }
+h3 { font-size: var(--ds-fs-h3); }
+h4 { font-size: var(--ds-fs-h4); }
+
+p {
+  margin: 0;
+  line-height: var(--ds-lh-normal);
+}
+
+a {
+  color: var(--ds-accent);
+  text-decoration: none;
+}
+
+a:hover { color: var(--ds-accent-hi); }
+
+b, strong { font-weight: 700; }
+
+small { font-size: var(--ds-fs-sm); }
+
+img {
+  max-width: 100%;
+  image-rendering: pixelated;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+kbd {
+  font-family: var(--font-body);
+  font-size: var(--ds-fs-caption);
+  padding: 1px 5px;
+  border: 1px solid var(--ds-line-2);
+  border-bottom-width: 2px;
+  border-radius: var(--ds-r-xs);
+  background: var(--ds-surface-inset);
+  color: var(--ds-text-2);
+}
+
+/* ---------- Служебная типографика ---------- */
+
+.eyebrow {
+  display: block;
+  font-size: var(--ds-fs-caption);
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  line-height: var(--ds-lh-caption);
+  color: var(--ds-text-3);
+}
+
+.muted {
+  font-size: var(--ds-fs-sm);
+  line-height: var(--ds-lh-caption);
+  color: var(--ds-text-3);
+}
+
+.accent { color: var(--ds-accent); }
+
+/* ---------- Игровая область ----------
+   Страница не прокручивается: скроллятся только внутренние контейнеры
+   экранов (.screen-body). */
+#app {
+  position: relative;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Фоны экранов — спокойные CSS-градиенты вместо картинок с запечённым
+   интерфейсом (старые webp с английскими надписями удалены). Тон задаёт
+   маршрут через --screen-tint; по умолчанию — глубокий космос. */
+#app::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 80% at 50% -10%, rgba(95, 232, 255, .05), transparent 60%),
+    radial-gradient(90% 60% at 100% 100%, rgba(120, 80, 220, .05), transparent 55%),
+    linear-gradient(180deg, var(--ds-bg-1), var(--ds-bg-0));
+}
+
+/* ---------- Скроллбары ---------- */
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(95, 232, 255, .28) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(4, 8, 16, .4);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(95, 232, 255, .28);
+  border: 2px solid transparent;
+  border-radius: var(--ds-r-pill);
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(95, 232, 255, .45);
+  background-clip: padding-box;
+}
+
+/* ---------- Фокус ---------- */
+
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ds-accent);
+  outline-offset: 2px;
+  border-radius: var(--ds-r-xs);
+}
+
+/* ---------- Выделение ---------- */
+
+::selection {
+  background: rgba(95, 232, 255, .3);
+  color: #fff;
+}
+
+/* ---------- Крупный интерфейс (настройка «Крупный интерфейс») ---------- */
+
+body.big-ui {
+  font-size: calc(var(--ds-fs-body) + 2px);
+}
+
+body.big-ui .muted,
+body.big-ui small {
+  font-size: calc(var(--ds-fs-sm) + 1px);
+}
+
+body.big-ui .eyebrow {
+  font-size: calc(var(--ds-fs-caption) + 1px);
+}
+
+body.big-ui button.metal {
+  min-height: calc(var(--ds-control-h) + 4px);
+}
+
+/* ---------- Уменьшенные анимации ---------- */
+
+body.reduce-motion *,
+body.reduce-motion *::before,
+body.reduce-motion *::after {
+  animation-duration: .01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: .01ms !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---------- Noscript ---------- */
+
+noscript {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: var(--ds-z-toast);
+  padding: var(--ds-space-4);
+  background: var(--ds-surface-3);
+  border-top: 1px solid var(--ds-line-2);
+  text-align: center;
+  color: var(--ds-text-1);
+}
+
+/* ---------- Появление экрана (класс ставит main.js) ---------- */
+
+.sw2-enter {
+  animation: sw-rise var(--ds-dur-3) var(--ds-ease-out) both;
+}
+
+@keyframes sw-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}

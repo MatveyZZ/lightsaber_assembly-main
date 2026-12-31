@@ -1,0 +1,2148 @@
+/* ==========================================================================
+   SABER WORKSHOP — КОМПОНЕНТЫ: кнопки, панели, бары, вкладки, HUD, док,
+   диалоги, тосты, формы. Все значения — из tokens.css.
+   ========================================================================== */
+
+/* ==========================================================================
+   1. КНОПКИ
+   ========================================================================== */
+
+.metal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ds-space-2);
+  min-height: var(--ds-tap);
+  padding: 10px 18px;
+  border: 1px solid var(--ds-line-2);
+  border-radius: var(--ds-r-sm);
+  background: linear-gradient(180deg, rgba(32, 48, 80, .95), rgba(15, 24, 44, .96));
+  color: var(--ds-text-1);
+  font-family: var(--font-body);
+  font-size: var(--ds-fs-body);
+  font-weight: 600;
+  line-height: var(--ds-lh-caption);
+  letter-spacing: .01em;
+  text-align: center;
+  box-shadow: inset 0 1px 0 var(--ds-line-hi), 0 2px 0 rgba(0, 0, 0, .32);
+  transition: transform var(--ds-dur-1) var(--ds-ease),
+    border-color var(--ds-dur-1) var(--ds-ease),
+    box-shadow var(--ds-dur-1) var(--ds-ease);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.metal .px-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.metal:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: var(--ds-line-3);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 4px 14px rgba(2, 6, 14, .5);
+}
+
+.metal:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, .4);
+}
+
+.metal:disabled,
+.metal[aria-disabled="true"] {
+  opacity: .45;
+  transform: none;
+  box-shadow: none;
+  cursor: default;
+}
+
+/* Основное действие: циановая плашка, тёмный текст. */
+.metal.primary {
+  background: linear-gradient(180deg, var(--ds-accent-hi), var(--ds-accent) 45%, var(--ds-accent-deep));
+  border-color: rgba(255, 255, 255, .28);
+  color: var(--ds-accent-ink);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 6px 18px rgba(95, 232, 255, .22);
+}
+
+.metal.primary:hover:not(:disabled) {
+  border-color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 8px 24px rgba(95, 232, 255, .34);
+}
+
+/* Опасное действие. */
+.metal.danger {
+  background: linear-gradient(180deg, rgba(128, 36, 52, .95), rgba(72, 18, 30, .96));
+  border-color: rgba(255, 107, 125, .45);
+  color: #ffe9ec;
+}
+
+.metal.danger:hover:not(:disabled) {
+  border-color: var(--ds-bad);
+  box-shadow: var(--ds-glow-danger);
+}
+
+/* Второстепенная кнопка-ссылка. */
+.metal.ghost {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--ds-text-2);
+}
+
+.metal.ghost:hover:not(:disabled) {
+  color: var(--ds-text-1);
+  border-color: var(--ds-line-2);
+}
+
+/* Компактный вариант (внутри карточек, панелей). */
+.metal.small {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: var(--ds-fs-sm);
+}
+
+.metal.wide {
+  width: 100%;
+}
+
+/* Пошаговый бой: кнопка способности с ценой. */
+.metal.ability small {
+  display: block;
+  font-size: var(--ds-fs-caption);
+  font-weight: 400;
+  color: var(--ds-text-2);
+}
+
+/* Квадратная иконка-кнопка (звук, удаление). */
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--ds-tap);
+  height: var(--ds-tap);
+  padding: 0;
+  border: 1px solid var(--ds-line-2);
+  border-radius: var(--ds-r-sm);
+  background: var(--ds-surface-inset);
+  color: var(--ds-text-2);
+  transition: color var(--ds-dur-1) var(--ds-ease),
+    border-color var(--ds-dur-1) var(--ds-ease);
+}
+
+.icon .px-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.icon:hover:not(:disabled) {
+  color: var(--ds-accent);
+  border-color: var(--ds-line-3);
+}
+
+.icon[aria-pressed="true"] {
+  color: var(--ds-bad);
+  border-color: rgba(255, 107, 125, .45);
+}
+
+/* Маленькая кнопка (расходники в бою, теги действий). */
+.mini-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--ds-line-2);
+  border-radius: var(--ds-r-sm);
+  background: var(--ds-surface-inset);
+  color: var(--ds-text-1);
+  font-size: var(--ds-fs-sm);
+  font-weight: 600;
+  transition: border-color var(--ds-dur-1) var(--ds-ease),
+    background-color var(--ds-dur-1) var(--ds-ease);
+}
+
+.mini-btn:hover:not(:disabled) {
+  border-color: var(--ds-accent);
+  background: rgba(95, 232, 255, .1);
+}
+
+.mini-btn:disabled {
+  opacity: .45;
+  cursor: default;
+}
+
+/* Кнопка-имя (переименование персонажа). */
+.name-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--ds-r-sm);
+  background: transparent;
+  color: var(--ds-text-1);
+  font-size: var(--ds-fs-h2);
+  font-family: var(--font-head);
+  transition: border-color var(--ds-dur-1) var(--ds-ease);
+}
+
+.name-button:hover {
+  border-color: var(--ds-line-2);
+}
+
+.name-button .px-icon {
+  width: 15px;
+  height: 15px;
+  color: var(--ds-text-3);
+}
+
+/* Тактическая кнопка (пошаговый бой). */
+.tactic-btn {
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--ds-line-2);
+  border-radius: var(--ds-r-pill);
+  background: transparent;
+  color: var(--ds-text-2);
+  font-size: var(--ds-fs-sm);
+  transition: all var(--ds-dur-1) var(--ds-ease);
+}
+
+.tactic-btn:hover {
+  border-color: var(--ds-line-3);
+  color: var(--ds-text-1);
+}
+
+.tactic-btn.active {
+  border-color: var(--ds-accent);
+  background: rgba(95, 232, 255, .12);
+  color: var(--ds-accent-hi);
+}
+
+/* ==========================================================================
+   2. ПАНЕЛИ, ЧИПЫ, ТЕГИ
+   ========================================================================== */
+
+.gpanel {
+  padding: var(--ds-space-4) var(--ds-space-5);
+  background: var(--ds-surface-1);
+  border: 1px solid var(--ds-line-1);
+  border-radius: var(--ds-r-md);
+  box-shadow: var(--ds-elev-1);
+}
+
+.gpanel-title {
+  margin: 0 0 var(--ds-space-3);
+  font-size: var(--ds-fs-h3);
+  font-weight: 500;
+  color: var(--ds-text-1);
+}
+
+.gpanel-body {
+  display: grid;
+  gap: var(--ds-space-3);
+}
+
+/* Служебная плашка: подпись + значение. */
+.gchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--ds-line-1);
+  border-radius: var(--ds-r-pill);
+  background: var(--ds-surface-inset);
+  font-size: var(--ds-fs-caption);
+  color: var(--ds-text-2);
+  white-space: nowrap;
+}
+
+.gchip b {
+  color: var(--ds-text-1);
+  font-weight: 700;
+}
+
+/* Тег: редкость, опасность, свойства. */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border: 1px solid var(--ds-line-2);
+  border-radius: var(--ds-r-pill);
+  background: var(--ds-surface-inset);
+  font-size: var(--ds-fs-caption);
+  line-height: var(--ds-lh-caption);
+  color: var(--ds-text-2);
+  white-space: nowrap;
+}
+
+.tag .px-icon {
+  width: 13px;
+  height: 13px;
+}
+
+/* Крупный тег-сводка в шапках экранов. */
+.tag.big {
+  padding: 6px 14px;
+  font-size: var(--ds-fs-body);
+  color: var(--ds-text-1);
+}
+
+.tag.big .px-icon {
+  width: 16px;
+  height: 16px;
+  color: var(--ds-accent);
+}
+
+/* Метка «Новое» (гайд). */
+.tag.new {
+  border-color: rgba(108, 255, 158, .45);
+  background: rgba(108, 255, 158, .1);
+  color: var(--ds-good);
+  font-weight: 700;
+}
+
+.tag.danger {
+  border-color: rgba(255, 107, 125, .4);
+  background: rgba(255, 107, 125, .1);
+  color: #ffb3bd;
+}
+
+.tag.active-tag {
+  border-color: rgba(108, 255, 158, .4);
+  background: rgba(108, 255, 158, .1);
+  color: var(--ds-good);
+}
+
+.tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+/* Замок/условие доступа. */
+.lock-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px dashed var(--ds-line-2);
+  border-radius: var(--ds-r-sm);
+  background: var(--ds-surface-inset);
+  font-size: var(--ds-fs-sm);
+  color: var(--ds-text-2);
+}
+
+.lock-note .px-icon {
+  width: 15px;
+  height: 15px;
+  color: var(--ds-warn);
+  flex: none;
+}
+
+/* Пусто и заблокировано. */
+.empty-panel,
+.locked-panel {
+  display: grid;
+  gap: var(--ds-space-3);
+  justify-items: center;
+  align-content: center;
+  padding: var(--ds-space-7) var(--ds-space-5);
+  border: 1px dashed var(--ds-line-2);
+  border-radius: var(--ds-r-md);
+  background: var(--ds-surface-inset);
+  text-align: center;
+}
+
+.empty-panel b {
+  font-size: var(--ds-fs-h4);
+  color: var(--ds-text-1);
+}
+
+.empty-panel p {
+  font-size: var(--ds-fs-sm);
+  color: var(--ds-text-3);
+  max-width: 46ch;
+}
+
+.locked-panel .px-icon {
+  width: 28px;
+  height: 28px;
+  color: var(--ds-warn);
+}
+
+.locked-panel h2 {
+  font-size: var(--ds-fs-h3);
+}
+
+.locked-panel p {
+  font-size: var(--ds-fs-sm);
+  color: var(--ds-text-2);
+  max-width: 52ch;
+}
+
+/* ==========================================================================
+   3. БАРЫ (HP / энергия / опыт / репутация)
+   ========================================================================== */
+
+.gbar {
+  position: relative;
+  height: 18px;
+  min-width: 60px;
+  flex: 1;
+  background: rgba(4, 8, 16, .85);
+  border: 1px solid var(--ds-line-2);
+  border-radius: var(--ds-r-xs);
+  overflow: hidden;
+}
+
+.gbar i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, #2f7fa8, var(--ds-accent));
+  transition: width .25s var(--ds-ease);
+}
+
+.gbar span {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--ds-fs-caption);
+  font-weight: 600;
+  line-height: 1;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .8);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.gbar.hp i { background: linear-gradient(90deg, #8c2233, var(--ds-bad)); }
+.gbar.en i { background: linear-gradient(90deg, #1d5f8c, var(--ds-accent)); }
+.gbar.xp i { background: linear-gradient(90deg, #6b5b1d, var(--ds-warn)); }
+.gbar.cap i { background: linear-gradient(90deg, #2c6e46, var(--ds-good)); }
+.gbar.ach i { background: linear-gradient(90deg, #5b3a8c, #c08bff); }
+.gbar.rep i { background: linear-gradient(90deg, #5b3a8c, var(--ds-info)); }
+
+/* ==========================================================================
+   4. ВКЛАДКИ
+   ========================================================================== */
+
+.inv-tabs,
+.profile-tabs,
+.ship-tabs,
+.skills-tabs,
+.quests-tabs,
+.shop-tabs,
+.codex-tabs,
+.craft-tabs,
+.orders-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.inv-tab,
+.profile-tab,
+.ship-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid var(--ds-line-2);
+  border-radius: var(--ds-r-pill);
+  background: var(--ds-surface-inset);
+  color: var(--ds-text-2);
+  font-size: var(--ds-fs-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: all var(--ds-dur-1) var(--ds-ease);
+}
+
+.inv-tab .px-icon,
+.profile-tab .px-icon,
+.ship-tab .px-icon,
+.skills-tab .px-icon {
+  width: 15px;
+  height: 15px;
+}
+
+.inv-tab:hover,
+.profile-tab:hover,
+.ship-tab:hover,
+.skills-tab:hover {
+  border-color: var(--ds-line-3);
+  color: var(--ds-text-1);
+}
+
+.inv-tab.active,
+.profile-tab.active,
+.ship-tab.active {
+  border-color: var(--ds-accent);
+  background: rgba(95, 232, 255, .12);
+  color: var(--ds-accent-hi);
+  box-shadow: var(--ds-glow-accent);
+}
+
+/* Ветки навыков окрашиваются цветом ветки (--tree из JS). */
+.skills-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid color-mix(in srgb, var(--tree, var(--ds-accent)) 45%, transparent);
+  border-radius: var(--ds-r-pill);
+  background: var(--ds-surface-inset);
+  color: var(--ds-text-2);
+  font-size: var(--ds-fs-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: all var(--ds-dur-1) var(--ds-ease);
+}
+
+.skills-tab.active {
+  border-color: var(--tree, var(--ds-accent));
+  background: color-mix(in srgb, var(--tree, var(--ds-accent)) 14%, transparent);
+  color: var(--ds-text-1);
+  box-shadow: none;
+}
+
+.skills-tab-count {
+  padding: 1px 7px;
+  border-radius: var(--ds-r-pill);
+  background: rgba(4, 8, 16, .6);
+  font-size: var(--ds-fs-caption);
+  color: var(--ds-text-3);
+}
+
+/* ==========================================================================
+   5. HUD — одна строка: персонаж → состояние → действие
+   ========================================================================== */
+
+#hud {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-3);
+  height: var(--hud-h);
+  padding: 0 var(--ds-space-3);
+  background: linear-gradient(180deg, rgba(10, 17, 32, .97), rgba(8, 13, 26, .93));
+  border-bottom: 1px solid var(--ds-line-1);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, .35);
+  overflow: hidden;
+  white-space: nowrap;
+  z-index: var(--ds-z-sticky);
+}
+
+/* Аватар + уровень. */
+.hud-avatar {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--ds-line-2);
+  border-radius: var(--ds-r-sm);
+  background: var(--ds-surface-inset);
+  transition: border-color var(--ds-dur-1) var(--ds-ease);
+}
+
+.hud-avatar:hover {
+  border-color: var(--ds-accent);
+}
+
+.hud-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: calc(var(--ds-r-sm) - 2px);
+}
+
+.hud-level {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  min-width: 20px;
+  padding: 1px 5px;
+  border: 1px solid rgba(255, 209, 102, .5);
+  border-radius: var(--ds-r-pill);
+  background: #141005;
+  font-size: var(--ds-fs-caption);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--ds-gold);
+}
+
+/* Имя персонажа. */
+.hud-identity {
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.hud-name {
+  overflow: hidden;
+  font-size: var(--ds-fs-body);
+  font-weight: 700;
+  color: var(--ds-text-1);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hud-location {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow: hidden;
+  font-size: var(--ds-fs-caption);
+  color: var(--ds-text-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hud-location .px-icon {
+  width: 13px;
+  height: 13px;
+  flex: none;
+  color: var(--ds-accent);
+}
+
+/* Состояние: HP и энергия — компактные полосы (значения в title). */
+.hud-vitals {
+  display: grid;
+  gap: 5px;
+  flex: 0 1 200px;
+  min-width: 110px;
+}
+
+.hud-vital {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hud-vital-icon {
+  display: flex;
+  flex: none;
+  color: var(--ds-text-3);
+}
+
+.hud-vital-icon .px-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.hud-vital .gbar {
+  height: 10px;
+  min-width: 40px;
+  border-radius: var(--ds-r-pill);
+}
+
+.hud-vital .gbar span {
+  display: none;
+}
+
+/* Цвет иконки — по типу полосы рядом (класс на .gbar). */
+.hud-vital:has(.gbar.hp) .hud-vital-icon { color: var(--ds-bad); }
+.hud-vital:has(.gbar.en) .hud-vital-icon { color: var(--ds-accent); }
+
+/* Прогресс: опыт + игровой день. */
+.hud-progress {
+  display: grid;
+  gap: 3px;
+  flex: 0 1 150px;
+  min-width: 96px;
+}
+
+.hud-xp .gbar {
+  height: 10px;
+  min-width: 40px;
+  border-radius: var(--ds-r-pill);
+}
+
+.hud-xp .gbar span {
+  display: none;
+}
+
+.hud-day {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--ds-fs-caption);
+  color: var(--ds-text-3);
+}
+
+.hud-day .px-icon {
+  width: 13px;
+  height: 13px;
+  color: var(--ds-warn);
+}
+
+/* Кнопка «Назад» в конце строки. */
+.hud-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--ds-line-2);
+  border-radius: var(--ds-r-sm);
+  background: var(--ds-surface-inset);
+  color: var(--ds-text-2);
+  font-size: var(--ds-fs-sm);
+  transition: color var(--ds-dur-1) var(--ds-ease),
+    border-color var(--ds-dur-1) var(--ds-ease);
+}
+
+.hud-back .px-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.hud-back:hover {
+  color: var(--ds-text-1);
+  border-color: var(--ds-line-3);
+}
+
+/* Кредиты. */
+.hud-stats {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  margin-left: auto;
+}
+
+.hud-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid rgba(255, 209, 102, .25);
+  border-radius: var(--ds-r-pill);
+  background: rgba(255, 209, 102, .07);
+  font-size: var(--ds-fs-sm);
+  color: var(--ds-text-1);
+}
+
+.hud-stat .px-icon {
+  width: 15px;
+  height: 15px;
+  color: var(--ds-gold);
+}
+
+.hud-stat b {
+  font-weight: 700;
+  color: var(--ds-gold);
+}
+
+/* Одно основное действие. */
+.hud-cta {
+  flex: none;
+  min-height: 38px;
+  padding: 8px 16px;
+  border: 1px solid rgba(255, 255, 255, .28);
+  border-radius: var(--ds-r-sm);
+  background: linear-gradient(180deg, var(--ds-accent-hi), var(--ds-accent) 45%, var(--ds-accent-deep));
+  color: var(--ds-accent-ink);
+  font-size: var(--ds-fs-sm);
+  font-weight: 700;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 4px 14px rgba(95, 232, 255, .2);
+  transition: transform var(--ds-dur-1) var(--ds-ease),
+    box-shadow var(--ds-dur-1) var(--ds-ease);
+}
+
+.hud-cta:hover {
+  transform: translateY(-1px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 6px 20px rgba(95, 232, 255, .32);
+}
+
+/* Узкие экраны: подписи укорачиваются, порядок не ломается. */
+@media (max-width: 720px) {
+  #hud { gap: var(--ds-space-2); padding: 0 var(--ds-space-2); }
+  .hud-vitals { flex-basis: 120px; min-width: 84px; }
+  .hud-name { max-width: 22vw; }
+  .hud-cta { padding: 8px 10px; }
+  .hud-day { display: none; }
+  .hud-progress { flex-basis: 110px; min-width: 80px; }
+}
+
+@media (max-width: 480px) {
+  .hud-identity { display: none; }
+  .hud-stat { padding: 4px 8px; }
+  .hud-progress { display: none; }
+  .hud-back span { display: none; }
+  .hud-back { padding: 6px 9px; }
+
+  /* Узкие экраны: док — только крупные иконки (aria-label остаётся). */
+  .dock-label { display: none; }
+  .dock-btn { min-height: 48px; }
+  .dock-btn .px-icon { width: 22px; height: 22px; }
+}
+
+/* ==========================================================================
+   6. ДОК — 5 категорий + панель раздела
+   ========================================================================== */
+
+#dock {
+  position: relative;
+  z-index: var(--ds-z-sticky);
+  background: linear-gradient(180deg, rgba(8, 13, 26, .93), rgba(10, 17, 32, .97));
+  border-top: 1px solid var(--ds-line-1);
+  box-shadow: 0 -2px 12px rgba(0, 0, 0, .35);
+  padding-bottom: env(safe-area-inset-bottom, 0);
+}
+
+.dock-cats {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 6px 8px;
+}
+
+.dock-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 52px;
+  padding: 6px 4px;
+  border: 1px solid transparent;
+  border-radius: var(--ds-r-sm);
+  background: transparent;
+  color: var(--ds-text-3);
+  transition: color var(--ds-dur-1) var(--ds-ease),
+    background-color var(--ds-dur-1) var(--ds-ease),
+    border-color var(--ds-dur-1) var(--ds-ease);
+}
+
+.dock-btn .px-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.dock-label {
+  font-size: var(--ds-fs-caption);
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.dock-btn:hover {
+  color: var(--ds-text-1);
+  background: rgba(95, 232, 255, .06);
+}
+
+.dock-btn.active {
+  color: var(--ds-accent-hi);
+  background: rgba(95, 232, 255, .1);
+  border-color: rgba(95, 232, 255, .3);
+}
+
+.dock-cat.open {
+  color: var(--ds-accent-hi);
+  background: rgba(95, 232, 255, .14);
+}
+
+.dock-btn.locked {
+  opacity: .5;
+}
+
+/* Панель категории: разделы с описаниями. */
+.dock-sheet {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 6px;
+  width: min(960px, calc(100vw - 16px));
+  padding: 10px;
+  background: var(--ds-surface-3);
+  border: 1px solid var(--ds-line-2);
+  border-radius: var(--ds-r-md);
+  box-shadow: var(--ds-elev-3);
+  animation: sw-rise var(--ds-dur-2) var(--ds-ease-out) both;
+}
+
+.dock-sheet-title {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 6px 6px;
+  border-bottom: 1px solid var(--ds-line-1);
+  font-size: var(--ds-fs-caption);
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--ds-text-3);
+}
+
+.dock-sheet-title .px-icon {
+  width: 15px;
+  height: 15px;
+  color: var(--ds-accent);
+}
+
+.dock-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--ds-tap);
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--ds-r-sm);
+  background: transparent;
+  color: var(--ds-text-1);
+  text-align: left;
+  transition: background-color var(--ds-dur-1) var(--ds-ease),
+    border-color var(--ds-dur-1) var(--ds-ease);
+}
+
+.dock-item .px-icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--ds-accent);
+}
+
+.dock-item-text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.dock-item-text b {
+  font-size: var(--ds-fs-sm);
+  font-weight: 600;
+}
+
+.dock-item-text small {
+  overflow: hidden;
+  font-size: var(--ds-fs-caption);
+  color: var(--ds-text-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dock-item:hover {
+  background: rgba(95, 232, 255, .08);
+  border-color: var(--ds-line-2);
+}
+
+.dock-item.active {
+  background: rgba(95, 232, 255, .12);
+  border-color: rgba(95, 232, 255, .35);
+}
+
+.dock-item.active .px-icon {
+  color: var(--ds-accent-hi);
+}
+
+.dock-item.locked {
+  opacity: .55;
+}
+
+.dock-item.locked .px-icon {
+  color: var(--ds-warn);
+}
+
+@media (max-width: 620px) {
+  .dock-sheet {
+    grid-template-columns: 1fr;
+    max-height: 60vh;
+    overflow-y: auto;
+  }
+
+  .dock-item-text small {
+    white-space: normal;
+  }
+}
+
+/* ==========================================================================
+   7. ДИАЛОГИ (модальные окна)
+   ========================================================================== */
+
+dialog#dialog {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ds-text-1);
+  max-width: none;
+  max-height: none;
+  width: min(92vw, 560px);
+  font-family: var(--font-body);
+}
+
+dialog#dialog::backdrop {
+  background: rgba(3, 6, 14, .72);
+  backdrop-filter: blur(3px);
+}
+
+dialog#dialog.catalog-full {
+  width: min(94vw, 960px);
+}
+
+/* .dialog-content — обёртка модалки из UI.dialog; стили те же, что у .game-dialog. */
+.game-dialog,
+.dialog-content {
+  display: grid;
+  gap: var(--ds-space-3);
+  padding: var(--ds-space-5);
+  background: var(--ds-surface-3);
+  border: 1px solid var(--ds-line-2);
+  border-radius: var(--ds-r-lg);
+  box-shadow: var(--ds-elev-3);
+  animation: sw-scale-in var(--ds-dur-2) var(--ds-ease-out) both;
+}
+
+.game-dialog h2 {
+  margin: 0;
+  font-size: var(--ds-fs-h2);
+  font-weight: 500;
+  color: var(--ds-text-1);
+}
+
+.gd-art {
+  width: 100%;
+  max-height: 200px;
+  object-fit: cover;
+  border: 1px solid var(--ds-line-1);
+  border-radius: var(--ds-r-sm);
+  image-rendering: pixelated;
+}
+
+.gd-body {
+  display: grid;
+  gap: var(--ds-space-3);
+  max-height: min(60vh, 520px);
+  overflow-y: auto;
+  font-size: var(--ds-fs-body);
+  color: var(--ds-text-2);
+}
+
+.gd-body h3 {
+  margin: var(--ds-space-2) 0 0;
+  font-size: var(--ds-fs-h4);
+}
+
+.gd-body p {
+  font-size: var(--ds-fs-body);
+  line-height: var(--ds-lh-normal);
+}
+
+.dialog-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--ds-space-2);
+  padding-top: var(--ds-space-2);
+  border-top: 1px solid var(--ds-line-1);
+}
+
+.dialog-actions .metal {
+  min-width: 120px;
+}
+
+.dlg-error {
+  padding: 8px 12px;
+  border: 1px solid rgba(255, 107, 125, .4);
+  border-radius: var(--ds-r-sm);
+  background: rgba(255, 107, 125, .1);
+  font-size: var(--ds-fs-sm);
+  color: #ffb3bd;
+}
+
+.dlg-error:empty {
+  display: none;
+}
+
+/* ==========================================================================
+   8. УВЕДОМЛЕНИЯ (ТОСТЫ)
+   ========================================================================== */
+
+#toasts {
+  position: fixed;
+  top: calc(var(--hud-h) + 10px);
+  right: 12px;
+  z-index: var(--ds-z-toast);
+  display: grid;
+  gap: 8px;
+  width: min(360px, calc(100vw - 24px));
+  pointer-events: none;
+}
+
+body[data-shell="off"] #toasts {
+  top: 12px;
+}
+
+.gtoast {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 10px 14px;
+  background: var(--ds-surface-3);
+  border: 1px solid var(--ds-line-2);
+  border-left: 3px solid var(--ds-accent);
+  border-radius: var(--ds-r-sm);
+  box-shadow: var(--ds-elev-2);
+  font-size: var(--ds-fs-sm);
+  line-height: var(--ds-lh-caption);
+  color: var(--ds-text-1);
+  pointer-events: auto;
+  animation: sw-toast-in var(--ds-dur-2) var(--ds-ease-out) both;
+  transition: opacity .4s ease, transform .4s ease;
+}
+
+.gtoast .px-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  margin-top: 1px;
+  color: var(--ds-accent);
+}
+
+.gtoast.success { border-left-color: var(--ds-good); }
+.gtoast.success .px-icon { color: var(--ds-good); }
+.gtoast.danger { border-left-color: var(--ds-bad); }
+.gtoast.danger .px-icon { color: var(--ds-bad); }
+.gtoast.reward { border-left-color: var(--ds-gold); }
+.gtoast.reward .px-icon { color: var(--ds-gold); }
+
+.gtoast.out {
+  opacity: 0;
+  transform: translateX(14px);
+}
+
+@media (max-width: 620px) {
+  #toasts {
+    top: auto;
+    bottom: calc(var(--dock-h) + 64px + env(safe-area-inset-bottom, 0));
+    right: 12px;
+    left: 12px;
+    width: auto;
+  }
+}
+
+/* ==========================================================================
+   9. ФОРМЫ: поля, выбор, ползунки, переключатели
+   ========================================================================== */
+
+input[type="text"],
+input[type="number"],
+input[type="search"],
+select {
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--ds-line-2);
+  border-radius: var(--ds-r-sm);
+  background: rgba(4, 8, 16, .7);
+  color: var(--ds-text-1);
+  font-size: var(--ds-fs-sm);
+  transition: border-color var(--ds-dur-1) var(--ds-ease);
+}
+
+input[type="text"]:focus,
+input[type="number"]:focus,
+input[type="search"]:focus,
+select:focus {
+  border-color: var(--ds-accent);
+  outline: none;
+}
+
+input[type="number"] {
+  width: 84px;
+}
+
+select {
+  cursor: pointer;
+  padding-right: 30px;
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--ds-text-3) 50%),
+    linear-gradient(135deg, var(--ds-text-3) 50%, transparent 50%);
+  background-position: calc(100% - 16px) 18px, calc(100% - 11px) 18px;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+}
+
+select option {
+  background: var(--ds-bg-2);
+  color: var(--ds-text-1);
+}
+
+/* Ползунок: заполнение до --level (ставит JS). */
+.range-frame {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 120px;
+  height: 28px;
+}
+
+.range-frame::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 6px;
+  transform: translateY(-50%);
+  border-radius: var(--ds-r-pill);
+  background: linear-gradient(90deg, var(--ds-accent-deep) var(--level, 50%), rgba(126, 158, 177, .2) var(--level, 50%));
+}
+
+input[type="range"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid #0a1120;
+  border-radius: 50%;
+  background: var(--ds-accent-hi);
+  box-shadow: 0 0 8px rgba(95, 232, 255, .5);
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 2px solid #0a1120;
+  border-radius: 50%;
+  background: var(--ds-accent-hi);
+  box-shadow: 0 0 8px rgba(95, 232, 255, .5);
+}
+
+/* Радужный ползунок оттенка клинка. */
+.color-range::before,
+.color-control .range-frame::before {
+  background: linear-gradient(90deg,
+    hsl(0 100% 60%), hsl(60 100% 60%), hsl(120 100% 60%),
+    hsl(180 100% 60%), hsl(240 100% 60%), hsl(300 100% 60%), hsl(360 100% 60%));
+}
+
+.color-range input[type="range"]::-webkit-slider-thumb,
+.color-control input[type="range"]::-webkit-slider-thumb {
+  background: hsl(var(--hue, 190) 100% 70%);
+}
+
+/* Строка «переключатель». */
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-space-3);
+  min-height: var(--ds-tap);
+  padding: 6px 2px;
+  font-size: var(--ds-fs-body);
+  color: var(--ds-text-1);
+  cursor: pointer;
+}
+
+.switch-row input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  flex: none;
+  width: 46px;
+  height: 26px;
+  margin: 0;
+  border: 1px solid var(--ds-line-2);
+  border-radius: var(--ds-r-pill);
+  background: rgba(4, 8, 16, .7);
+  cursor: pointer;
+  transition: background-color var(--ds-dur-2) var(--ds-ease),
+    border-color var(--ds-dur-2) var(--ds-ease);
+}
+
+.switch-row input[type="checkbox"]::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ds-text-3);
+  transition: transform var(--ds-dur-2) var(--ds-ease),
+    background-color var(--ds-dur-2) var(--ds-ease);
+}
+
+.switch-row input[type="checkbox"]:checked {
+  background: rgba(95, 232, 255, .25);
+  border-color: var(--ds-accent);
+}
+
+.switch-row input[type="checkbox"]:checked::after {
+  transform: translateX(20px);
+  background: var(--ds-accent-hi);
+}
+
+/* Процент громкости. */
+.percent {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ds-text-2);
+  font-size: var(--ds-fs-sm);
+}
+
+.percent input[type="number"] {
+  width: 64px;
+  min-height: 36px;
+  padding: 6px 8px;
+  text-align: right;
+}
+
+/* Подсказки и ошибки в формах. */
+.field-hint {
+  font-size: var(--ds-fs-caption);
+  line-height: var(--ds-lh-caption);
+  color: var(--ds-text-3);
+}
+
+.rename-label {
+  display: grid;
+  gap: 6px;
+  font-size: var(--ds-fs-sm);
+  color: var(--ds-text-2);
+}
+
+.rename-input {
+  min-height: 44px;
+  font-size: var(--ds-fs-body-lg);
+}
+
+/* ==========================================================================
+   10. ИКОНКИ И ИЗОБРАЖЕНИЯ
+   ========================================================================== */
+
+.px-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: currentColor;
+  shape-rendering: crispEdges;
+}
+
+/* Пиксель-иконки предметов: фиксированный размер по умолчанию,
+   конкретные контексты (.inv-art, .shop-art, .detail-icon) переопределяют. */
+img.pixel {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  image-rendering: pixelated;
+  object-fit: contain;
+}
+
+/* ==========================================================================
+   11. РЕДКОСТЬ И КАЧЕСТВО
+   ========================================================================== */
+
+.rarity {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--ds-fs-caption);
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--rarity-color, var(--ds-text-2));
+}
+
+.r-common { --rarity-color: var(--ds-r-common); }
+.r-uncommon { --rarity-color: var(--ds-r-uncommon); }
+.r-rare { --rarity-color: var(--ds-r-rare); }
+.r-epic { --rarity-color: var(--ds-r-epic); }
+.r-legendary { --rarity-color: var(--ds-r-legendary); }
+
+/* Карточки с редкостью: цветная кромка. */
+.shop-card.r-uncommon, .col-card.r-uncommon, .recipe-card.r-uncommon { border-color: rgba(108, 255, 158, .35); }
+.shop-card.r-rare, .col-card.r-rare, .recipe-card.r-rare { border-color: rgba(95, 232, 255, .4); }
+.shop-card.r-epic, .col-card.r-epic, .recipe-card.r-epic { border-color: rgba(200, 107, 255, .4); }
+.shop-card.r-legendary, .col-card.r-legendary, .recipe-card.r-legendary { border-color: rgba(255, 184, 77, .45); }
+
+/* Бейдж качества меча. */
+.q-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border: 1px solid var(--ds-line-2);
+  border-radius: var(--ds-r-pill);
+  background: var(--ds-surface-inset);
+  font-size: var(--ds-fs-caption);
+  font-weight: 600;
+  color: var(--ds-text-2);
+  white-space: nowrap;
+}
+
+.q-badge i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.q-badge.q-compact {
+  padding: 2px 6px;
+}
+
+.q-normal { color: var(--ds-r-common); }
+.q-fine { color: var(--ds-r-uncommon); }
+.q-great { color: var(--ds-r-rare); }
+.q-master { color: var(--ds-r-epic); }
+
+.q-legend {
+  color: var(--ds-r-legendary);
+  border-color: rgba(255, 184, 77, .5);
+  animation: q-legend-glow 2.6s ease-in-out infinite;
+}
+
+.q-forecast {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--ds-line-1);
+  border-radius: var(--ds-r-sm);
+  background: var(--ds-surface-inset);
+  font-size: var(--ds-fs-sm);
+  color: var(--ds-text-2);
+}
+
+.q-forecast small {
+  font-size: var(--ds-fs-caption);
+  color: var(--ds-text-3);
+}
+
+.q-forecast.q-down {
+  border-color: rgba(255, 207, 107, .4);
+}
+
+.q-forecast.q-down b {
+  color: var(--ds-warn);
+}
+
+/* ==========================================================================
+   12. СПИСКИ И РЕЗУЛЬТАТЫ
+   ========================================================================== */
+
+.plain-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--ds-fs-sm);
+  color: var(--ds-text-2);
+}
+
+.plain-list li {
+  position: relative;
+  padding-left: 16px;
+}
+
+.plain-list li::before {
+  content: '•';
+  position: absolute;
+  left: 2px;
+  color: var(--ds-accent);
+}
+
+.outcome-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.outcome {
+  padding: 8px 12px;
+  border: 1px solid var(--ds-line-1);
+  border-left: 3px solid var(--ds-text-3);
+  border-radius: var(--ds-r-xs);
+  background: var(--ds-surface-inset);
+  font-size: var(--ds-fs-sm);
+  color: var(--ds-text-1);
+}
+
+.outcome.good { border-left-color: var(--ds-good); }
+.outcome.bad { border-left-color: var(--ds-bad); }
+.outcome.credits { border-left-color: var(--ds-gold); }
+.outcome.item { border-left-color: var(--ds-accent); }
+.outcome.xp { border-left-color: var(--ds-info); }
+
+.warning-line {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: var(--ds-fs-sm);
+  color: var(--ds-warn);
+}
+
+.warning-line .px-icon {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+.ending-line {
+  font-size: var(--ds-fs-body);
+  font-style: italic;
+  color: var(--ds-text-2);
+}
+
+/* ==========================================================================
+   13. СЕТКИ ХАРАКТЕРИСТИК
+   ========================================================================== */
+
+.stat-grid,
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 6px;
+}
+
+.stat-grid span,
+.summary-grid span {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 1px solid var(--ds-line-1);
+  border-radius: var(--ds-r-xs);
+  background: var(--ds-surface-inset);
+  font-size: var(--ds-fs-sm);
+  color: var(--ds-text-2);
+}
+
+.stat-grid b,
+.summary-grid b {
+  font-size: var(--ds-fs-body);
+  font-weight: 700;
+  color: var(--ds-text-1);
+}
+
+.effect-line {
+  display: grid;
+  gap: 2px;
+  padding: 9px 12px;
+  border: 1px solid rgba(95, 232, 255, .25);
+  border-radius: var(--ds-r-sm);
+  background: rgba(95, 232, 255, .07);
+}
+
+.effect-line b {
+  font-size: var(--ds-fs-sm);
+  color: var(--ds-accent-hi);
+}
+
+.effect-line small {
+  font-size: var(--ds-fs-caption);
+  color: var(--ds-text-2);
+}
+
+/* ==========================================================================
+   14. МОДИФИКАЦИИ МЕЧА
+   ========================================================================== */
+
+.mod-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.mod-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px 4px 10px;
+  border: 1px solid rgba(200, 107, 255, .35);
+  border-radius: var(--ds-r-pill);
+  background: rgba(200, 107, 255, .08);
+  font-size: var(--ds-fs-caption);
+  color: var(--ds-text-1);
+}
+
+.mod-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(4, 8, 16, .5);
+  color: var(--ds-text-3);
+  transition: color var(--ds-dur-1) var(--ds-ease);
+}
+
+.mod-remove .px-icon {
+  width: 10px;
+  height: 10px;
+}
+
+.mod-remove:hover {
+  color: var(--ds-bad);
+}
+
+.mod-install {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.mod-install select {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ==========================================================================
+   15. ПАГИНАЦИЯ
+   ========================================================================== */
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-top: var(--ds-space-2);
+}
+
+.pagination .metal {
+  min-width: 44px;
+}
+
+.pagination span {
+  font-size: var(--ds-fs-sm);
+  color: var(--ds-text-2);
+}
+
+/* ==========================================================================
+   16. РАМКА ПОРТРЕТА (создание персонажа, профиль)
+   ========================================================================== */
+
+.portrait-frame {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border: 2px solid color-mix(in srgb, var(--tint, var(--ds-accent)) 55%, transparent);
+  border-radius: var(--ds-r-md);
+  background:
+    radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--tint, var(--ds-accent)) 18%, transparent), transparent 70%),
+    var(--ds-surface-inset);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--tint, var(--ds-accent)) 22%, transparent);
+  overflow: hidden;
+}
+
+.portrait-frame img {
+  width: 82%;
+  height: 82%;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.portrait-glow {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 40%;
+  background: linear-gradient(0deg, color-mix(in srgb, var(--tint, var(--ds-accent)) 25%, transparent), transparent);
+  pointer-events: none;
+}
+
+.portrait-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+  gap: 8px;
+}
+
+.portrait-opt {
+  position: relative;
+  padding: 0;
+  border: 2px solid var(--ds-line-2);
+  border-radius: var(--ds-r-sm);
+  background: var(--ds-surface-inset);
+  overflow: hidden;
+  aspect-ratio: 1;
+  transition: border-color var(--ds-dur-1) var(--ds-ease),
+    transform var(--ds-dur-1) var(--ds-ease);
+}
+
+.portrait-opt img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.portrait-opt:hover {
+  border-color: var(--ds-line-3);
+  transform: translateY(-2px);
+}
+
+.portrait-opt.selected {
+  border-color: var(--ds-accent);
+  box-shadow: var(--ds-glow-accent);
+}
+
+/* ==========================================================================
+   17. МОДЕЛЬ МЕЧА (сборка, клинок, эффекты)
+   Геометрия проверена тестами; цвет клинка — --blade из JS.
+   ========================================================================== */
+
+.sword {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 90%;
+  height: 80%;
+  --hue: 190;
+  --blade: #6affff;
+}
+
+.sword img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.sword-handle {
+  display: flex;
+  align-items: center;
+  width: 55%;
+  height: 86%;
+  z-index: 2;
+}
+
+.sword-emitter {
+  display: flex;
+  align-items: center;
+  width: 36%;
+  height: 80%;
+  margin-left: -1%;
+  z-index: 2;
+}
+
+.sword-crystal {
+  display: none;
+  width: 15%;
+  height: 47%;
+  margin: 0 2%;
+  z-index: 3;
+  filter: hue-rotate(calc((var(--hue) - 190) * 1deg));
+}
+
+.sword.exploded { width: 100%; }
+.sword.exploded .sword-handle { width: 48%; }
+.sword.exploded .sword-emitter { width: 32%; }
+.sword.exploded .sword-crystal { display: flex; align-items: center; }
+
+.sword.lit { width: 100%; justify-content: flex-start; }
+.sword.lit .sword-handle { width: 28%; }
+.sword.lit .sword-emitter { width: 20%; }
+.sword.lit .blade { display: block; width: 52%; }
+
+.sword.mini {
+  position: absolute;
+  inset: 19% 11%;
+  width: 78%;
+  height: 60%;
+  filter: drop-shadow(0 3px 5px #080e24);
+}
+
+.sword.mini::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 30%;
+  right: 30%;
+  height: 4px;
+  background: var(--blade);
+  box-shadow: 0 0 8px var(--blade);
+}
+
+/* --- Физическая сборка: общая ось, калиброванные пропорции --- */
+
+.sword.assembly,
+.sword.assembly.exploded,
+.sword.assembly.lit {
+  display: block;
+  width: 92%;
+  height: auto;
+  max-height: 100%;
+  flex: none;
+}
+
+.assembly .sword-handle,
+.assembly .sword-emitter,
+.assembly .sword-crystal {
+  position: absolute;
+  display: block;
+  margin: 0;
+}
+
+.assembly .sword-crystal { display: none; }
+.assembly.exploded .sword-crystal { display: block; }
+.assembly.exploded .sword-crystal img { object-fit: contain; }
+
+.assembly img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+
+.assembly .flipped img {
+  transform: scaleX(-1);
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .sword.assembly { width: 96%; }
+}
+
+.sword.assembly.mini {
+  position: absolute;
+  inset: auto;
+  left: 11%;
+  top: 50%;
+  width: 78%;
+  height: auto;
+  transform: translateY(-50%);
+}
+
+.assembly.mini::after {
+  bottom: 8%;
+}
+
+/* --- Клинок --- */
+
+.blade {
+  position: absolute;
+  left: 47%;
+  top: 45%;
+  display: none;
+  width: 65%;
+  height: 9%;
+  border-radius: 0 80px 80px 0;
+  background: #f6ffff;
+  box-shadow: 0 0 9px 5px var(--blade), 0 0 34px 12px var(--blade);
+  z-index: 1;
+}
+
+.assembly .blade {
+  display: none;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+  filter: drop-shadow(0 0 5px var(--blade)) drop-shadow(0 0 10px var(--blade));
+  z-index: 1;
+}
+
+.assembly.lit .blade {
+  display: block;
+}
+
+.beam {
+  position: absolute;
+  left: 0;
+  top: 25%;
+  display: block;
+  width: 100%;
+  height: 50%;
+  overflow: hidden;
+  background: linear-gradient(0deg,
+    hsl(var(--hue) 100% 45%) 0%,
+    var(--blade) 25%,
+    hsl(var(--hue) 100% 88%) 36%,
+    #f3ffff 44% 56%,
+    hsl(var(--hue) 100% 88%) 64%,
+    var(--blade) 75%,
+    hsl(var(--hue) 100% 45%) 100%);
+  clip-path: polygon(0 16%, 87% 8%, 100% 50%, 87% 92%, 0 84%);
+}
+
+/* Плазменный поток по клинку. */
+.beam::before {
+  content: '';
+  position: absolute;
+  inset: -20% -80%;
+  background: linear-gradient(90deg, transparent 15%, #ffffff60 48%, transparent 80%);
+  background-size: 60% 100%;
+  opacity: .16;
+  animation: plasma-flow 5s linear infinite;
+}
+
+/* Горячее ядро у острия. */
+.beam::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 37%;
+  height: 26%;
+  background: linear-gradient(90deg, #f4ffff, #fff 65%, #eaffff);
+  box-shadow: 0 0 4px 2px #fff8;
+  animation: core-shimmer 3.6s ease-in-out infinite;
+}
+
+.beam-two::before {
+  animation-delay: -1.4s;
+  animation-duration: 3.2s;
+}
+
+/* Профили клинков по типу кристалла. */
+.blade-shape-1 .beam { clip-path: polygon(0 12%, 95% 12%, 100% 32%, 100% 68%, 95% 88%, 0 88%); }
+.blade-shape-2 .beam { clip-path: polygon(0 14%, 65% 27%, 100% 50%, 65% 73%, 0 86%); }
+.blade-shape-3 .beam { height: 38%; top: 31%; clip-path: polygon(0 15%, 88% 15%, 100% 50%, 88% 85%, 0 85%); }
+.blade-shape-4 .beam { height: 66%; top: 17%; clip-path: polygon(0 27%, 70% 8%, 100% 50%, 70% 92%, 0 73%); }
+.blade-shape-4 .beam::before { opacity: .25; }
+
+.blade-shape-5 .beam {
+  height: 27%;
+  top: 9%;
+  clip-path: polygon(0 20%, 89% 10%, 100% 50%, 89% 90%, 0 80%);
+  background: linear-gradient(180deg, var(--blade) 25%, #f4ffff 32% 40%, var(--blade) 47%);
+}
+
+.blade-shape-5 .beam-two {
+  top: 64%;
+  transform: scaleY(-1);
+  background: linear-gradient(180deg, var(--blade) 53%, #f4ffff 60% 68%, var(--blade) 75%);
+}
+
+.blade-shape-5 .beam::after { top: 30%; height: 10%; }
+.blade-shape-5 .beam-two::after { top: 60%; height: 10%; }
+
+.blade-shape-6 .beam { clip-path: polygon(0 12%, 91% 12%, 98% 28%, 100% 50%, 98% 72%, 91% 88%, 0 88%); }
+
+/* Энергетический пакет (кристаллы 5–6). */
+.energy-packet {
+  position: absolute;
+  left: -25%;
+  top: 10%;
+  width: 24%;
+  height: 80%;
+  background: linear-gradient(90deg, transparent, #fff6, transparent);
+  opacity: .12;
+  animation: energy-travel 2.1s cubic-bezier(.3, .1, .4, 1) infinite;
+}
+
+.energy-thread {
+  display: none;
+}
+
+.beam-two .energy-packet { animation-delay: -1.05s; }
+
+/* Электрические дуги вокруг клинка. */
+.electric-arc {
+  position: absolute;
+  width: 21%;
+  height: 26%;
+  fill: none;
+  stroke: var(--blade);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+  pointer-events: none;
+  overflow: visible;
+  filter: drop-shadow(0 0 2px var(--blade));
+  animation: external-charge 5.4s ease-in-out infinite;
+}
+
+.electric-arc path {
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 42 9;
+  animation: charge-drift 2.8s linear infinite;
+}
+
+.arc-top { left: 23%; top: 10%; }
+.arc-bottom { left: 61%; bottom: 10%; animation-delay: -2.7s; }
+.blade-shape-5 .arc-top { top: -13%; }
+.blade-shape-5 .arc-bottom { bottom: -13%; }
+
+/* Хомутик-соединитель между деталями. */
+.coupler {
+  position: absolute;
+  z-index: 3;
+  border: 0;
+  border-radius: 2px;
+  background: linear-gradient(0deg,
+    #111425 0 12%, #4c526b 12% 26%, #b6bccb 26% 38%,
+    #626a80 38% 61%, #30374f 61% 84%, #13192b 84%);
+  box-shadow: inset 2px 0 #101722, inset -2px 0 #74818b;
+  image-rendering: pixelated;
+}
+
+/* Корень и аура клинка выключены: свет принадлежит клинку, не корпусу. */
+.blade-root,
+.blade-aura {
+  display: none;
+}
+
+/* --- Предпросмотр: анимация включения клинка --- */
+
+.preview-model {
+  position: absolute;
+  inset: 18% 10% 24%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse, #fff3e4d9 0%, #f8f4ed77 40%, transparent 70%);
+  transition: background-color .6s ease;
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .preview-model { inset: 23% 3% 35%; }
+}
+
+.preview-model.energized {
+  background-color: transparent;
+}
+
+.preview-model .assembly .blade {
+  display: block;
+  transform: scaleX(.001);
+  transform-origin: 0 50%;
+  opacity: 0;
+  clip-path: inset(-90% -8% -90% 0);
+  filter: drop-shadow(0 0 3px var(--blade)) drop-shadow(0 0 10px hsl(var(--hue) 100% 55%));
+  transition: transform .55s cubic-bezier(.16, .85, .2, 1), opacity .16s ease;
+  will-change: transform;
+}
+
+.preview-model .assembly.lit .blade {
+  transform: scaleX(1);
+  opacity: 1;
+  z-index: 3;
+}
+
+.preview-model .assembly.lit .beam::after {
+  animation: ignition-highlight .6s ease-out, core-shimmer 3.6s .6s ease-in-out infinite;
+}
+
+.preview-model .assembly .sword-emitter { z-index: 2; }
+.preview-model .assembly .copper-emitter { z-index: 3; }
+.preview-model .assembly .emitter-2 { z-index: 4; }
+
+.preview-model .sword-emitter,
+.preview-model.energized .sword-emitter {
+  filter: none;
+  transition: none;
+}
+
+/* Анимации клинка только когда он горит. */
+.assembly:not(.lit) .blade * {
+  animation-play-state: paused;
+}
+
+/* ==========================================================================
+   18. КАДРЫ АНИМАЦИИ КОМПОНЕНТОВ
+   ========================================================================== */
+
+@keyframes plasma-flow {
+  from { background-position: 0 0, 100% 0; }
+  to { background-position: 100% 0, -100% 0; }
+}
+
+@keyframes core-shimmer {
+  0%, 100% { opacity: .72; }
+  50% { opacity: 1; }
+}
+
+@keyframes energy-travel {
+  0% { transform: translateX(0) skewX(-18deg); opacity: 0; }
+  12% { opacity: .65; }
+  82% { opacity: .5; }
+  100% { transform: translateX(600%) skewX(12deg); opacity: 0; }
+}
+
+@keyframes ignition-highlight {
+  0% { opacity: 0; }
+  30% { opacity: 1; box-shadow: 0 0 6px 3px #fff9; }
+  100% { opacity: .72; box-shadow: 0 0 4px 2px #fff8; }
+}
+
+@keyframes external-charge {
+  0%, 18%, 52%, 100% { opacity: 0; transform: translateX(-5px); }
+  28%, 39% { opacity: .45; transform: translateX(4px); }
+  46% { opacity: .12; transform: translateX(9px); }
+}
+
+@keyframes charge-drift {
+  from { stroke-dashoffset: 60; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes q-legend-glow {
+  0%, 100% { box-shadow: 0 0 6px rgba(255, 184, 77, .25); }
+  50% { box-shadow: 0 0 14px rgba(255, 184, 77, .5); }
+}
+
+@keyframes sw-scale-in {
+  from { opacity: 0; transform: scale(.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes sw-toast-in {
+  from { opacity: 0; transform: translateX(14px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+/* ==========================================================================
+   19. УТИЛИТЫ
+   ========================================================================== */
+
+.gone {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .beam::before,
+  .beam::after,
+  .energy-packet,
+  .electric-arc,
+  .electric-arc path,
+  .q-legend {
+    animation: none;
+  }
+
+  .preview-model .assembly .blade {
+    transition: none;
+  }
+}

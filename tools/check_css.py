@@ -6,7 +6,7 @@ import re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 css_text = ""
-for name in ("styles.css", "game.css", "redesign.css", "design-system.css"):
+for name in ("tokens.css", "base.css", "components.css", "screens.css"):
     path = os.path.join(ROOT, "css", name)
     with open(path, encoding="utf-8") as handle:
         css_text += handle.read()
@@ -30,9 +30,11 @@ pattern = re.compile(r'class="([^"]*)"')
 # Отбрасываем фрагменты шаблонных строк: настоящий класс — только слово из букв, цифр, "-" и "_".
 class_token = re.compile(r"^[A-Za-z][A-Za-z0-9_-]*$")
 dynamic_markers = ("'", "+", "$", "(", ")", "{", "}")
+# js/app.js — legacy-прототип, не подключён в index.html: его классы не часть разметки.
+SKIP_FILES = {"app.js"}
 for dirpath, _, files in os.walk(os.path.join(ROOT, "js")):
     for name in files:
-        if not name.endswith(".js"):
+        if not name.endswith(".js") or name in SKIP_FILES:
             continue
         with open(os.path.join(dirpath, name), encoding="utf-8") as handle:
             text = handle.read()
